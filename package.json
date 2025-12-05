@@ -1,6 +1,9 @@
 {
   "name": "ithvir",
   "private": true,
+  "author": {
+    "name": "dxk"
+  },
   "type": "module",
   "workspaces": [
     "apps/*",
