@@ -1,34 +1,35 @@
 {
-  "name": "ithvir",
-  "private": true,
-  "author": {
-    "name": "dxk"
-  },
-  "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "check": "biome check --write .",
-    "dev": "pnpm -r dev",
-    "build": "pnpm -r build",
-    "check-types": "pnpm -r check-types",
-    "dev:native": "pnpm --filter native dev",
-    "dev:web": "pnpm --filter web dev",
-    "dev:server": "pnpm --filter server dev",
-    "db:push": "pnpm --filter @ithvir/db db:push",
-    "db:studio": "pnpm --filter @ithvir/db db:studio",
-    "db:generate": "pnpm --filter @ithvir/db db:generate",
-    "db:migrate": "pnpm --filter @ithvir/db db:migrate"
-  },
-  "dependencies": {
-    "dotenv": "^17.2.2",
-    "zod": "^4.1.11"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.2.0",
-    "@types/node": "^22.13.11"
-  },
-  "packageManager": "pnpm@10.14.0"
+	"name": "ithvir",
+	"private": true,
+	"author": {
+		"name": "dxk"
+	},
+	"type": "module",
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"check": "biome check --write .",
+		"dev": "pnpm -r dev",
+		"build": "pnpm -r build",
+		"check-types": "pnpm -r check-types",
+		"dev:native": "pnpm --filter native dev",
+		"dev:web": "pnpm --filter web dev",
+		"dev:server": "pnpm --filter server dev",
+		"db:push": "pnpm --filter @ithvir/db db:push",
+		"db:studio": "pnpm --filter @ithvir/db db:studio",
+		"db:generate": "pnpm --filter @ithvir/db db:generate",
+		"db:migrate": "pnpm --filter @ithvir/db db:migrate",
+		"auth:generate": "pnpm dlx @better-auth/cli@latest generate --config ./packages/auth/src/index.ts --output ./packages/db/prisma/schema/auth.prisma --yes"
+	},
+	"dependencies": {
+		"dotenv": "^17.2.2",
+		"zod": "^4.1.11"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.2.0",
+		"@types/node": "^22.13.11"
+	},
+	"packageManager": "pnpm@10.14.0"
 }

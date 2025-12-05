@@ -3,11 +3,7 @@ import type { Context } from "./context";
 
 export const t = initTRPC.context<Context>().create();
 
-export const router = t.router;
-
-export const publicProcedure = t.procedure;
-
-export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
+const isAuthed = t.middleware(({ ctx, next }) => {
 	if (!ctx.session) {
 		throw new TRPCError({
 			code: "UNAUTHORIZED",
@@ -15,6 +11,8 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 			cause: "No session",
 		});
 	}
+
+	console.log("user session", ctx.session.user);
 	return next({
 		ctx: {
 			...ctx,
@@ -22,3 +20,9 @@ export const protectedProcedure = t.procedure.use(({ ctx, next }) => {
 		},
 	});
 });
+
+export const router = t.router;
+
+export const publicProcedure = t.procedure;
+
+export const protectedProcedure = t.procedure.use(isAuthed);

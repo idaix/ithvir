@@ -1,8 +1,8 @@
+import { auth } from "@ithvir/auth";
 import type { CreateFastifyContextOptions } from "@trpc/server/adapters/fastify";
 import { fromNodeHeaders } from "better-auth/node";
-import { auth } from "@ithvir/auth";
 
-export async function createContext({ req, res }: CreateFastifyContextOptions) {
+export async function createContext({ req }: CreateFastifyContextOptions) {
 	const session = await auth.api.getSession({
 		headers: fromNodeHeaders(req.headers),
 	});
