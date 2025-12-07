@@ -9,104 +9,182 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TodosRouteImport } from './routes/todos'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as publicRouteRouteImport } from './routes/(public)/route'
+import { Route as publicIndexRouteImport } from './routes/(public)/index'
+import { Route as protectedWelcomeRouteImport } from './routes/(protected)/welcome'
+import { Route as protectedTodosRouteImport } from './routes/(protected)/todos'
+import { Route as protectedDashboardRouteImport } from './routes/(protected)/dashboard'
+import { Route as publicAuthRouteRouteImport } from './routes/(public)/auth/route'
+import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/index'
 
-const TodosRoute = TodosRouteImport.update({
-  id: '/todos',
+const publicRouteRoute = publicRouteRouteImport.update({
+  id: '/(public)',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const publicIndexRoute = publicIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => publicRouteRoute,
+} as any)
+const protectedWelcomeRoute = protectedWelcomeRouteImport.update({
+  id: '/(protected)/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const protectedTodosRoute = protectedTodosRouteImport.update({
+  id: '/(protected)/todos',
   path: '/todos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
+const protectedDashboardRoute = protectedDashboardRouteImport.update({
+  id: '/(protected)/dashboard',
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
+const publicAuthRouteRoute = publicAuthRouteRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => publicRouteRoute,
+} as any)
+const publicAuthIndexRoute = publicAuthIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => publicAuthRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/login': typeof LoginRoute
-  '/todos': typeof TodosRoute
+  '/auth': typeof publicAuthRouteRouteWithChildren
+  '/dashboard': typeof protectedDashboardRoute
+  '/todos': typeof protectedTodosRoute
+  '/welcome': typeof protectedWelcomeRoute
+  '/': typeof publicIndexRoute
+  '/auth/': typeof publicAuthIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/login': typeof LoginRoute
-  '/todos': typeof TodosRoute
+  '/dashboard': typeof protectedDashboardRoute
+  '/todos': typeof protectedTodosRoute
+  '/welcome': typeof protectedWelcomeRoute
+  '/': typeof publicIndexRoute
+  '/auth': typeof publicAuthIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
-  '/login': typeof LoginRoute
-  '/todos': typeof TodosRoute
+  '/(public)': typeof publicRouteRouteWithChildren
+  '/(public)/auth': typeof publicAuthRouteRouteWithChildren
+  '/(protected)/dashboard': typeof protectedDashboardRoute
+  '/(protected)/todos': typeof protectedTodosRoute
+  '/(protected)/welcome': typeof protectedWelcomeRoute
+  '/(public)/': typeof publicIndexRoute
+  '/(public)/auth/': typeof publicAuthIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/login' | '/todos'
+  fullPaths: '/auth' | '/dashboard' | '/todos' | '/welcome' | '/' | '/auth/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/login' | '/todos'
-  id: '__root__' | '/' | '/dashboard' | '/login' | '/todos'
+  to: '/dashboard' | '/todos' | '/welcome' | '/' | '/auth'
+  id:
+    | '__root__'
+    | '/(public)'
+    | '/(public)/auth'
+    | '/(protected)/dashboard'
+    | '/(protected)/todos'
+    | '/(protected)/welcome'
+    | '/(public)/'
+    | '/(public)/auth/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
-  LoginRoute: typeof LoginRoute
-  TodosRoute: typeof TodosRoute
+  publicRouteRoute: typeof publicRouteRouteWithChildren
+  protectedDashboardRoute: typeof protectedDashboardRoute
+  protectedTodosRoute: typeof protectedTodosRoute
+  protectedWelcomeRoute: typeof protectedWelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/todos': {
-      id: '/todos'
-      path: '/todos'
-      fullPath: '/todos'
-      preLoaderRoute: typeof TodosRouteImport
+    '/(public)': {
+      id: '/(public)'
+      path: ''
+      fullPath: ''
+      preLoaderRoute: typeof publicRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/': {
-      id: '/'
+    '/(public)/': {
+      id: '/(public)/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof publicIndexRouteImport
+      parentRoute: typeof publicRouteRoute
+    }
+    '/(protected)/welcome': {
+      id: '/(protected)/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof protectedWelcomeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/(protected)/todos': {
+      id: '/(protected)/todos'
+      path: '/todos'
+      fullPath: '/todos'
+      preLoaderRoute: typeof protectedTodosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(protected)/dashboard': {
+      id: '/(protected)/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof protectedDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(public)/auth': {
+      id: '/(public)/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof publicAuthRouteRouteImport
+      parentRoute: typeof publicRouteRoute
+    }
+    '/(public)/auth/': {
+      id: '/(public)/auth/'
+      path: '/'
+      fullPath: '/auth/'
+      preLoaderRoute: typeof publicAuthIndexRouteImport
+      parentRoute: typeof publicAuthRouteRoute
     }
   }
 }
 
+interface publicAuthRouteRouteChildren {
+  publicAuthIndexRoute: typeof publicAuthIndexRoute
+}
+
+const publicAuthRouteRouteChildren: publicAuthRouteRouteChildren = {
+  publicAuthIndexRoute: publicAuthIndexRoute,
+}
+
+const publicAuthRouteRouteWithChildren = publicAuthRouteRoute._addFileChildren(
+  publicAuthRouteRouteChildren,
+)
+
+interface publicRouteRouteChildren {
+  publicAuthRouteRoute: typeof publicAuthRouteRouteWithChildren
+  publicIndexRoute: typeof publicIndexRoute
+}
+
+const publicRouteRouteChildren: publicRouteRouteChildren = {
+  publicAuthRouteRoute: publicAuthRouteRouteWithChildren,
+  publicIndexRoute: publicIndexRoute,
+}
+
+const publicRouteRouteWithChildren = publicRouteRoute._addFileChildren(
+  publicRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRoute,
-  LoginRoute: LoginRoute,
-  TodosRoute: TodosRoute,
+  publicRouteRoute: publicRouteRouteWithChildren,
+  protectedDashboardRoute: protectedDashboardRoute,
+  protectedTodosRoute: protectedTodosRoute,
+  protectedWelcomeRoute: protectedWelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,13 +3,13 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { authClient } from "@/lib/auth-client";
 import { trpc } from "@/utils/trpc";
 
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/(protected)/dashboard")({
 	component: RouteComponent,
 	beforeLoad: async () => {
 		const session = await authClient.getSession();
 		if (!session.data) {
 			redirect({
-				to: "/login",
+				to: "/auth",
 				throw: true,
 			});
 		}
