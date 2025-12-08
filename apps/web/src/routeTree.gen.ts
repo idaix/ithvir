@@ -9,16 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as publicRouteRouteImport } from './routes/(public)/route'
+import { Route as protectedRouteRouteImport } from './routes/(protected)/route'
 import { Route as publicIndexRouteImport } from './routes/(public)/index'
-import { Route as protectedWelcomeRouteImport } from './routes/(protected)/welcome'
 import { Route as protectedTodosRouteImport } from './routes/(protected)/todos'
 import { Route as protectedDashboardRouteImport } from './routes/(protected)/dashboard'
 import { Route as publicAuthRouteRouteImport } from './routes/(public)/auth/route'
 import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/index'
 
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const publicRouteRoute = publicRouteRouteImport.update({
   id: '/(public)',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const protectedRouteRoute = protectedRouteRouteImport.update({
+  id: '/(protected)',
   getParentRoute: () => rootRouteImport,
 } as any)
 const publicIndexRoute = publicIndexRouteImport.update({
@@ -26,20 +36,15 @@ const publicIndexRoute = publicIndexRouteImport.update({
   path: '/',
   getParentRoute: () => publicRouteRoute,
 } as any)
-const protectedWelcomeRoute = protectedWelcomeRouteImport.update({
-  id: '/(protected)/welcome',
-  path: '/welcome',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const protectedTodosRoute = protectedTodosRouteImport.update({
-  id: '/(protected)/todos',
+  id: '/todos',
   path: '/todos',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => protectedRouteRoute,
 } as any)
 const protectedDashboardRoute = protectedDashboardRouteImport.update({
-  id: '/(protected)/dashboard',
+  id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => protectedRouteRoute,
 } as any)
 const publicAuthRouteRoute = publicAuthRouteRouteImport.update({
   id: '/auth',
@@ -53,60 +58,75 @@ const publicAuthIndexRoute = publicAuthIndexRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/welcome': typeof WelcomeRoute
   '/auth': typeof publicAuthRouteRouteWithChildren
   '/dashboard': typeof protectedDashboardRoute
   '/todos': typeof protectedTodosRoute
-  '/welcome': typeof protectedWelcomeRoute
   '/': typeof publicIndexRoute
   '/auth/': typeof publicAuthIndexRoute
 }
 export interface FileRoutesByTo {
+  '/welcome': typeof WelcomeRoute
   '/dashboard': typeof protectedDashboardRoute
   '/todos': typeof protectedTodosRoute
-  '/welcome': typeof protectedWelcomeRoute
   '/': typeof publicIndexRoute
   '/auth': typeof publicAuthIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/(protected)': typeof protectedRouteRouteWithChildren
   '/(public)': typeof publicRouteRouteWithChildren
+  '/welcome': typeof WelcomeRoute
   '/(public)/auth': typeof publicAuthRouteRouteWithChildren
   '/(protected)/dashboard': typeof protectedDashboardRoute
   '/(protected)/todos': typeof protectedTodosRoute
-  '/(protected)/welcome': typeof protectedWelcomeRoute
   '/(public)/': typeof publicIndexRoute
   '/(public)/auth/': typeof publicAuthIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/auth' | '/dashboard' | '/todos' | '/welcome' | '/' | '/auth/'
+  fullPaths: '/welcome' | '/auth' | '/dashboard' | '/todos' | '/' | '/auth/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/dashboard' | '/todos' | '/welcome' | '/' | '/auth'
+  to: '/welcome' | '/dashboard' | '/todos' | '/' | '/auth'
   id:
     | '__root__'
+    | '/(protected)'
     | '/(public)'
+    | '/welcome'
     | '/(public)/auth'
     | '/(protected)/dashboard'
     | '/(protected)/todos'
-    | '/(protected)/welcome'
     | '/(public)/'
     | '/(public)/auth/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  protectedRouteRoute: typeof protectedRouteRouteWithChildren
   publicRouteRoute: typeof publicRouteRouteWithChildren
-  protectedDashboardRoute: typeof protectedDashboardRoute
-  protectedTodosRoute: typeof protectedTodosRoute
-  protectedWelcomeRoute: typeof protectedWelcomeRoute
+  WelcomeRoute: typeof WelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/(public)': {
       id: '/(public)'
       path: ''
       fullPath: ''
       preLoaderRoute: typeof publicRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(protected)': {
+      id: '/(protected)'
+      path: ''
+      fullPath: ''
+      preLoaderRoute: typeof protectedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(public)/': {
@@ -116,26 +136,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof publicIndexRouteImport
       parentRoute: typeof publicRouteRoute
     }
-    '/(protected)/welcome': {
-      id: '/(protected)/welcome'
-      path: '/welcome'
-      fullPath: '/welcome'
-      preLoaderRoute: typeof protectedWelcomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/(protected)/todos': {
       id: '/(protected)/todos'
       path: '/todos'
       fullPath: '/todos'
       preLoaderRoute: typeof protectedTodosRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof protectedRouteRoute
     }
     '/(protected)/dashboard': {
       id: '/(protected)/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof protectedDashboardRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof protectedRouteRoute
     }
     '/(public)/auth': {
       id: '/(public)/auth'
@@ -153,6 +166,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface protectedRouteRouteChildren {
+  protectedDashboardRoute: typeof protectedDashboardRoute
+  protectedTodosRoute: typeof protectedTodosRoute
+}
+
+const protectedRouteRouteChildren: protectedRouteRouteChildren = {
+  protectedDashboardRoute: protectedDashboardRoute,
+  protectedTodosRoute: protectedTodosRoute,
+}
+
+const protectedRouteRouteWithChildren = protectedRouteRoute._addFileChildren(
+  protectedRouteRouteChildren,
+)
 
 interface publicAuthRouteRouteChildren {
   publicAuthIndexRoute: typeof publicAuthIndexRoute
@@ -181,10 +208,9 @@ const publicRouteRouteWithChildren = publicRouteRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
+  protectedRouteRoute: protectedRouteRouteWithChildren,
   publicRouteRoute: publicRouteRouteWithChildren,
-  protectedDashboardRoute: protectedDashboardRoute,
-  protectedTodosRoute: protectedTodosRoute,
-  protectedWelcomeRoute: protectedWelcomeRoute,
+  WelcomeRoute: WelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
