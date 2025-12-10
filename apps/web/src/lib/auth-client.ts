@@ -1,6 +1,7 @@
 import type { auth } from "@ithvir/auth";
 import {
 	adminClient,
+	customSessionClient,
 	inferAdditionalFields,
 	organizationClient,
 } from "better-auth/client/plugins";
@@ -12,5 +13,6 @@ export const authClient = createAuthClient({
 		inferAdditionalFields<typeof auth>(),
 		adminClient(),
 		organizationClient(),
+		customSessionClient<typeof auth>(),
 	],
 });

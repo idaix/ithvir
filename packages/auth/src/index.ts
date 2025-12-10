@@ -1,9 +1,9 @@
 import prisma from "@ithvir/db";
-import { betterAuth } from "better-auth";
+import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { admin, organization } from "better-auth/plugins";
+import { admin, customSession, organization } from "better-auth/plugins";
 
-export const auth = betterAuth({
+const options = {
 	database: prismaAdapter(prisma, {
 		provider: "postgresql",
 	}),
@@ -19,4 +19,25 @@ export const auth = betterAuth({
 		},
 	},
 	plugins: [admin(), organization()],
+} satisfies BetterAuthOptions;
+
+export const auth = betterAuth({
+	...options,
+	plugins: [
+		...(options.plugins ?? []),
+		customSession(async ({ user, session }, ctx) => {
+			const memberRecord = await ctx.context.adapter.findOne({
+				model: "member",
+				where: [{ field: "userId", value: user.id }],
+			});
+
+			return {
+				user,
+				session: {
+					...session,
+					isMember: !!memberRecord,
+				},
+			};
+		}, options),
+	],
 });
