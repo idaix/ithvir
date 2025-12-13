@@ -14,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/utils/trpc";
 
-export const Route = createFileRoute("/todos")({
+export const Route = createFileRoute("/(protected)/todos")({
 	component: TodosRoute,
 });
 
@@ -109,10 +109,10 @@ function TodosRoute() {
 											onCheckedChange={() =>
 												handleToggleTodo(todo.id, todo.completed)
 											}
-											id={`todo-${todo.id}`}
+											id={"todo-${todo.id}"}
 										/>
 										<label
-											htmlFor={`todo-${todo.id}`}
+											htmlFor={"todo-${todo.id}"}
 											className={`${todo.completed ? "line-through" : ""}`}
 										>
 											{todo.text}
