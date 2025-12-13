@@ -14,6 +14,14 @@ export const Route = createFileRoute("/welcome")({
         throw: true,
       });
     }
+
+    // dx. comment this if you want to edit the welcome page
+    if (session.data?.session.isMember) {
+      redirect({
+        to: "/dashboard",
+        throw: true,
+      });
+    }
     return { session };
   },
 });
@@ -23,6 +31,7 @@ function RouteComponent() {
 
   return (
     <div className="mx-auto max-w-2xl w-full shadow-xl p-8 md:p-12">
+      <img src="/logo.svg" alt="Logo" className="mx-auto" />
       {/* Header Section */}
       <div className="text-center mb-8">
         <h1 className="text-3xl md:text-4xl font-bold mb-3 text-primary">
@@ -36,9 +45,8 @@ function RouteComponent() {
           place
         </p>
       </div>
-
       {/* Value Proposition */}
-      <div className="mb-8 p-6 bg-card rounded-md">
+      <div className="mb-8 p-6 bg-card/50 rounded-md">
         <p className="text-card-foreground mb-6 text-center">
           You're just one step away from turning your agency into a fully
           organized, digital business. Create your agency space and start
@@ -48,7 +56,6 @@ function RouteComponent() {
           No paperwork. No confusion. Just clarity.
         </p>
       </div>
-
       {/* Trust Bullets */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-8">
         <div className="flex items-start gap-3">
@@ -76,7 +83,6 @@ function RouteComponent() {
           </span>
         </div>
       </div>
-
       {/* Form Section */}
       <div className="relative border-t border border-primary rounded-md p-8">
         <p className="absolute top-2 right-2 bg-primary/10 rounded-md py-1 px-5 text-green-500 w-fit text-sm rotate-6">
@@ -84,7 +90,6 @@ function RouteComponent() {
         </p>
         <RegisterOrganizationForm />
       </div>
-
       {/* Footer Note */}
       <p className="text-center text-sm text-muted-foreground mt-6">
         You're in control — all settings can be updated later from your
