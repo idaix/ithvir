@@ -84,6 +84,10 @@ model Organization {
   members     Member[]
   invitations Invitation[]
 
+  // Custom 
+  locationId String?
+  location   Location? @relation(fields: [locationId], references: [id])
+
   @@unique([slug])
   @@map("organization")
 }

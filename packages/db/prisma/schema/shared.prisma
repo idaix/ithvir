@@ -1,0 +1,10 @@
+model Location {
+  id        String  @id @default(cuid())
+  city      String
+  longitude Decimal
+  latitude  Decimal
+
+  organizations      Organization[]
+
+  @@map("locations")
+}
