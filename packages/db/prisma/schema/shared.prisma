@@ -1,3 +1,8 @@
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
 model Location {
   id        String  @id @default(cuid())
   city      String
@@ -5,6 +10,7 @@ model Location {
   latitude  Decimal
 
   organizations      Organization[]
+  tripItinerary      TripItinerary[]
 
-  @@map("locations")
+  @@map("location")
 }

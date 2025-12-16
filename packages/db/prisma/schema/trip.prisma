@@ -1,0 +1,80 @@
+enum TripStatus {
+  DRAFT
+  PUBLISHED
+  IN_PROGRESS
+}
+
+enum ItineraryType {
+  MEETING_POINT
+  DROP_OFF_POINT
+  DESTINATION
+}
+
+model Trip {
+  id           String     @id @default(cuid())
+  agencyId     String
+  title        String
+  description  String
+  places       Int // number of places for the trip
+  startingDate DateTime
+  endingDate   DateTime
+  status       TripStatus @default(DRAFT)
+  slug         String     @unique @db.VarChar(255)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Relations
+  organization Organization          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  prices       TripPrice[]
+  destinations TripItinerary[]
+  medias       TripMedia[]
+
+  @@map("trip")
+}
+
+model TripPrice {
+  id     String  @id @default(cuid())
+  tripId String
+  name   String
+  price  Decimal @db.Decimal(10, 2)
+
+  // Relations
+  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@map("trip_price")
+}
+
+model TripItinerary {
+  id          String        @id @default(cuid())
+  tripId      String
+  name        String
+  description String?
+  locationId  String
+  order       Int
+  type        ItineraryType
+  time        DateTime
+
+  // Relations
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id])
+
+  @@unique([tripId, order])
+  @@map("trip_itinerary")
+}
+
+model TripMedia {
+  id        String    @id @default(cuid())
+  tripId    String
+  alt       String?
+  type      MediaType
+  url       String
+  order     Int
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relations
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, order])
+  @@map("trip_media")
+}
