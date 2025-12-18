@@ -12,7 +12,7 @@ enum ItineraryType {
 
 model Trip {
   id           String     @id @default(cuid())
-  agencyId     String
+  organizationId     String
   title        String
   description  String
   places       Int // number of places for the trip
@@ -24,7 +24,7 @@ model Trip {
   updatedAt    DateTime   @updatedAt
 
   // Relations
-  organization Organization          @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   prices       TripPrice[]
   destinations TripItinerary[]
   medias       TripMedia[]
