@@ -1,3 +1,4 @@
+import Logo from "@/components/logo";
 import RegisterOrganizationForm from "@/components/register-organization-form";
 import { authClient } from "@/lib/auth-client";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -31,7 +32,7 @@ function RouteComponent() {
 
   return (
     <div className="mx-auto max-w-2xl w-full shadow-xl p-8 md:p-12">
-      <img src="/logo.svg" alt="Logo" className="mx-auto" />
+      <Logo className="mx-auto" />
       {/* Header Section */}
       <div className="text-center mb-8">
         <h1 className="text-3xl md:text-4xl font-bold mb-3 text-primary">

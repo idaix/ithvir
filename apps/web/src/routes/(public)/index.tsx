@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { trpc } from "@/utils/trpc";
+import Logo from "@/components/logo";
 
 export const Route = createFileRoute("/(public)/")({
   component: HomeComponent,
@@ -11,7 +12,7 @@ function HomeComponent() {
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-2">
-      <img src="/logo.svg" alt="Logo" className="mx-auto" />
+      <Logo className="mx-auto" />
       <div className="grid gap-6">
         <section className="rounded-lg border p-4">
           <h2 className="mb-2 font-medium">API Status</h2>
