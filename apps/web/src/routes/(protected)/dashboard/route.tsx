@@ -5,6 +5,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import DashboardSidebar from "@/components/dashboard/sidebar";
+import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/(protected)/dashboard")({
   component: RouteComponent,
@@ -13,9 +14,15 @@ export const Route = createFileRoute("/(protected)/dashboard")({
 function RouteComponent() {
   const { session } = Route.useRouteContext();
 
+  const { data: organizations } = authClient.useListOrganizations();
+
+  if (!organizations) {
+    return null;
+  }
+
   return (
     <SidebarProvider>
-      <DashboardSidebar />
+      <DashboardSidebar organization={organizations[0]} />
       <SidebarInset>
         <header className="flex h-10 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">

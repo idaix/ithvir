@@ -1,9 +1,21 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Button } from "@/components/ui/button";
+import { trpc } from "@/utils/trpc";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
-export const Route = createFileRoute('/(protected)/dashboard/trips/')({
+export const Route = createFileRoute("/(protected)/dashboard/trips/")({
   component: RouteComponent,
-})
+});
 
 function RouteComponent() {
-  return <div>Hello "/(protected)/dashboard/trips/"!</div>
+  const trips = useQuery(trpc.trip.getAll.queryOptions());
+  return (
+    <div>
+      <Button asChild>
+        <Link to="/dashboard/trips/create/$tripId" params={{ tripId: "new" }}>
+          Add new trip
+        </Link>
+      </Button>
+    </div>
+  );
 }
