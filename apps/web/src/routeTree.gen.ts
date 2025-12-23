@@ -20,6 +20,7 @@ import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/inde
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as protectedDashboardTripsIndexRouteImport } from './routes/(protected)/dashboard/trips/index'
 import { Route as protectedDashboardSettingsIndexRouteImport } from './routes/(protected)/dashboard/settings/index'
+import { Route as protectedDashboardTripsCreateTripIdRouteImport } from './routes/(protected)/dashboard/trips/create/$tripId'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -76,6 +77,12 @@ const protectedDashboardSettingsIndexRoute =
     path: '/settings/',
     getParentRoute: () => protectedDashboardRouteRoute,
   } as any)
+const protectedDashboardTripsCreateTripIdRoute =
+  protectedDashboardTripsCreateTripIdRouteImport.update({
+    id: '/trips/create/$tripId',
+    path: '/trips/create/$tripId',
+    getParentRoute: () => protectedDashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/auth/': typeof publicAuthIndexRoute
   '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
   '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
+  '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
@@ -96,6 +104,7 @@ export interface FileRoutesByTo {
   '/auth': typeof publicAuthIndexRoute
   '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
   '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
+  '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -110,6 +119,7 @@ export interface FileRoutesById {
   '/(public)/auth/': typeof publicAuthIndexRoute
   '/(protected)/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
   '/(protected)/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
+  '/(protected)/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -123,6 +133,7 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/dashboard/settings'
     | '/dashboard/trips'
+    | '/dashboard/trips/create/$tripId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/welcome'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/dashboard/settings'
     | '/dashboard/trips'
+    | '/dashboard/trips/create/$tripId'
   id:
     | '__root__'
     | '/(protected)'
@@ -145,6 +157,7 @@ export interface FileRouteTypes {
     | '/(public)/auth/'
     | '/(protected)/dashboard/settings/'
     | '/(protected)/dashboard/trips/'
+    | '/(protected)/dashboard/trips/create/$tripId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedDashboardSettingsIndexRouteImport
       parentRoute: typeof protectedDashboardRouteRoute
     }
+    '/(protected)/dashboard/trips/create/$tripId': {
+      id: '/(protected)/dashboard/trips/create/$tripId'
+      path: '/trips/create/$tripId'
+      fullPath: '/dashboard/trips/create/$tripId'
+      preLoaderRoute: typeof protectedDashboardTripsCreateTripIdRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
+    }
   }
 }
 
@@ -239,6 +259,7 @@ interface protectedDashboardRouteRouteChildren {
   protectedDashboardIndexRoute: typeof protectedDashboardIndexRoute
   protectedDashboardSettingsIndexRoute: typeof protectedDashboardSettingsIndexRoute
   protectedDashboardTripsIndexRoute: typeof protectedDashboardTripsIndexRoute
+  protectedDashboardTripsCreateTripIdRoute: typeof protectedDashboardTripsCreateTripIdRoute
 }
 
 const protectedDashboardRouteRouteChildren: protectedDashboardRouteRouteChildren =
@@ -246,6 +267,8 @@ const protectedDashboardRouteRouteChildren: protectedDashboardRouteRouteChildren
     protectedDashboardIndexRoute: protectedDashboardIndexRoute,
     protectedDashboardSettingsIndexRoute: protectedDashboardSettingsIndexRoute,
     protectedDashboardTripsIndexRoute: protectedDashboardTripsIndexRoute,
+    protectedDashboardTripsCreateTripIdRoute:
+      protectedDashboardTripsCreateTripIdRoute,
   }
 
 const protectedDashboardRouteRouteWithChildren =
