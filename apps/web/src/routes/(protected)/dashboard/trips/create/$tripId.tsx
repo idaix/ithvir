@@ -3,6 +3,7 @@ import { trpc, type RouterOutputs } from "@/utils/trpc";
 
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { TripFormStepper } from "@/features/trips/forms/stepper";
 
 export type Trip = RouterOutputs["trip"]["getById"];
 
@@ -24,5 +25,5 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { initialData } = Route.useLoaderData();
-  return <div>Trip</div>;
+  return <TripFormStepper />;
 }
