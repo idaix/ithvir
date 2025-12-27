@@ -1,6 +1,7 @@
 import prisma from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
+import { TRPCError } from "@trpc/server";
 
 export const tripRouter = router({
   getAll: publicProcedure.query(async () => {
@@ -45,26 +46,62 @@ export const tripRouter = router({
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId;
 
+      console.log("LOG THE SESSION", ctx.session.session);
       if (!organizationId) {
-        return;
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You must be part of an organization to create trips",
+        });
       }
-
-      const slug = input.title
+      // Generate a unique slug
+      const baseSlug = input.title
         .toLowerCase()
+        .trim()
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+        .replace(/(^-|-$)/g, "")
+        .substring(0, 200); // Leave room for timestamp
 
-      return await prisma.trip.create({
-        data: {
-          title: input.title,
-          slug: `${slug}-${Date.now()}`,
-          description: "",
-          places: 0,
-          startingDate: new Date(),
-          endingDate: new Date(),
-          status: "DRAFT",
-          organizationId: organizationId,
-        },
-      });
+      const slug = `${baseSlug}-${Date.now()}`;
+
+      try {
+        return await prisma.trip.create({
+          data: {
+            title: input.title.trim(),
+            slug,
+            description: "",
+            places: 0,
+            startingDate: new Date(),
+            endingDate: new Date(),
+            status: "DRAFT",
+            organizationId,
+          },
+          include: {
+            organization: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        });
+      } catch (error) {
+        // Type guard for Prisma errors
+        if (error && typeof error === "object" && "code" in error) {
+          // Handle unique constraint violation on slug
+          if (error.code === "P2002") {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message:
+                "A trip with this title already exists. Please try a different title.",
+            });
+          }
+        }
+
+        // Re-throw other errors
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to create trip",
+        });
+      }
     }),
 });
