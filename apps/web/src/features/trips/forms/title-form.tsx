@@ -21,12 +21,17 @@ export function TitleForm() {
   const mutation = useMutation(
     trpc.trip.create.mutationOptions({
       onSuccess: (res) => {
+        console.log("RESPONSE/", res);
         toast.success("Trip created");
         navigate({
           to: "/dashboard/trips/create/$tripId",
           params: { tripId: res?.id },
         });
         stepper.next();
+      },
+      onError: (error) => {
+        console.log("RESPONSE/", error);
+        toast.error(error.message);
       },
     })
   );

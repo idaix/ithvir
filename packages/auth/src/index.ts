@@ -18,6 +18,29 @@ const options = {
       httpOnly: true,
     },
   },
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const member = await prisma.member.findFirst({
+            where: { userId: session.userId },
+            orderBy: { createdAt: "desc" },
+          });
+
+          if (member) {
+            return {
+              data: {
+                ...session,
+                activeOrganizationId: member.organizationId,
+              },
+            };
+          }
+
+          return { data: session };
+        },
+      },
+    },
+  },
   plugins: [
     admin(),
     organization({
