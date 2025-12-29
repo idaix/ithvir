@@ -1,21 +1,20 @@
-import * as React from "react";
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1 } from ".";
+import { Step1, type ITripForm } from ".";
 
 const { Stepper, useStepper } = defineStepper(
   {
     id: "trip-name",
     title: "Give it a name",
-    panel: <Step1 />,
+    panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
   },
   {
-    id: "trip-locations",
-    title: "Where are we going?",
-    panel: <Step1 />,
+    id: "locs",
+    title: "Give it a name",
+    panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
   }
 );
 
-export function TripFormStepper() {
+export function TripFormStepper({ initialData }: ITripForm) {
   return (
     <Stepper.Provider variant="vertical" tracking>
       {({ methods }) => (
@@ -24,14 +23,14 @@ export function TripFormStepper() {
             <Stepper.Step
               key={step.id}
               of={step.id}
-              // To-Do: if !initialData -> do not allow
+              disabled={!!initialData?.id}
               className="cursor-pointer"
               onClick={() => methods.goTo(step.id)}
             >
               <Stepper.Title>{step.title}</Stepper.Title>
 
               {methods.when(step.id, () => (
-                <Stepper.Panel>{step.panel}</Stepper.Panel>
+                <Stepper.Panel>{step.panel({ initialData })}</Stepper.Panel>
               ))}
             </Stepper.Step>
           ))}

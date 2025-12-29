@@ -1,7 +1,5 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Loader2Icon } from "lucide-react";
 
 import { trpc } from "@/utils/trpc";
 import { useStepper } from "./stepper";
@@ -11,15 +9,19 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
 import { useNavigate } from "@tanstack/react-router";
+import type { ITripForm } from ".";
+import StepperAction from "./stepper-action";
 
-export function TitleForm() {
+export function TitleForm({ initialData }: ITripForm) {
   const stepper = useStepper();
   const navigate = useNavigate({
     from: "/dashboard/trips/create/$tripId",
   });
 
-  const mutation = useMutation(
-    trpc.trip.create.mutationOptions({
+  // if initialData => update
+  // else => create
+  const createMutation = useMutation(
+    trpc.trip.createByTitle.mutationOptions({
       onSuccess: (res) => {
         console.log("RESPONSE/", res);
         toast.success("Trip created");
@@ -36,9 +38,24 @@ export function TitleForm() {
     })
   );
 
+  const updateMutation = useMutation(
+    trpc.trip.update.mutationOptions({
+      onSuccess: (_, variables) => {
+        form.setFieldValue("name", variables.title ?? "D@;");
+        toast.success("Trip updated" + variables.title);
+        stepper.next();
+      },
+      onError: (error) => {
+        toast.error(error.message);
+      },
+    })
+  );
+
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
   const form = useForm({
     defaultValues: {
-      name: "",
+      name: initialData?.title ?? "",
     },
     validators: {
       onSubmit: z.object({
@@ -46,7 +63,21 @@ export function TitleForm() {
       }),
     },
     onSubmit: async ({ value }) => {
-      mutation.mutate({ title: value.name });
+      // CREATE MODE → always create
+      if (!initialData) {
+        createMutation.mutate({ title: value.name });
+      }
+
+      // EDIT MODE → nothing changed → just go next
+      // EDIT MODE → changed → update
+      if (initialData) {
+        if (value.name === initialData.title) {
+          stepper.next();
+          return;
+        } else {
+          updateMutation.mutate({ id: initialData.id, title: value.name });
+        }
+      }
     },
   });
 
@@ -64,6 +95,7 @@ export function TitleForm() {
             <Label>Trip name</Label>
             <Input
               value={field.state.value}
+              disabled={isPending}
               onChange={(e) => field.handleChange(e.target.value)}
             />
             {field.state.meta.errors.map((e) => (
@@ -74,25 +106,7 @@ export function TitleForm() {
           </div>
         )}
       </form.Field>
-
-      <div className="flex justify-between">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => stepper.prev()}
-          disabled={stepper.isFirst}
-        >
-          Back
-        </Button>
-
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? (
-            <Loader2Icon className="animate-spin" />
-          ) : (
-            "Continue"
-          )}
-        </Button>
-      </div>
+      <StepperAction pending={isPending} />
     </form>
   );
 }

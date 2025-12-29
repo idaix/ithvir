@@ -37,7 +37,7 @@ export const tripRouter = router({
       });
     }),
 
-  create: organizationProcedure
+  createByTitle: organizationProcedure
     .input(
       z.object({
         title: z.string().min(1),
@@ -101,6 +101,44 @@ export const tripRouter = router({
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to create trip",
+        });
+      }
+    }),
+  update: organizationProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        places: z.number().int().positive().optional(),
+        startingDate: z.date().optional(),
+        endingDate: z.date().optional(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { id, ...data } = input;
+
+      const organizationId = ctx.session.session.activeOrganizationId;
+
+      // Verify ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id },
+        select: { organizationId: true },
+      });
+
+      if (!trip || trip.organizationId !== organizationId) {
+        throw new Error("Unauthorized");
+      }
+      try {
+        return await prisma.trip.update({
+          where: { id },
+          data,
+        });
+      } catch (error) {
+        // Re-throw other errors
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Failed to update trip",
         });
       }
     }),
