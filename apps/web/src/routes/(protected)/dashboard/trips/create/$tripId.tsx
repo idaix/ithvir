@@ -1,20 +1,27 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { trpc, type RouterOutputs } from "@/utils/trpc";
+import { queryClient, trpc } from "@/utils/trpc";
 
-import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { TripFormStepper } from "@/features/trips/forms/stepper";
-
-export type Trip = RouterOutputs["trip"]["getById"];
+import type { Trip } from "@/features/trips/forms";
 
 export const Route = createFileRoute(
   "/(protected)/dashboard/trips/create/$tripId"
 )({
-  loader: async ({ params: { tripId }, context }) => {
-    let initialData: Trip | null | undefined = null;
+  loader: async ({ params: { tripId } }) => {
+    if (!tripId) throw null;
 
-    const query = await context.trpc.trip.getById.queryOptions({ id: tripId });
-    console.log(query);
+    let initialData: Trip | null = null;
+
+    if (tripId === "new") return { initialData };
+
+    const data = await queryClient.ensureQueryData(
+      trpc.trip.getById.queryOptions({ id: tripId })
+    );
+
+    if (!data) throw notFound();
+
+    initialData = data;
+
     return { initialData };
   },
   component: RouteComponent,
@@ -25,5 +32,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { initialData } = Route.useLoaderData();
-  return <TripFormStepper />;
+
+  console.log("***DATA***", initialData);
+  return <TripFormStepper initialData={initialData} />;
 }
