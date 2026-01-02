@@ -11,8 +11,10 @@ import z from "zod";
 import { useNavigate } from "@tanstack/react-router";
 import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
+import { useEffect, useState } from "react";
 
 export function TitleForm({ initialData }: ITripForm) {
+  const [isChanged, setIsChanged] = useState(false);
   const stepper = useStepper();
   const navigate = useNavigate({
     from: "/dashboard/trips/create/$tripId",
@@ -23,16 +25,13 @@ export function TitleForm({ initialData }: ITripForm) {
   const createMutation = useMutation(
     trpc.trip.createByTitle.mutationOptions({
       onSuccess: (res) => {
-        console.log("RESPONSE/", res);
         toast.success("Trip created");
         navigate({
           to: "/dashboard/trips/create/$tripId",
           params: { tripId: res?.id },
         });
-        stepper.next();
       },
       onError: (error) => {
-        console.log("RESPONSE/", error);
         toast.error(error.message);
       },
     })
@@ -41,9 +40,7 @@ export function TitleForm({ initialData }: ITripForm) {
   const updateMutation = useMutation(
     trpc.trip.update.mutationOptions({
       onSuccess: (_, variables) => {
-        form.setFieldValue("name", variables.title ?? "D@;");
-        toast.success("Trip updated" + variables.title);
-        stepper.next();
+        toast.success("Trip updated - " + variables.title);
       },
       onError: (error) => {
         toast.error(error.message);
@@ -55,29 +52,32 @@ export function TitleForm({ initialData }: ITripForm) {
 
   const form = useForm({
     defaultValues: {
-      name: initialData?.title ?? "",
+      title: initialData?.title ?? "",
     },
     validators: {
       onSubmit: z.object({
-        name: z.string().min(1, "Trip name is required"),
+        title: z.string().min(1, "Trip title is required"),
       }),
     },
     onSubmit: async ({ value }) => {
       // CREATE MODE → always create
       if (!initialData) {
-        createMutation.mutate({ title: value.name });
+        createMutation.mutate({ title: value.title });
       }
 
       // EDIT MODE → nothing changed → just go next
       // EDIT MODE → changed → update
       if (initialData) {
-        if (value.name === initialData.title) {
+        if (value.title === initialData.title) {
           stepper.next();
           return;
         } else {
-          updateMutation.mutate({ id: initialData.id, title: value.name });
+          updateMutation.mutate({ id: initialData.id, title: value.title });
         }
       }
+
+      // init
+      setIsChanged(false);
     },
   });
 
@@ -87,12 +87,13 @@ export function TitleForm({ initialData }: ITripForm) {
         e.preventDefault();
         form.handleSubmit();
       }}
+      onChange={() => setIsChanged(true)}
       className="space-y-6"
     >
-      <form.Field name="name">
+      <form.Field name="title">
         {(field) => (
           <div className="space-y-1">
-            <Label>Trip name</Label>
+            <Label>Title</Label>
             <Input
               value={field.state.value}
               disabled={isPending}
@@ -106,7 +107,7 @@ export function TitleForm({ initialData }: ITripForm) {
           </div>
         )}
       </form.Field>
-      <StepperAction pending={isPending} />
+      <StepperAction pending={isPending} changed={isChanged} />
     </form>
   );
 }

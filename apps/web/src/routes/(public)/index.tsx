@@ -13,6 +13,14 @@ function HomeComponent() {
   return (
     <div className="container mx-auto max-w-3xl px-4 py-2">
       <Logo className="mx-auto" />
+
+      <img
+        src="ithvir/a-human-like-pegeon-ready-for-an-adventure.svg"
+        alt="a human like pegeon ready for an adventure"
+        width={100}
+        height={100}
+        className="mx-auto"
+      />
       <div className="grid gap-6">
         <section className="rounded-lg border p-4">
           <h2 className="mb-2 font-medium">API Status</h2>

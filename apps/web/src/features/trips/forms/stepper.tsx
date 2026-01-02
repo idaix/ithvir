@@ -1,16 +1,21 @@
 import { defineStepper } from "@/components/ui/stepper";
 import { Step1, type ITripForm } from ".";
+import StepperAction from "./stepper-action";
 
 const { Stepper, useStepper } = defineStepper(
   {
-    id: "trip-name",
-    title: "Give it a name",
+    id: "trip-title",
+    title: "Title",
     panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
   },
   {
     id: "locs",
     title: "Give it a name",
-    panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
+    panel: ({ initialData }: ITripForm) => (
+      <div>
+        hello <StepperAction />
+      </div>
+    ),
   }
 );
 
@@ -23,7 +28,7 @@ export function TripFormStepper({ initialData }: ITripForm) {
             <Stepper.Step
               key={step.id}
               of={step.id}
-              disabled={!!initialData?.id}
+              disabled={!initialData?.id}
               className="cursor-pointer"
               onClick={() => methods.goTo(step.id)}
             >
