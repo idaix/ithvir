@@ -11,7 +11,7 @@ import z from "zod";
 import { useNavigate } from "@tanstack/react-router";
 import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function TitleForm({ initialData }: ITripForm) {
   const [isChanged, setIsChanged] = useState(false);
