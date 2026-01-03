@@ -118,7 +118,7 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
             <li
               date-component="stepper-step"
               className={cn(
-                "flex shrink-0 items-center gap-4 rounded-md transition-colors",
+                "flex shrink-0 items-center gap-4 rounded-md transition-color",
                 className
               )}
             >
@@ -159,7 +159,7 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
                 type="button"
                 role="tab"
                 tabIndex={dataState !== "inactive" ? 0 : -1}
-                className="rounded-full"
+                // className="rounded-full"
                 variant={dataState !== "inactive" ? "default" : "secondary"}
                 size="icon"
                 aria-controls={`step-panel-${props.of}`}
@@ -178,7 +178,7 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
               >
                 {icon ?? stepIndex + 1}
               </Button>
-              {variant === "horizontal" && labelOrientation === "vertical" && (
+              {/* {variant === "horizontal" && labelOrientation === "vertical" && (
                 <StepperSeparator
                   orientation="horizontal"
                   labelOrientation={labelOrientation}
@@ -186,7 +186,7 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
                   state={dataState}
                   disabled={props.disabled}
                 />
-              )}
+              )} */}
               <div
                 date-component="stepper-step-content"
                 className="flex flex-col items-start"
