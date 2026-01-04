@@ -107,7 +107,11 @@ export function TitleForm({ initialData }: ITripForm) {
           </div>
         )}
       </form.Field>
-      <StepperAction pending={isPending} changed={isChanged} />
+      <StepperAction
+        pending={isPending}
+        changed={isChanged}
+        isNew={!initialData?.id}
+      />
     </form>
   );
 }

@@ -5,28 +5,41 @@ import { Spinner } from "@/components/ui/spinner";
 interface IProps {
   pending?: boolean;
   changed?: boolean;
+  isNew?: boolean;
 }
 
-const StepperAction = ({ pending = false, changed = false }: IProps) => {
+const StepperAction = ({
+  pending = false,
+  changed = false,
+  isNew = false,
+}: IProps) => {
   const stepper = useStepper();
   return (
     <div className="flex justify-end gap-2">
-      {/* <Button
-        type="button"
-        variant="outline"
-        onClick={() => stepper.prev()}
-        disabled={stepper.isFirst}
-      >
-        Back
-      </Button> */}
+      {!stepper.isFirst && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => stepper.prev()}
+          disabled={stepper.isFirst}
+        >
+          Back
+        </Button>
+      )}
 
-      {changed && (
+      {isNew && (
+        <Button type="submit" disabled={pending}>
+          {pending ? <Spinner /> : "Create"}
+        </Button>
+      )}
+
+      {changed && !isNew && (
         <Button type="submit" disabled={pending}>
           {pending ? <Spinner /> : "Save"}
         </Button>
       )}
 
-      {!changed && !stepper.isLast && (
+      {!isNew && !changed && !stepper.isLast && (
         <Button
           type="button"
           onClick={() => !stepper.isLast && stepper.next()}

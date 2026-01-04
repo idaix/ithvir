@@ -160,7 +160,8 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
                 role="tab"
                 tabIndex={dataState !== "inactive" ? 0 : -1}
                 // className="rounded-full"
-                variant={dataState !== "inactive" ? "default" : "secondary"}
+                // variant={dataState !== "inactive" ? "default" : "secondary"}
+                variant="outline"
                 size="icon"
                 aria-controls={`step-panel-${props.of}`}
                 aria-current={isActive ? "step" : undefined}
@@ -196,18 +197,18 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
               </div>
             </li>
 
-            {variant === "horizontal" && labelOrientation === "horizontal" && (
+            {/* {variant === "horizontal" && labelOrientation === "horizontal" && (
               <StepperSeparator
                 orientation="horizontal"
                 isLast={isLast}
                 state={dataState}
                 disabled={props.disabled}
               />
-            )}
+            )} */}
 
             {variant === "vertical" && (
               <div className="flex gap-4">
-                {!isLast && (
+                {/* {!isLast && (
                   <div className="flex justify-center ps-[calc(var(--spacing)*4.5-1px)]">
                     <StepperSeparator
                       orientation="vertical"
@@ -216,8 +217,8 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
                       disabled={props.disabled}
                     />
                   </div>
-                )}
-                <div className="my-3 flex-1 ps-4">{panel}</div>
+                )} */}
+                <div className="my-3 flex-1">{panel}</div>
               </div>
             )}
           </>
