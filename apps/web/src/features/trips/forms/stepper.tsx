@@ -19,7 +19,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "⏳",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 2 form <StepperAction />
       </div>
     ),
   },
@@ -30,7 +30,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "📍",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 3 form <StepperAction />
       </div>
     ),
   },
@@ -41,7 +41,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "🗺️",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 4 form <StepperAction />
       </div>
     ),
   },
@@ -52,7 +52,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "🖋️",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 5 form <StepperAction />
       </div>
     ),
   },
@@ -63,7 +63,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "🤑",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 6 form <StepperAction />
       </div>
     ),
   },
@@ -74,7 +74,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "📸",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 7 form <StepperAction />
       </div>
     ),
   },
@@ -85,7 +85,7 @@ const { Stepper, useStepper } = defineStepper(
     icon: "🚀",
     panel: ({ initialData }: ITripForm) => (
       <div>
-        hello <StepperAction />
+        Step 8 form <StepperAction />
       </div>
     ),
   }
