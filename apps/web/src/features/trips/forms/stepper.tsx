@@ -1,8 +1,6 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, type ITripForm } from ".";
+import { Step1, Step2, type ITripForm } from ".";
 import StepperAction from "./stepper-action";
-import { Spinner } from "@/components/ui/spinner";
-import { PinIcon, TruckIcon } from "lucide-react";
 
 const { Stepper, useStepper } = defineStepper(
   {
@@ -17,11 +15,7 @@ const { Stepper, useStepper } = defineStepper(
     title: "Places & Duration",
     description: "Where are we going?",
     icon: "⏳",
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 2 form <StepperAction />
-      </div>
-    ),
+    panel: ({ initialData }: ITripForm) => <Step2 initialData={initialData} />,
   },
   {
     id: "step3",

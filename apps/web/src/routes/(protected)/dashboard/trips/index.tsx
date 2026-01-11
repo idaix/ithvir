@@ -18,7 +18,7 @@ function RouteComponent() {
         </Link>
       </Button>
       {trips.data?.map((trip) => (
-        <TripCard data={trip} />
+        <TripCard key={trip.id} data={trip} />
       ))}
     </div>
   );
