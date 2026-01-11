@@ -16,6 +16,7 @@ export const tripRouter = router({
         },
         prices: true,
         medias: { orderBy: { order: "asc" } },
+        organization: true,
       },
     });
   }),
@@ -104,6 +105,7 @@ export const tripRouter = router({
         });
       }
     }),
+
   update: organizationProcedure
     .input(
       z.object({
@@ -111,8 +113,8 @@ export const tripRouter = router({
         title: z.string().optional(),
         description: z.string().optional(),
         places: z.number().int().positive().optional(),
-        startingDate: z.date().optional(),
-        endingDate: z.date().optional(),
+        startingDate: z.coerce.date().optional(),
+        endingDate: z.coerce.date().optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
