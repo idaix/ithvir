@@ -29,6 +29,8 @@ export default function RegisterOrganizationForm() {
         {
           name: value.name,
           slug,
+
+          // locationId - We can add location :)
         },
         {
           onSuccess: () => {
