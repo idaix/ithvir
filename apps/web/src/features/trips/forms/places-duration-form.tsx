@@ -36,7 +36,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
   const update = useMutation(
     trpc.trip.update.mutationOptions({
       onSuccess: (_, variables) => {
-        toast.success("Updated");
+        toast.success("Trip updated");
       },
       onError: (error) => {
         toast.error(error.message);
