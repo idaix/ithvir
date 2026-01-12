@@ -14,9 +14,13 @@ import { Route as publicRouteRouteImport } from './routes/(public)/route'
 import { Route as protectedRouteRouteImport } from './routes/(protected)/route'
 import { Route as publicIndexRouteImport } from './routes/(public)/index'
 import { Route as protectedTodosRouteImport } from './routes/(protected)/todos'
-import { Route as protectedDashboardRouteImport } from './routes/(protected)/dashboard'
 import { Route as publicAuthRouteRouteImport } from './routes/(public)/auth/route'
+import { Route as protectedDashboardRouteRouteImport } from './routes/(protected)/dashboard/route'
 import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/index'
+import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
+import { Route as protectedDashboardTripsIndexRouteImport } from './routes/(protected)/dashboard/trips/index'
+import { Route as protectedDashboardSettingsIndexRouteImport } from './routes/(protected)/dashboard/settings/index'
+import { Route as protectedDashboardTripsCreateTripIdRouteImport } from './routes/(protected)/dashboard/trips/create/$tripId'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -41,63 +45,119 @@ const protectedTodosRoute = protectedTodosRouteImport.update({
   path: '/todos',
   getParentRoute: () => protectedRouteRoute,
 } as any)
-const protectedDashboardRoute = protectedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => protectedRouteRoute,
-} as any)
 const publicAuthRouteRoute = publicAuthRouteRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => publicRouteRoute,
+} as any)
+const protectedDashboardRouteRoute = protectedDashboardRouteRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => protectedRouteRoute,
 } as any)
 const publicAuthIndexRoute = publicAuthIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => publicAuthRouteRoute,
 } as any)
+const protectedDashboardIndexRoute = protectedDashboardIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => protectedDashboardRouteRoute,
+} as any)
+const protectedDashboardTripsIndexRoute =
+  protectedDashboardTripsIndexRouteImport.update({
+    id: '/trips/',
+    path: '/trips/',
+    getParentRoute: () => protectedDashboardRouteRoute,
+  } as any)
+const protectedDashboardSettingsIndexRoute =
+  protectedDashboardSettingsIndexRouteImport.update({
+    id: '/settings/',
+    path: '/settings/',
+    getParentRoute: () => protectedDashboardRouteRoute,
+  } as any)
+const protectedDashboardTripsCreateTripIdRoute =
+  protectedDashboardTripsCreateTripIdRouteImport.update({
+    id: '/trips/create/$tripId',
+    path: '/trips/create/$tripId',
+    getParentRoute: () => protectedDashboardRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/welcome': typeof WelcomeRoute
+  '/dashboard': typeof protectedDashboardRouteRouteWithChildren
   '/auth': typeof publicAuthRouteRouteWithChildren
-  '/dashboard': typeof protectedDashboardRoute
   '/todos': typeof protectedTodosRoute
   '/': typeof publicIndexRoute
+  '/dashboard/': typeof protectedDashboardIndexRoute
   '/auth/': typeof publicAuthIndexRoute
+  '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
+  '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
+  '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
-  '/dashboard': typeof protectedDashboardRoute
   '/todos': typeof protectedTodosRoute
   '/': typeof publicIndexRoute
+  '/dashboard': typeof protectedDashboardIndexRoute
   '/auth': typeof publicAuthIndexRoute
+  '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
+  '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
+  '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/(protected)': typeof protectedRouteRouteWithChildren
   '/(public)': typeof publicRouteRouteWithChildren
   '/welcome': typeof WelcomeRoute
+  '/(protected)/dashboard': typeof protectedDashboardRouteRouteWithChildren
   '/(public)/auth': typeof publicAuthRouteRouteWithChildren
-  '/(protected)/dashboard': typeof protectedDashboardRoute
   '/(protected)/todos': typeof protectedTodosRoute
   '/(public)/': typeof publicIndexRoute
+  '/(protected)/dashboard/': typeof protectedDashboardIndexRoute
   '/(public)/auth/': typeof publicAuthIndexRoute
+  '/(protected)/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
+  '/(protected)/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
+  '/(protected)/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/welcome' | '/auth' | '/dashboard' | '/todos' | '/' | '/auth/'
+  fullPaths:
+    | '/welcome'
+    | '/dashboard'
+    | '/auth'
+    | '/todos'
+    | '/'
+    | '/dashboard/'
+    | '/auth/'
+    | '/dashboard/settings'
+    | '/dashboard/trips'
+    | '/dashboard/trips/create/$tripId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/welcome' | '/dashboard' | '/todos' | '/' | '/auth'
+  to:
+    | '/welcome'
+    | '/todos'
+    | '/'
+    | '/dashboard'
+    | '/auth'
+    | '/dashboard/settings'
+    | '/dashboard/trips'
+    | '/dashboard/trips/create/$tripId'
   id:
     | '__root__'
     | '/(protected)'
     | '/(public)'
     | '/welcome'
-    | '/(public)/auth'
     | '/(protected)/dashboard'
+    | '/(public)/auth'
     | '/(protected)/todos'
     | '/(public)/'
+    | '/(protected)/dashboard/'
     | '/(public)/auth/'
+    | '/(protected)/dashboard/settings/'
+    | '/(protected)/dashboard/trips/'
+    | '/(protected)/dashboard/trips/create/$tripId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,19 +203,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedTodosRouteImport
       parentRoute: typeof protectedRouteRoute
     }
-    '/(protected)/dashboard': {
-      id: '/(protected)/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof protectedDashboardRouteImport
-      parentRoute: typeof protectedRouteRoute
-    }
     '/(public)/auth': {
       id: '/(public)/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof publicAuthRouteRouteImport
       parentRoute: typeof publicRouteRoute
+    }
+    '/(protected)/dashboard': {
+      id: '/(protected)/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof protectedDashboardRouteRouteImport
+      parentRoute: typeof protectedRouteRoute
     }
     '/(public)/auth/': {
       id: '/(public)/auth/'
@@ -164,16 +224,65 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof publicAuthIndexRouteImport
       parentRoute: typeof publicAuthRouteRoute
     }
+    '/(protected)/dashboard/': {
+      id: '/(protected)/dashboard/'
+      path: '/'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof protectedDashboardIndexRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
+    }
+    '/(protected)/dashboard/trips/': {
+      id: '/(protected)/dashboard/trips/'
+      path: '/trips'
+      fullPath: '/dashboard/trips'
+      preLoaderRoute: typeof protectedDashboardTripsIndexRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
+    }
+    '/(protected)/dashboard/settings/': {
+      id: '/(protected)/dashboard/settings/'
+      path: '/settings'
+      fullPath: '/dashboard/settings'
+      preLoaderRoute: typeof protectedDashboardSettingsIndexRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
+    }
+    '/(protected)/dashboard/trips/create/$tripId': {
+      id: '/(protected)/dashboard/trips/create/$tripId'
+      path: '/trips/create/$tripId'
+      fullPath: '/dashboard/trips/create/$tripId'
+      preLoaderRoute: typeof protectedDashboardTripsCreateTripIdRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
+    }
   }
 }
 
+interface protectedDashboardRouteRouteChildren {
+  protectedDashboardIndexRoute: typeof protectedDashboardIndexRoute
+  protectedDashboardSettingsIndexRoute: typeof protectedDashboardSettingsIndexRoute
+  protectedDashboardTripsIndexRoute: typeof protectedDashboardTripsIndexRoute
+  protectedDashboardTripsCreateTripIdRoute: typeof protectedDashboardTripsCreateTripIdRoute
+}
+
+const protectedDashboardRouteRouteChildren: protectedDashboardRouteRouteChildren =
+  {
+    protectedDashboardIndexRoute: protectedDashboardIndexRoute,
+    protectedDashboardSettingsIndexRoute: protectedDashboardSettingsIndexRoute,
+    protectedDashboardTripsIndexRoute: protectedDashboardTripsIndexRoute,
+    protectedDashboardTripsCreateTripIdRoute:
+      protectedDashboardTripsCreateTripIdRoute,
+  }
+
+const protectedDashboardRouteRouteWithChildren =
+  protectedDashboardRouteRoute._addFileChildren(
+    protectedDashboardRouteRouteChildren,
+  )
+
 interface protectedRouteRouteChildren {
-  protectedDashboardRoute: typeof protectedDashboardRoute
+  protectedDashboardRouteRoute: typeof protectedDashboardRouteRouteWithChildren
   protectedTodosRoute: typeof protectedTodosRoute
 }
 
 const protectedRouteRouteChildren: protectedRouteRouteChildren = {
-  protectedDashboardRoute: protectedDashboardRoute,
+  protectedDashboardRouteRoute: protectedDashboardRouteRouteWithChildren,
   protectedTodosRoute: protectedTodosRoute,
 }
 
