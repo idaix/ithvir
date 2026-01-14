@@ -7,11 +7,10 @@ import z from "zod";
 import { useNavigate } from "@tanstack/react-router";
 import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
-import { useState } from "react";
 import { useAppForm } from "./use-trip-form";
+import { useStore } from "@tanstack/react-form";
 
 export function TitleForm({ initialData }: ITripForm) {
-  const [isChanged, setIsChanged] = useState(false);
   const stepper = useStepper();
   const navigate = useNavigate({
     from: "/dashboard/trips/create/$tripId",
@@ -74,9 +73,13 @@ export function TitleForm({ initialData }: ITripForm) {
       }
 
       // init
-      setIsChanged(false);
+      // setIsChanged(false);
     },
   });
+
+  const [isDefaultValue] = useStore(form.store, (state) => [
+    state.isDefaultValue,
+  ]);
 
   return (
     <form
@@ -84,23 +87,24 @@ export function TitleForm({ initialData }: ITripForm) {
         e.preventDefault();
         form.handleSubmit();
       }}
-      onChange={() => setIsChanged(true)}
       className="space-y-5"
     >
       <form.AppField
         name="title"
         children={(field) => (
-          <field.TextField
-            label="Title"
-            placeholder="Tahwissa..."
-            type="text"
-            description="CHoose the best, atractive titles"
-          />
+          <>
+            <field.TextField
+              label="Title"
+              placeholder="Tahwissa..."
+              type="text"
+              description="CHoose the best, atractive titles"
+            />
+          </>
         )}
       />
       <StepperAction
         pending={isPending}
-        changed={isChanged}
+        changed={!isDefaultValue}
         isNew={!initialData?.id}
       />
     </form>

@@ -1,28 +1,13 @@
-import { Label } from "@/components/ui/label";
-
 import { trpc } from "@/utils/trpc";
-
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
-import { useNavigate } from "@tanstack/react-router";
 import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
-import { useState } from "react";
-import { ChevronDownIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { useAppForm } from "./use-trip-form";
+import { useStore } from "@tanstack/react-form";
 
 export function PlacesAndDurationForm({ initialData }: ITripForm) {
-  const [isChanged, setIsChanged] = useState(false);
-  const [open, setOpen] = useState(false);
-
   if (!initialData) return null;
 
   const update = useMutation(
@@ -66,11 +51,12 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
         startingDate: value.dateRange.from,
         endingDate: value.dateRange.to,
       });
-
-      // init
-      setIsChanged(false);
     },
   });
+
+  const [isDefaultValue] = useStore(form.store, (state) => [
+    state.isDefaultValue,
+  ]);
 
   return (
     <form
@@ -78,7 +64,6 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
         e.preventDefault();
         form.handleSubmit();
       }}
-      onChange={() => setIsChanged(true)}
       className="space-y-6"
     >
       <form.AppField
@@ -103,7 +88,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
       />
       <StepperAction
         pending={isPending}
-        changed={isChanged}
+        changed={!isDefaultValue}
         isNew={!initialData?.id}
       />
     </form>
