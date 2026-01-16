@@ -218,7 +218,7 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
                     />
                   </div>
                 )} */}
-                <div className="my-3 flex-1">{panel}</div>
+                <div className="lg:ms-11 my-3 flex-1">{panel}</div>
               </div>
             )}
           </>
