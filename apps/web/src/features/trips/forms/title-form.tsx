@@ -1,20 +1,16 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
 import { trpc } from "@/utils/trpc";
 import { useStepper } from "./stepper";
 
-import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
 import { useNavigate } from "@tanstack/react-router";
 import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
-import { useState } from "react";
+import { useAppForm } from "./use-trip-form";
+import { useStore } from "@tanstack/react-form";
 
 export function TitleForm({ initialData }: ITripForm) {
-  const [isChanged, setIsChanged] = useState(false);
   const stepper = useStepper();
   const navigate = useNavigate({
     from: "/dashboard/trips/create/$tripId",
@@ -50,7 +46,7 @@ export function TitleForm({ initialData }: ITripForm) {
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       title: initialData?.title ?? "",
     },
@@ -77,9 +73,13 @@ export function TitleForm({ initialData }: ITripForm) {
       }
 
       // init
-      setIsChanged(false);
+      // setIsChanged(false);
     },
   });
+
+  const [isDefaultValue] = useStore(form.store, (state) => [
+    state.isDefaultValue,
+  ]);
 
   return (
     <form
@@ -87,29 +87,24 @@ export function TitleForm({ initialData }: ITripForm) {
         e.preventDefault();
         form.handleSubmit();
       }}
-      onChange={() => setIsChanged(true)}
-      className="space-y-6"
+      className="space-y-5"
     >
-      <form.Field name="title">
-        {(field) => (
-          <div className="space-y-1">
-            <Label>Title</Label>
-            <Input
-              value={field.state.value}
-              disabled={isPending}
-              onChange={(e) => field.handleChange(e.target.value)}
+      <form.AppField
+        name="title"
+        children={(field) => (
+          <>
+            <field.TextField
+              label="Title"
+              placeholder="Tahwissa..."
+              type="text"
+              description="CHoose the best, atractive titles"
             />
-            {field.state.meta.errors.map((e) => (
-              <p key={e?.message} className="text-sm text-red-500">
-                {e?.message}
-              </p>
-            ))}
-          </div>
+          </>
         )}
-      </form.Field>
+      />
       <StepperAction
         pending={isPending}
-        changed={isChanged}
+        changed={!isDefaultValue}
         isNew={!initialData?.id}
       />
     </form>

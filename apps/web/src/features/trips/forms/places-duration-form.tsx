@@ -1,36 +1,13 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
 import { trpc } from "@/utils/trpc";
-import { useStepper } from "./stepper";
-
-import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
-import { useNavigate } from "@tanstack/react-router";
 import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
-import { useState } from "react";
-import { ChevronDownIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import type { DateRange } from "react-day-picker";
+import { useAppForm } from "./use-trip-form";
+import { useStore } from "@tanstack/react-form";
 
 export function PlacesAndDurationForm({ initialData }: ITripForm) {
-  const [isChanged, setIsChanged] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  const stepper = useStepper();
-  const navigate = useNavigate({
-    from: "/dashboard/trips/create/$tripId",
-  });
-
   if (!initialData) return null;
 
   const update = useMutation(
@@ -46,9 +23,9 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
 
   const isPending = update.isPending;
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
-      places: initialData.places ?? 0,
+      places: initialData.places ?? 20,
       dateRange: {
         from: initialData.startingDate
           ? new Date(initialData.startingDate)
@@ -74,11 +51,12 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
         startingDate: value.dateRange.from,
         endingDate: value.dateRange.to,
       });
-
-      // init
-      setIsChanged(false);
     },
   });
+
+  const [isDefaultValue] = useStore(form.store, (state) => [
+    state.isDefaultValue,
+  ]);
 
   return (
     <form
@@ -86,71 +64,31 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
         e.preventDefault();
         form.handleSubmit();
       }}
-      onChange={() => setIsChanged(true)}
       className="space-y-6"
     >
-      <form.Field name="places">
-        {(field) => (
-          <div className="space-y-1">
-            <Label>Title</Label>
-            <Input
-              value={field.state.value}
-              disabled={isPending}
-              type="number"
-              onChange={(e) => field.handleChange(Number(e.target.value))}
-            />
-            {field.state.meta.errors.map((e) => (
-              <p key={e?.message} className="text-sm text-red-500">
-                {e?.message}
-              </p>
-            ))}
-          </div>
+      <form.AppField
+        name="places"
+        children={(field) => (
+          <field.NumberField
+            label="Places"
+            type="number"
+            description="How much places do you offer?"
+          />
         )}
-      </form.Field>
-      <form.Field name="dateRange">
-        {(field) => (
-          <div className="space-y-1">
-            <Label>Title</Label>
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  id="date"
-                  className="w-48 justify-between font-normal"
-                >
-                  {field.state.value.from && field.state.value.to
-                    ? `${field.state.value.from.toLocaleDateString()} - ${field.state.value.to.toLocaleDateString()}`
-                    : "Select date"}
-                  <ChevronDownIcon />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-auto overflow-hidden p-0"
-                align="start"
-              >
-                <Calendar
-                  mode="range"
-                  defaultMonth={field.state.value.from}
-                  selected={field.state.value}
-                  onSelect={(e) => {
-                    if (e?.from && e?.to) {
-                      field.handleChange({ from: e.from, to: e.to });
-                    }
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-            {field.state.meta.errors.map((e) => (
-              <p key={e?.message} className="text-sm text-red-500">
-                {e?.message}
-              </p>
-            ))}
-          </div>
+      />
+      <form.AppField
+        name="dateRange"
+        children={(field) => (
+          <field.DateRangeField
+            label="Trip Duration"
+            type="number"
+            description="Please select the starting, return date!"
+          />
         )}
-      </form.Field>
+      />
       <StepperAction
         pending={isPending}
-        changed={isChanged}
+        changed={!isDefaultValue}
         isNew={!initialData?.id}
       />
     </form>
