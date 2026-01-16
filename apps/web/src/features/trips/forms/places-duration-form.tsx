@@ -25,7 +25,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
 
   const form = useAppForm({
     defaultValues: {
-      places: initialData.places ?? 0,
+      places: initialData.places ?? 20,
       dateRange: {
         from: initialData.startingDate
           ? new Date(initialData.startingDate)
@@ -69,7 +69,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
       <form.AppField
         name="places"
         children={(field) => (
-          <field.TextField
+          <field.NumberField
             label="Places"
             type="number"
             description="How much places do you offer?"
