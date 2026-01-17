@@ -59,7 +59,7 @@ const TripCard = ({ data }: IParams) => {
   const lowestPrice = getLowestPrice();
 
   return (
-    <Card>
+    <Card className="hover:border-primary cursor-pointer duration-300">
       <CardHeader>
         <CardTitle>{data.title}</CardTitle>
         <CardDescription>
