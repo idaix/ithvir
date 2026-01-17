@@ -33,8 +33,8 @@ export default function SidebarUserMenu() {
 
   if (!session) {
     return (
-      <Button variant="outline" asChild>
-        <Link to="/auth">Sign In</Link>
+      <Button variant="outline" render={<Link to="/auth" />}>
+        Sign In
       </Button>
     );
   }
