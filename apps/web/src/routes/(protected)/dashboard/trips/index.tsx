@@ -10,7 +10,7 @@ export const Route = createFileRoute("/(protected)/dashboard/trips/")({
 });
 
 function RouteComponent() {
-  const trips = useQuery(trpc.trip.getAll.queryOptions());
+  const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
   return (
     <div className="grid gap-3 grid-cols-3">
       <Button

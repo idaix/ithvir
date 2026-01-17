@@ -21,6 +21,35 @@ export const tripRouter = router({
     });
   }),
 
+  getByOrganization: organizationProcedure.query(async ({ ctx }) => {
+    const organizationId = ctx.session.session.activeOrganizationId;
+
+    if (!organizationId) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "You must be part of an organization to view trips",
+      });
+    }
+
+    return await prisma.trip.findMany({
+      where: {
+        organizationId,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      include: {
+        destinations: {
+          include: { location: true },
+          orderBy: { order: "asc" },
+        },
+        prices: true,
+        medias: { orderBy: { order: "asc" } },
+        organization: true,
+      },
+    });
+  }),
+
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
@@ -42,7 +71,7 @@ export const tripRouter = router({
     .input(
       z.object({
         title: z.string().min(1),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId;
@@ -115,7 +144,7 @@ export const tripRouter = router({
         places: z.number().int().positive().optional(),
         startingDate: z.coerce.date().optional(),
         endingDate: z.coerce.date().optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const { id, ...data } = input;
