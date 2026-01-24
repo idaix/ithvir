@@ -2,7 +2,7 @@ import { trpc } from "@/utils/trpc";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
-import type { ITripForm } from ".";
+import type { ITripForm } from "../type";
 import StepperAction from "./stepper-action";
 import { useAppForm } from "./use-trip-form";
 import { useStore } from "@tanstack/react-form";
@@ -18,7 +18,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
       onError: (error) => {
         toast.error(error.message);
       },
-    })
+    }),
   );
 
   const isPending = update.isPending;

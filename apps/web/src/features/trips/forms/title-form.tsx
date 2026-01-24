@@ -5,10 +5,10 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
 import { useNavigate } from "@tanstack/react-router";
-import type { ITripForm } from ".";
 import StepperAction from "./stepper-action";
 import { useAppForm } from "./use-trip-form";
 import { useStore } from "@tanstack/react-form";
+import type { ITripForm } from "../type";
 
 export function TitleForm({ initialData }: ITripForm) {
   const stepper = useStepper();
@@ -30,7 +30,7 @@ export function TitleForm({ initialData }: ITripForm) {
       onError: (error) => {
         toast.error(error.message);
       },
-    })
+    }),
   );
 
   const updateMutation = useMutation(
@@ -41,7 +41,7 @@ export function TitleForm({ initialData }: ITripForm) {
       onError: (error) => {
         toast.error(error.message);
       },
-    })
+    }),
   );
 
   const isPending = createMutation.isPending || updateMutation.isPending;
