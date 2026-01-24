@@ -1,4 +1,4 @@
-import prisma from "@ithvir/db";
+import prisma, { ItineraryType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
@@ -172,5 +172,74 @@ export const tripRouter = router({
           message: "Failed to update trip",
         });
       }
+    }),
+
+  // ============================================
+  // ITINERARY ENDPOINTS
+  // ============================================
+
+  upsertItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string().optional(),
+        tripId: z.string(),
+        name: z.string(),
+        description: z.string().optional(),
+        type: z.enum(ItineraryType),
+        time: z.date(),
+        order: z.number().int().nonnegative(),
+        location: z.object({
+          id: z.string().optional(),
+          city: z.string(),
+          longitude: z.number(),
+          latitude: z.number(),
+        }),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { id, tripId, location, ...itineraryData } = input;
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: tripId },
+        select: { organizationId: true },
+      });
+
+      if (
+        !trip ||
+        trip.organizationId !== ctx.session.session.activeOrganizationId
+      ) {
+        throw new Error("Unauthorized");
+      }
+
+      // Find or create location
+      let locationRecord = location.id
+        ? await prisma.location.findUnique({ where: { id: location.id } })
+        : null;
+
+      if (!locationRecord) {
+        locationRecord = await prisma.location.create({
+          data: {
+            city: location.city,
+            longitude: location.longitude,
+            latitude: location.latitude,
+          },
+        });
+      }
+
+      // Upsert itinerary
+      return await prisma.tripItinerary.upsert({
+        where: { id: id || "new" },
+        create: {
+          tripId,
+          locationId: locationRecord.id,
+          ...itineraryData,
+        },
+        update: {
+          locationId: locationRecord.id,
+          ...itineraryData,
+        },
+        include: { location: true },
+      });
     }),
 });
