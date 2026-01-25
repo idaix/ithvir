@@ -1,8 +1,13 @@
-import { useState } from "react";
-import { Map, MapMarker, MarkerContent } from "@/components/ui/map";
+import { useState, useEffect } from "react";
+import {
+  Map,
+  MapControls,
+  MapMarker,
+  MarkerContent,
+} from "@/components/ui/map";
 import { MapPin } from "lucide-react";
-import { useReverseGeocode } from "./hooks/use-reverse-geocode";
 import type { Coordinates, LocationResult } from "./types";
+import { useReverseGeocode } from "./hooks/use-reverse-geocode";
 
 type Props = {
   initialValue?: Coordinates;
@@ -14,12 +19,12 @@ export function LocationPicker({ initialValue, onChange }: Props) {
     initialValue ?? { lat: 36.7538, lng: 3.0588 },
   );
 
-  const { location } = useReverseGeocode(coords);
+  const { data, isFetching } = useReverseGeocode(coords);
 
-  // expose resolved data to parent form
-  if (location) {
-    onChange(location);
-  }
+  // emit resolved & cached location to parent
+  useEffect(() => {
+    if (data) onChange(data);
+  }, [data, onChange]);
 
   return (
     <div className="h-[350px] w-full rounded-md overflow-hidden">
@@ -33,12 +38,24 @@ export function LocationPicker({ initialValue, onChange }: Props) {
           }
         >
           <MarkerContent>
-            <MapPin
-              size={28}
-              className="fill-black stroke-white dark:fill-white"
-            />
+            <div className="relative">
+              <MapPin
+                size={28}
+                className="fill-black stroke-white dark:fill-white"
+              />
+              {isFetching && (
+                <span className="absolute -top-2 -right-2 size-2 rounded-full bg-orange-500" />
+              )}
+            </div>
           </MarkerContent>
         </MapMarker>
+        <MapControls
+          position="bottom-right"
+          showZoom
+          showCompass
+          showLocate
+          showFullscreen
+        />
       </Map>
     </div>
   );
