@@ -72,6 +72,7 @@ export function LocationsForm({ initialData }: ITripForm) {
       </div>
 
       <div>{JSON.stringify(form.getFieldValue("location"))}</div>
+
       <LocationPicker
         onChange={(loc) => {
           form.setFieldValue("location", {
@@ -79,6 +80,7 @@ export function LocationsForm({ initialData }: ITripForm) {
             latitude: loc.coordinates.lat,
             longitude: loc.coordinates.lng,
           });
+          console.log("** Updates: ", loc);
         }}
       />
 
