@@ -5,7 +5,7 @@ import z from "zod";
 import { authClient } from "@/lib/auth-client";
 import Loader from "./loader";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Input } from "./ui/input-radix";
 import { Label } from "./ui/label";
 import { ArrowRight } from "lucide-react";
 
@@ -38,13 +38,13 @@ export default function RegisterOrganizationForm() {
               to: "/dashboard",
             });
             toast.success(
-              "🚀 Your agency is ready! Welcome to your dashboard."
+              "🚀 Your agency is ready! Welcome to your dashboard.",
             );
           },
           onError: (error) => {
             toast.error(error.error.message || error.error.statusText);
           },
-        }
+        },
       );
     },
     validators: {
