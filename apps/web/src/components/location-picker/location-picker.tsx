@@ -26,24 +26,36 @@ import { Spinner } from "@/components/ui/spinner";
 
 type Props = {
   initialValue?: Coordinates;
-  onConfirm: (location: LocationResult) => void;
+  onChange: (location: LocationResult) => void;
 };
 
-export function LocationPicker({ initialValue, onConfirm }: Props) {
+export function LocationPicker({ initialValue, onChange }: Props) {
+  // saving oordinates
   const [coords, setCoords] = useState<Coordinates>(
     initialValue ?? { lat: 36.7538, lng: 3.0588 },
   );
 
+  // saving search query
   const [query, setQuery] = useState("");
 
+  // use hooks / get location (coordinates city name, state... ) by query
   const { data: searchResults, isFetching: searching } =
     useForwardGeocode(query);
 
+  // use hooks / get location (city name ) by coordianates
+  // thats what its called reverse, it reverse coordiantes (lat, lng) into user friendly info
   const { data: resolvedLocation, isFetching: resolving } =
     useReverseGeocode(coords);
-  const canConfirm = !!resolvedLocation && !resolving;
 
+  // emit resolved & cached location to parent
+  useEffect(() => {
+    if (resolvedLocation) onChange(resolvedLocation);
+  }, [resolvedLocation, onChange]);
+
+  // used in auto complete
   let status: ReactNode = `${searchResults?.length} result${searchResults?.length === 1 ? "" : "s"} found`;
+
+  // used in auto complete
   if (searching) {
     status = (
       <span className="flex items-center justify-between gap-2 text-muted-foreground">
@@ -59,6 +71,7 @@ export function LocationPicker({ initialValue, onConfirm }: Props) {
     );
   }
 
+  // used in auto complete
   const shouldRenderPopup = query !== "";
 
   return (
@@ -142,16 +155,6 @@ export function LocationPicker({ initialValue, onConfirm }: Props) {
           </>
         )}
       </div>
-
-      {/* Confirm */}
-      <Button
-        type="button"
-        disabled={!canConfirm}
-        onClick={() => onConfirm(resolvedLocation!)}
-        className="w-full"
-      >
-        Confirm location
-      </Button>
     </div>
   );
 }

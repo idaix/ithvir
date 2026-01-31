@@ -186,7 +186,10 @@ export const tripRouter = router({
         name: z.string(),
         description: z.string().optional(),
         type: z.enum(ItineraryType),
-        time: z.date(),
+        time: z.preprocess(
+          (arg) => (typeof arg === "string" ? new Date(arg) : arg),
+          z.date(),
+        ),
         order: z.number().int().nonnegative(),
         location: z.object({
           id: z.string().optional(),
