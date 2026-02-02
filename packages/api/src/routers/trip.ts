@@ -200,7 +200,15 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const { id, tripId, location, ...itineraryData } = input;
+      console.log("API/TRIP/INPUT:", input);
+      const {
+        id,
+        tripId,
+        location,
+        type,
+        order: inputOrder,
+        ...itineraryData
+      } = input;
 
       // Verify trip ownership
       const trip = await prisma.trip.findUnique({
@@ -213,6 +221,16 @@ export const tripRouter = router({
         trip.organizationId !== ctx.session.session.activeOrganizationId
       ) {
         throw new Error("Unauthorized");
+      }
+
+      // Calculate order for new items based on type
+      let order = inputOrder;
+      if (!id) {
+        const maxOrder = await prisma.tripItinerary.aggregate({
+          where: { tripId, type }, // Filter by type!
+          _max: { order: true },
+        });
+        order = (maxOrder._max.order ?? -1) + 1;
       }
 
       // Find or create location
@@ -236,10 +254,14 @@ export const tripRouter = router({
         create: {
           tripId,
           locationId: locationRecord.id,
+          type,
+          order,
           ...itineraryData,
         },
         update: {
           locationId: locationRecord.id,
+          type,
+          order,
           ...itineraryData,
         },
         include: { location: true },

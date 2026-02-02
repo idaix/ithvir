@@ -58,7 +58,7 @@ model TripItinerary {
   trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   location Location @relation(fields: [locationId], references: [id])
 
-  @@unique([tripId, order])
+  @@unique([tripId, type, order]) // changed : now unique per trip + type + order
   @@map("trip_itinerary")
 }
 

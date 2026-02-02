@@ -20,6 +20,7 @@ import type { ITripForm } from "../type";
 import { LocationPicker } from "@/components/location-picker";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import PointCard from "../components/point-card";
 
 export const ItineraryType = {
   MEETING_POINT: "MEETING_POINT",
@@ -84,7 +85,17 @@ export function LocationsForm({ initialData }: ITripForm) {
             <p className="text-xs text-muted-foreground">no points add some!</p>
           )}
           {initialData?.destinations.map((point) => (
-            <div key={point.id}>{point.location.city}</div>
+            <PointCard
+              key={point.id}
+              point={{
+                id: point.id,
+                excursion: point.tripId,
+                location: point.location,
+                order: point.order,
+                pointType: point.type,
+                time: point.time,
+              }}
+            />
           ))}
         </div>
       </div>
@@ -103,7 +114,6 @@ export function LocationsForm({ initialData }: ITripForm) {
             e.preventDefault();
             e.stopPropagation();
             form.handleSubmit();
-            console.log("form onsubmit");
           }}
           className="grid gap-5"
         >
