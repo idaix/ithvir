@@ -12,7 +12,7 @@ const PointCard = ({ point }: IParams) => {
     <div className="w-full md:max-w-[500px] flex items-center">
       <CircleDotIcon className="h-4 w-4 me-2 text-blue-500" />
       <p className="text-sm">
-        {`${point.location.address}`}
+        {`${point.location.city}`}
         {", "}
         <span className="text-muted-foreground">
           {format(point.time, "PPPp", { locale: fr })}

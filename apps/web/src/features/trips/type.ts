@@ -7,16 +7,17 @@ export interface ITripForm {
 }
 
 export type Location = {
-  latitude: number;
-  longitude: number;
-  address: string;
+  id: string;
+  city: string;
+  longitude: string;
+  latitude: string;
 };
 
 export type ExcursionLocation = {
-  id: number;
-  excursion: UUID;
+  id: string;
+  excursion: string;
   location: Location;
-  point_type: "meeting" | "drop_off" | "destination";
+  pointType: "MEETING_POINT" | "DROP_OFF_POINT" | "DESTINATION";
   order: number;
   time: string;
 };
