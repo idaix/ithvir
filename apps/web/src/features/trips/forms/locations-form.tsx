@@ -1,5 +1,5 @@
 import { trpc } from "@/utils/trpc";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
 import {
@@ -21,15 +21,14 @@ import { LocationPicker } from "@/components/location-picker";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import PointCard from "../components/point-card";
-
-export const ItineraryType = {
-  MEETING_POINT: "MEETING_POINT",
-  DROP_OFF_POINT: "DROP_OFF_POINT",
-  DESTINATION: "DESTINATION",
-} as const;
+import { PlusIcon, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
 
 const formSchema = z.object({
   id: z.string().optional(),
+  time: z.date(),
   location: z.object({
     id: z.string().optional(),
     city: z.string(),
@@ -41,12 +40,96 @@ const formSchema = z.object({
 export function LocationsForm({ initialData }: ITripForm) {
   if (!initialData) return null;
 
+  const queryClient = useQueryClient();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+
   const upsert = useMutation(
     trpc.trip.upsertItinerary.mutationOptions({
-      onSuccess: () => {
+      // 1 onMutate
+      async onMutate(variables, context) {
+        // 1.1 cancel in-flight queries
+        // why: prevent race conditions.
+        // if a refetch is happening right now,
+        // we dont' want it to overwrite our ptimistic update.
+        await queryClient.cancelQueries(
+          trpc.trip.getById.queryFilter({ id: initialData.id }),
+        );
+
+        // 1.2 save a snapshot for rollabck
+        const previousTrip = queryClient.getQueryData(
+          trpc.trip.getById.queryKey({ id: initialData.id }),
+        );
+
+        // 1.3 create optimistic itinerary
+        const tempId = `temp-${Date.now()}`;
+        const optimisticItinerary = {
+          id: tempId,
+          name: variables.name,
+          locationId: `temp-loc-${Date.now()}`,
+          type: variables.type,
+          time:
+            variables.time instanceof Date
+              ? variables.time.toISOString()
+              : String(variables.time),
+          description: variables.description ?? null,
+          tripId: initialData.id,
+          order: variables.order ?? 0,
+          location: {
+            ...variables.location,
+            id: variables.location.id || `temp-loc-${Date.now()}`,
+            longitude: String(variables.location.longitude),
+            latitude: String(variables.location.latitude),
+          },
+        };
+
+        // 1.4 optimistically update cashe - append to array
+        queryClient.setQueryData(
+          trpc.trip.getById.queryKey({ id: initialData.id }),
+          (oldData) => {
+            if (!oldData) return oldData;
+            return {
+              ...oldData,
+              destinations: [...oldData.destinations, optimisticItinerary],
+            };
+          },
+        );
+
+        return { previousTrip, tempId };
+      },
+
+      onSuccess(result, variables, context) {
+        // result = the single itinerary your API returns (with real ID)
+
+        // Replace temp item with real data from server
+        queryClient.setQueryData(
+          trpc.trip.getById.queryKey({ id: initialData.id }),
+          (oldData) => {
+            if (!oldData) return oldData;
+
+            return {
+              ...oldData,
+              destinations: oldData.destinations.map((dest) =>
+                // Match by tempId and replace with server result
+                dest.id === context?.tempId
+                  ? { ...result, isOptimistic: false } // Use server data
+                  : dest,
+              ),
+            };
+          },
+        );
+
         toast.success("Itinerary saved");
       },
-      onError: (error) => {
+
+      onError(error, variables, context) {
+        // roleback, restore previous data
+        if (context?.previousTrip) {
+          queryClient.setQueryData(
+            trpc.trip.getById.queryKey({ id: initialData.id }),
+            context.previousTrip,
+          );
+        }
         toast.error(error.message);
       },
     }),
@@ -57,6 +140,7 @@ export function LocationsForm({ initialData }: ITripForm) {
       onSubmit: formSchema,
     },
     defaultValues: {
+      time: new Date(),
       location: {
         city: "",
         longitude: 0,
@@ -70,21 +154,39 @@ export function LocationsForm({ initialData }: ITripForm) {
         tripId: initialData.id,
         name: value.location.city,
         location: value.location,
-        order: 0,
-        time: new Date(),
-        type: "MEETING_POINT",
+        time: value.time,
+        type: "MEETING_POINT", //always a meeting point
       });
     },
   });
 
+  // Subscribe to form state for submit button
+  const [canSubmit, isSubmitting] = useStore(form.store, (state) => [
+    state.canSubmit,
+    state.isSubmitting,
+  ]);
+
+  // Get live data from cache (includes optimistic updates)
+  const tripData = queryClient.getQueryData(
+    trpc.trip.getById.queryKey({ id: initialData.id }),
+  );
+  // Use cached data if available, fallback to initialData
+  const destinations = tripData?.destinations || initialData.destinations;
+
   return (
-    <Dialog>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <div className="space-y-5">
-        <div className="grid gap-1">
-          {initialData?.destinations.length == 0 && (
-            <p className="text-xs text-muted-foreground">no points add some!</p>
+        <div className="grid gap-1 py-5">
+          {destinations.length === 0 && (
+            <div className="flex items-center flex-col gap-2 py-8">
+              <X className="text-muted-foreground w-5 h-5" />
+              <p className="text-muted-foreground text-xs text-center max-w-[200px]">
+                You haven't added where to meet your customers for this trip!
+              </p>
+            </div>
           )}
-          {initialData?.destinations.map((point) => (
+
+          {destinations.map((point) => (
             <PointCard
               key={point.id}
               point={{
@@ -100,14 +202,22 @@ export function LocationsForm({ initialData }: ITripForm) {
         </div>
       </div>
 
-      <div>Hello{JSON.stringify(form.getFieldValue("location"))}</div>
-
-      <DialogTrigger
-        className="w-fit"
-        render={<Button variant="outline" type="button" />}
+      <div
+        className={cn(
+          "flex w-full",
+          destinations.length === 0 && "justify-center",
+        )}
       >
-        Add new meeting point
-      </DialogTrigger>
+        <DialogTrigger
+          render={
+            <Button variant="ghost" type="button">
+              <PlusIcon className="w-4 h-4 mr-2" />
+              Add new meeting point
+            </Button>
+          }
+        ></DialogTrigger>
+      </div>
+
       <DialogPopup>
         <form
           onSubmit={(e) => {
@@ -120,35 +230,66 @@ export function LocationsForm({ initialData }: ITripForm) {
           <DialogHeader>
             <DialogTitle>Select location</DialogTitle>
             <DialogDescription>
-              Search and select the location
+              Search and select the location and time
             </DialogDescription>
           </DialogHeader>
-          <DialogPanel>
-            <LocationPicker
-              onChange={(loc) => {
-                form.setFieldValue("location", {
-                  city: loc.city ?? "",
-                  latitude: loc.coordinates.lat,
-                  longitude: loc.coordinates.lng,
-                });
-                console.log("** Location Updates: ", loc);
-              }}
-            />
-          </DialogPanel>
-          <DialogFooter variant="bare">
-            <DialogClose render={<Button variant="ghost" type="button" />}>
-              Cancel
-            </DialogClose>
 
-            {/* Confirm location (Create) - Changed to type="submit" */}
-            <Button disabled={upsert.isPending} type="submit">
-              {upsert.isPending ? <Spinner /> : "Add this location"}
+          <DialogPanel className="grid gap-4">
+            <form.Field name="location">
+              {(field) => (
+                <LocationPicker
+                  onChange={(loc) => {
+                    field.handleChange({
+                      city: loc.city ?? "",
+                      latitude: loc.coordinates.lat,
+                      longitude: loc.coordinates.lng,
+                    });
+                  }}
+                />
+              )}
+            </form.Field>
+
+            <form.Field name="time">
+              {(field) => (
+                <div className="grid gap-2">
+                  <label htmlFor="time-picker" className="text-sm font-medium">
+                    Meeting Time
+                  </label>
+                  <Input
+                    type="time"
+                    id="time-picker"
+                    step="60"
+                    className="bg-background"
+                  />
+                </div>
+              )}
+            </form.Field>
+          </DialogPanel>
+
+          <DialogFooter variant="bare">
+            <DialogClose
+              render={
+                <Button
+                  variant="ghost"
+                  type="button"
+                  onClick={() => form.reset()}
+                >
+                  Cancel
+                </Button>
+              }
+            ></DialogClose>
+
+            <Button disabled={!canSubmit || upsert.isPending} type="submit">
+              {upsert.isPending ? (
+                <Spinner className="w-4 h-4" />
+              ) : (
+                "Add this location"
+              )}
             </Button>
           </DialogFooter>
         </form>
       </DialogPopup>
 
-      {/* Skip only */}
       <StepperAction pending={upsert.isPending} changed={false} isNew={false} />
     </Dialog>
   );

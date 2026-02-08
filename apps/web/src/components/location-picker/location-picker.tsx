@@ -141,7 +141,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
       </div>
 
       {/* Preview */}
-      <div className="rounded-md border p-3 text-sm">
+      {/* <div className="rounded-md border p-3 text-sm">
         {resolving && <p className="text-muted-foreground">Resolving…</p>}
 
         {!resolving && resolvedLocation && (
@@ -154,7 +154,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
             </p>
           </>
         )}
-      </div>
+      </div> */}
     </div>
   );
 }

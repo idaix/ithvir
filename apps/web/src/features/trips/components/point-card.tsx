@@ -11,6 +11,7 @@ const PointCard = ({ point }: IParams) => {
   return (
     <div className="w-full md:max-w-[500px] flex items-center">
       <CircleDotIcon className="h-4 w-4 me-2 text-blue-500" />
+      <span className="me-2 text-xs">#{point.order}</span>
       <p className="text-sm">
         {`${point.location.city}`}
         {", "}

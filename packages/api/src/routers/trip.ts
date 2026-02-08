@@ -190,7 +190,7 @@ export const tripRouter = router({
           (arg) => (typeof arg === "string" ? new Date(arg) : arg),
           z.date(),
         ),
-        order: z.number().int().nonnegative(),
+        order: z.number().int().nonnegative().optional(),
         location: z.object({
           id: z.string().optional(),
           city: z.string(),
@@ -224,7 +224,7 @@ export const tripRouter = router({
       }
 
       // Calculate order for new items based on type
-      let order = inputOrder;
+      let order = inputOrder ?? 0;
       if (!id) {
         const maxOrder = await prisma.tripItinerary.aggregate({
           where: { tripId, type }, // Filter by type!
