@@ -157,6 +157,9 @@ export function LocationsForm({ initialData }: ITripForm) {
         time: value.time,
         type: "MEETING_POINT", //always a meeting point
       });
+
+      // close dialog
+      setDialogOpen(false);
     },
   });
 
