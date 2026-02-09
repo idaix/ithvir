@@ -53,7 +53,7 @@ export const tripRouter = router({
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      return await prisma.trip.findUnique({
+      const response = await prisma.trip.findUnique({
         where: { id: input.id },
         include: {
           destinations: {
@@ -65,6 +65,7 @@ export const tripRouter = router({
           organization: true,
         },
       });
+      return response;
     }),
 
   createByTitle: organizationProcedure
@@ -249,7 +250,7 @@ export const tripRouter = router({
       }
 
       // Upsert itinerary
-      return await prisma.tripItinerary.upsert({
+      const response = await prisma.tripItinerary.upsert({
         where: { id: id || "new" },
         create: {
           tripId,
@@ -266,5 +267,7 @@ export const tripRouter = router({
         },
         include: { location: true },
       });
+
+      return response;
     }),
 });

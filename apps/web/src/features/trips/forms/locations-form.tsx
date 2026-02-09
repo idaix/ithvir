@@ -25,10 +25,12 @@ import { PlusIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 
 const formSchema = z.object({
   id: z.string().optional(),
-  time: z.date(),
+  time: z.string(),
   location: z.object({
     id: z.string().optional(),
     city: z.string(),
@@ -119,7 +121,10 @@ export function LocationsForm({ initialData }: ITripForm) {
           },
         );
 
-        toast.success("Itinerary saved");
+        toast.success("Meeting point has been created", {
+          description: `${format(result.time, "PPPp", { locale: fr })}`,
+          position: "top-center",
+        });
       },
 
       onError(error, variables, context) {
@@ -140,7 +145,7 @@ export function LocationsForm({ initialData }: ITripForm) {
       onSubmit: formSchema,
     },
     defaultValues: {
-      time: new Date(),
+      time: "10:30:00",
       location: {
         city: "",
         longitude: 0,
@@ -148,13 +153,16 @@ export function LocationsForm({ initialData }: ITripForm) {
       },
     },
     onSubmit: async ({ value }) => {
-      console.log("** -- Submitting Values:", value);
+      const [h, m, s] = value.time.split(":").map(Number);
+
+      const date = new Date();
+      date.setHours(h, m, s, 0);
 
       await upsert.mutate({
         tripId: initialData.id,
         name: value.location.city,
         location: value.location,
-        time: value.time,
+        time: date,
         type: "MEETING_POINT", //always a meeting point
       });
 
@@ -195,7 +203,11 @@ export function LocationsForm({ initialData }: ITripForm) {
               point={{
                 id: point.id,
                 excursion: point.tripId,
-                location: point.location,
+                location: {
+                  ...point.location,
+                  latitude: Number(point.location.latitude),
+                  longitude: Number(point.location.longitude),
+                },
                 order: point.order,
                 pointType: point.type,
                 time: point.time,
@@ -262,7 +274,10 @@ export function LocationsForm({ initialData }: ITripForm) {
                     type="time"
                     id="time-picker"
                     step="60"
-                    className="bg-background"
+                    defaultValue="10:30:00"
+                    className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+                    value={field.state.value.toString()}
+                    onChange={(e) => field.handleChange(e.target.value)}
                   />
                 </div>
               )}
