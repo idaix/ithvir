@@ -1,5 +1,4 @@
 import type { RouterOutputs } from "@/utils/trpc";
-import type { UUID } from "crypto";
 
 export type Trip = RouterOutputs["trip"]["getById"];
 export interface ITripForm {
@@ -7,10 +6,10 @@ export interface ITripForm {
 }
 
 export type Location = {
-  id: string;
+  id?: string;
   city: string;
-  longitude: string;
-  latitude: string;
+  longitude: number;
+  latitude: number;
 };
 
 export type ExcursionLocation = {
