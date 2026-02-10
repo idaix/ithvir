@@ -270,4 +270,63 @@ export const tripRouter = router({
 
       return response;
     }),
+
+  deleteItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { id } = input;
+
+      // Find the itinerary to get tripId, type and order
+      const itinerary = await prisma.tripItinerary.findUnique({
+        where: { id },
+        select: { tripId: true, type: true, order: true },
+      });
+
+      if (!itinerary) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Itinerary not found",
+        });
+      }
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: itinerary.tripId },
+        select: { organizationId: true },
+      });
+
+      if (
+        !trip ||
+        trip.organizationId !== ctx.session.session.activeOrganizationId
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You must be part of the owning organization to delete this itinerary",
+        });
+      }
+
+      // Delete the itinerary (return deleted record)
+      const deleted = await prisma.tripItinerary.delete({
+        where: { id },
+        include: { location: true },
+      });
+
+      // Shift orders for remaining items of same trip and type
+      const deletedOrder = itinerary.order ?? 0;
+      await prisma.tripItinerary.updateMany({
+        where: {
+          tripId: itinerary.tripId,
+          type: itinerary.type,
+          order: { gt: deletedOrder },
+        },
+        data: { order: { decrement: 1 } },
+      });
+
+      return deleted;
+    }),
 });
