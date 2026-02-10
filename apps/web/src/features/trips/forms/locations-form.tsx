@@ -140,6 +140,56 @@ export function LocationsForm({ initialData }: ITripForm) {
     }),
   );
 
+  // DELETE MUTATION (new)
+  const deleteItinerary = useMutation(
+    trpc.trip.deleteItinerary.mutationOptions({
+      async onMutate(variables) {
+        // Cancel in-flight queries
+        await queryClient.cancelQueries(
+          trpc.trip.getById.queryFilter({ id: initialData.id }),
+        );
+
+        // Save snapshot for rollback
+        const previousTrip = queryClient.getQueryData(
+          trpc.trip.getById.queryKey({ id: initialData.id }),
+        );
+
+        // Optimistically remove from cache
+        queryClient.setQueryData(
+          trpc.trip.getById.queryKey({ id: initialData.id }),
+          (oldData) => {
+            if (!oldData) return oldData;
+            return {
+              ...oldData,
+              destinations: oldData.destinations.filter(
+                (dest) => dest.id !== variables.id,
+              ),
+            };
+          },
+        );
+
+        return { previousTrip };
+      },
+
+      onSuccess(result, variables) {
+        toast.success("Meeting point deleted", {
+          position: "top-center",
+        });
+      },
+
+      onError(error, variables, context) {
+        // Rollback on error
+        if (context?.previousTrip) {
+          queryClient.setQueryData(
+            trpc.trip.getById.queryKey({ id: initialData.id }),
+            context.previousTrip,
+          );
+        }
+        toast.error(error.message);
+      },
+    }),
+  );
+
   const form = useAppForm({
     validators: {
       onSubmit: formSchema,
@@ -184,6 +234,11 @@ export function LocationsForm({ initialData }: ITripForm) {
   // Use cached data if available, fallback to initialData
   const destinations = tripData?.destinations || initialData.destinations;
 
+  // Handler for deleting a point
+  const handleDelete = (id: string) => {
+    deleteItinerary.mutate({ id });
+  };
+
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <div className="space-y-5">
@@ -200,6 +255,11 @@ export function LocationsForm({ initialData }: ITripForm) {
           {destinations.map((point) => (
             <PointCard
               key={point.id}
+              onDelete={handleDelete}
+              isDeleting={
+                deleteItinerary.isPending &&
+                deleteItinerary.variables?.id === point.id
+              }
               point={{
                 id: point.id,
                 excursion: point.tripId,
