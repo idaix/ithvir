@@ -76,8 +76,6 @@ export const tripRouter = router({
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId;
-
-      console.log("LOG THE SESSION", ctx.session.session);
       if (!organizationId) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -195,13 +193,13 @@ export const tripRouter = router({
         location: z.object({
           id: z.string().optional(),
           city: z.string(),
+          address: z.string(),
           longitude: z.number(),
           latitude: z.number(),
         }),
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      console.log("API/TRIP/INPUT:", input);
       const {
         id,
         tripId,

@@ -34,6 +34,7 @@ const formSchema = z.object({
   location: z.object({
     id: z.string().optional(),
     city: z.string(),
+    address: z.string(),
     longitude: z.number(),
     latitude: z.number(),
   }),
@@ -198,6 +199,7 @@ export function LocationsForm({ initialData }: ITripForm) {
       time: "10:30:00",
       location: {
         city: "",
+        address: "",
         longitude: 0,
         latitude: 0,
       },
@@ -315,9 +317,10 @@ export function LocationsForm({ initialData }: ITripForm) {
                 <LocationPicker
                   onChange={(loc) => {
                     field.handleChange({
-                      city: loc.city ?? "",
+                      city: loc.name ?? loc.city ?? "",
                       latitude: loc.coordinates.lat,
                       longitude: loc.coordinates.lng,
+                      address: loc.address ?? "",
                     });
                   }}
                 />

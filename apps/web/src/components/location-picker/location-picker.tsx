@@ -6,14 +6,10 @@ import {
   MarkerContent,
 } from "@/components/ui/map";
 import { MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 import { useReverseGeocode } from "./hooks/use-reverse-geocode";
-import {
-  useForwardGeocode,
-  type SearchResult,
-} from "./hooks/use-forward-geocode";
-import type { Coordinates, LocationResult } from "./types";
+import { useForwardGeocode } from "./hooks/use-forward-geocode";
+import type { Coordinates, LocationResult, SearchResult } from "./types";
 import {
   Autocomplete,
   AutocompleteInput,

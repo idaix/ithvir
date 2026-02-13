@@ -12,39 +12,27 @@ interface IParams {
   isDeleting?: boolean;
 }
 
-const PointListItem = ({ point, onDelete, isDeleting }: IParams) => {
+const PointCard = ({ point, onDelete, isDeleting }: IParams) => {
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between py-2 px-3",
-        "hover:bg-accent/50 transition-colors",
-        "border-b border-border last:border-b-0",
-      )}
-    >
-      <div className="flex items-center flex-1 min-w-0 gap-3">
-        <CircleDotIcon className="h-4 w-4 text-blue-500 shrink-0" />
-
-        <span className="text-xs text-muted-foreground font-medium w-6">
-          #{point.order}
-        </span>
-
-        <div className="flex flex-col min-w-0">
-          <span className="text-sm font-medium truncate">
-            {point.location.city}
+    <div className="w-full md:max-w-[500px] flex items-center justify-between group">
+      <div className="flex items-center flex-1 min-w-0">
+        <CircleDotIcon className="h-4 w-4 me-2 text-blue-500 shrink-0" />
+        <span className="me-2 text-xs shrink-0">#{point.order}</span>
+        <p className="text-sm truncate">
+          {`${point.location.city}`}
+          {", "}
+          <span className="text-muted-foreground">
+            {format(point.time, "PPPp", { locale: fr })}
           </span>
-          <span className="text-xs text-muted-foreground">
-            {format(point.time, "PPP 'à' HH:mm", { locale: fr })}
-          </span>
-        </div>
+        </p>
       </div>
 
       {onDelete && (
         <Button
           variant="ghost"
-          size="icon"
+          size="sm"
           className={cn(
-            "h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity",
-            "focus:opacity-100",
+            "opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2",
             isDeleting && "opacity-100",
           )}
           onClick={() => onDelete(point.id)}
@@ -53,7 +41,7 @@ const PointListItem = ({ point, onDelete, isDeleting }: IParams) => {
           {isDeleting ? (
             <Spinner className="w-4 h-4 text-destructive" />
           ) : (
-            <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+            <Trash2 className="w-4 h-4 text-destructive hover:text-destructive/80" />
           )}
         </Button>
       )}
@@ -61,4 +49,4 @@ const PointListItem = ({ point, onDelete, isDeleting }: IParams) => {
   );
 };
 
-export default PointListItem;
+export default PointCard;

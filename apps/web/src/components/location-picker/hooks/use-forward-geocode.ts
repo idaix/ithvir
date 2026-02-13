@@ -1,11 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Coordinates } from "../types";
-
-export type SearchResult = {
-  id: string;
-  name: string;
-  coordinates: Coordinates;
-};
+import type { Coordinates, SearchResult } from "../types";
 
 async function forwardGeocode(query: string): Promise<SearchResult[]> {
   const res = await fetch(
@@ -28,8 +22,6 @@ async function forwardGeocode(query: string): Promise<SearchResult[]> {
   if (!res.ok) throw new Error("Search failed");
 
   const json = await res.json();
-
-  console.log("searchResults", json);
 
   return json.map((item: any) => ({
     id: item.place_id,

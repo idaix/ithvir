@@ -18,14 +18,13 @@ async function reverseGeocode(coords: Coordinates): Promise<LocationResult> {
 
   const json = await res.json();
 
-  console.log("*USE REVERSE GEOCODE/JSON:", json);
-
   return {
     coordinates: coords,
     city: json.address?.city || json.address?.town || json.address?.village,
     state: json.address?.state,
+    name: json.display_name,
     country: json.address?.country,
-    displayName: json.display_name,
+    postcode: json.address?.postcode,
   };
 }
 
