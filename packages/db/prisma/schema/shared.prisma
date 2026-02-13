@@ -6,6 +6,7 @@ enum MediaType {
 model Location {
   id        String  @id @default(cuid())
   city      String
+  address   String?
   longitude Decimal
   latitude  Decimal
 
