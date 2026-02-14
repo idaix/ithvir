@@ -209,6 +209,8 @@ export const tripRouter = router({
         ...itineraryData
       } = input;
 
+      console.log("Hello time", input.time);
+
       // Verify trip ownership
       const trip = await prisma.trip.findUnique({
         where: { id: tripId },
