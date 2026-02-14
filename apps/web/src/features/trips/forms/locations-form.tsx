@@ -205,10 +205,10 @@ export function LocationsForm({ initialData }: ITripForm) {
       },
     },
     onSubmit: async ({ value }) => {
-      const [h, m, s] = value.time.split(":").map(Number);
+      const [h, m] = value.time.split(":").map(Number);
 
       const date = new Date();
-      date.setHours(h, m, s, 0);
+      date.setHours(h, m, 0);
 
       await upsert.mutate({
         tripId: initialData.id,
@@ -296,22 +296,23 @@ export function LocationsForm({ initialData }: ITripForm) {
       </div>
 
       <DialogPopup>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            form.handleSubmit();
-          }}
-          className="grid gap-5"
-        >
-          <DialogHeader>
-            <DialogTitle>Select location</DialogTitle>
-            <DialogDescription>
-              Search and select the location and time
-            </DialogDescription>
-          </DialogHeader>
+        <DialogHeader>
+          <DialogTitle>Select location</DialogTitle>
+          <DialogDescription>
+            Search and select the location and time
+          </DialogDescription>
+        </DialogHeader>
 
-          <DialogPanel className="grid gap-4">
+        <DialogPanel scrollFade className="grid gap-4 overflow-y-auto">
+          <form
+            id="location-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              form.handleSubmit();
+            }}
+            className="grid gap-5"
+          >
             <form.Field name="location">
               {(field) => (
                 <LocationPicker
@@ -345,30 +346,35 @@ export function LocationsForm({ initialData }: ITripForm) {
                 </div>
               )}
             </form.Field>
-          </DialogPanel>
+          </form>
+        </DialogPanel>
+        <DialogFooter variant="bare">
+          <DialogClose
+            className="flex-1"
+            render={
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => form.reset()}
+              >
+                Cancel
+              </Button>
+            }
+          ></DialogClose>
 
-          <DialogFooter variant="bare">
-            <DialogClose
-              render={
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => form.reset()}
-                >
-                  Cancel
-                </Button>
-              }
-            ></DialogClose>
-
-            <Button disabled={!canSubmit || upsert.isPending} type="submit">
-              {upsert.isPending ? (
-                <Spinner className="w-4 h-4" />
-              ) : (
-                "Add this location"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
+          <Button
+            form="location-form"
+            className="flex-1"
+            disabled={!canSubmit || upsert.isPending}
+            type="submit"
+          >
+            {upsert.isPending ? (
+              <Spinner className="w-4 h-4" />
+            ) : (
+              "Add this location"
+            )}
+          </Button>
+        </DialogFooter>
       </DialogPopup>
 
       <StepperAction pending={upsert.isPending} changed={false} isNew={false} />

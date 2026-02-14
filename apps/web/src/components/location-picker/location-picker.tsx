@@ -5,7 +5,7 @@ import {
   MapMarker,
   MarkerContent,
 } from "@/components/ui/map";
-import { MapPin } from "lucide-react";
+import { MapPin, Search, Navigation, Map as MapIcon, X } from "lucide-react";
 
 import { useReverseGeocode } from "./hooks/use-reverse-geocode";
 import { useForwardGeocode } from "./hooks/use-forward-geocode";
@@ -26,7 +26,7 @@ type Props = {
 };
 
 export function LocationPicker({ initialValue, onChange }: Props) {
-  // saving oordinates
+  // saving coordinates
   const [coords, setCoords] = useState<Coordinates>(
     initialValue ?? { lat: 36.7538, lng: 3.0588 },
   );
@@ -38,8 +38,8 @@ export function LocationPicker({ initialValue, onChange }: Props) {
   const { data: searchResults, isFetching: searching } =
     useForwardGeocode(query);
 
-  // use hooks / get location (city name ) by coordianates
-  // thats what its called reverse, it reverse coordiantes (lat, lng) into user friendly info
+  // use hooks / get location (city name ) by coordinates
+  // thats what its called reverse, it reverse coordinates (lat, lng) into user friendly info
   const { data: resolvedLocation, isFetching: resolving } =
     useReverseGeocode(coords);
 
@@ -48,21 +48,36 @@ export function LocationPicker({ initialValue, onChange }: Props) {
     if (resolvedLocation) onChange(resolvedLocation);
   }, [resolvedLocation, onChange]);
 
+  // Clear search handler
+  const handleClearSearch = () => {
+    setQuery("");
+  };
+
   // used in auto complete
-  let status: ReactNode = `${searchResults?.length} result${searchResults?.length === 1 ? "" : "s"} found`;
+  let status: ReactNode = (
+    <span className="flex items-center gap-2 text-slate-500">
+      <MapIcon className="h-4 w-4" />
+      {searchResults?.length} result{searchResults?.length === 1 ? "" : "s"}{" "}
+      found
+    </span>
+  );
 
   // used in auto complete
   if (searching) {
     status = (
-      <span className="flex items-center justify-between gap-2 text-muted-foreground">
-        Searching...
-        <Spinner className="size-4.5 sm:size-4" />
+      <span className="flex items-center justify-between gap-2 text-slate-500">
+        <span className="flex items-center gap-2">
+          <Search className="h-4 w-4 animate-pulse" />
+          Searching locations...
+        </span>
+        <Spinner className="h-4 w-4 text-blue-500" />
       </span>
     );
   } else if (searchResults?.length === 0 && query) {
     status = (
-      <span className="font-normal text-muted-foreground text-sm">
-        "{query}" not find!
+      <span className="flex items-center gap-2 font-normal text-slate-400 text-sm">
+        <X className="h-4 w-4" />
+        No results found for "{query}"
       </span>
     );
   }
@@ -71,7 +86,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
   const shouldRenderPopup = query !== "";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Search */}
       <Autocomplete
         filter={null}
@@ -80,7 +95,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
         onValueChange={setQuery}
         value={query}
       >
-        <AutocompleteInput placeholder="e.g. Pulp Fiction or 1994" />
+        <AutocompleteInput placeholder="e.g. Bordj Bou Arreridj" />
         {shouldRenderPopup && (
           <AutocompletePopup aria-busy={searching || undefined}>
             <AutocompleteStatus className="text-muted-foreground">
@@ -107,50 +122,91 @@ export function LocationPicker({ initialValue, onChange }: Props) {
           </AutocompletePopup>
         )}
       </Autocomplete>
+      {/* Map Container */}
+      <div className="relative group">
+        <div className="h-[320px] w-full rounded-lg overflow-hidden border border-border shadow-inner bg-muted">
+          <Map center={[coords.lng, coords.lat]} zoom={13}>
+            <MapControls
+              position="bottom-right"
+              showZoom
+              showCompass
+              showLocate
+              showFullscreen
+              className="m-3"
+            />
+            <MapMarker
+              draggable
+              longitude={coords.lng}
+              latitude={coords.lat}
+              onDragEnd={(lngLat) =>
+                setCoords({ lat: lngLat.lat, lng: lngLat.lng })
+              }
+            >
+              <MarkerContent>
+                <div className="relative">
+                  <div className="absolute -inset-2 bg-primary/20 rounded-full animate-pulse" />
+                  <MapPin
+                    size={32}
+                    className="relative fill-primary stroke-primary-foreground drop-shadow-lg transition-transform hover:scale-110"
+                    strokeWidth={2.5}
+                  />
+                </div>
+              </MarkerContent>
+            </MapMarker>
+          </Map>
+        </div>
 
-      {/* Map */}
-      <div className="h-[350px] w-full rounded-md overflow-hidden">
-        <Map center={[coords.lng, coords.lat]} zoom={12}>
-          <MapControls
-            position="bottom-right"
-            showZoom
-            showCompass
-            showLocate
-            showFullscreen
-          />
-          <MapMarker
-            draggable
-            longitude={coords.lng}
-            latitude={coords.lat}
-            onDragEnd={(lngLat) =>
-              setCoords({ lat: lngLat.lat, lng: lngLat.lng })
-            }
-          >
-            <MarkerContent>
-              <MapPin
-                size={28}
-                className="fill-black stroke-white dark:fill-white"
-              />
-            </MarkerContent>
-          </MapMarker>
-        </Map>
+        {/* Map Overlay Hint */}
+        <div className="absolute top-3 left-3 bg-background/90 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-medium text-foreground shadow-sm border border-border pointer-events-none">
+          Drag pin to adjust
+        </div>
       </div>
 
-      {/* Preview */}
-      {/* <div className="rounded-md border p-3 text-sm">
-        {resolving && <p className="text-muted-foreground">Resolving…</p>}
-
-        {!resolving && resolvedLocation && (
-          <>
-            <p className="font-medium">
-              {resolvedLocation.city ?? "Unknown location"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {resolvedLocation.displayName}
-            </p>
-          </>
+      {/* Location Preview Card */}
+      <div className="bg-linear-to-br from-muted/50 to-background rounded-lg border border-border p-4 shadow-sm">
+        {resolving ? (
+          <div className="flex items-center gap-3 text-muted-foreground">
+            <div className="relative">
+              <div className="w-8 h-8 rounded-full border-2 border-muted border-t-primary animate-spin" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-foreground">
+                Resolving address...
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Fetching location details
+              </p>
+            </div>
+          </div>
+        ) : resolvedLocation ? (
+          <div className="flex items-start gap-3">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <MapPin className="h-5 w-5 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-foreground text-base leading-tight">
+                {resolvedLocation.city ?? "Unknown location"}
+              </p>
+              <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                {resolvedLocation.name}
+              </p>
+              <div className="flex items-center gap-2 mt-2">
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
+                  {coords.lat.toFixed(6)}
+                </span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
+                  {coords.lng.toFixed(6)}
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3 text-muted-foreground">
+            <MapPin className="h-5 w-5" />
+            <p className="text-sm">Select a location to see details</p>
+          </div>
         )}
-      </div> */}
+      </div>
     </div>
   );
 }

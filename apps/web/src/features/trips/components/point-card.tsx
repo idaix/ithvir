@@ -14,25 +14,29 @@ interface IParams {
 
 const PointCard = ({ point, onDelete, isDeleting }: IParams) => {
   return (
-    <div className="w-full md:max-w-[500px] flex items-center justify-between group">
-      <div className="flex items-center flex-1 min-w-0">
-        <CircleDotIcon className="h-4 w-4 me-2 text-blue-500 shrink-0" />
-        <span className="me-2 text-xs shrink-0">#{point.order}</span>
-        <p className="text-sm truncate">
-          {`${point.location.city}`}
-          {", "}
-          <span className="text-muted-foreground">
-            {format(point.time, "PPPp", { locale: fr })}
-          </span>
+    <div className="flex items-center gap-3 py-3 group md:max-w-[500px]">
+      {/* Icon + Order */}
+      <div className="flex flex-col items-center shrink-0">
+        <CircleDotIcon className="h-4 w-4 text-blue-500" />
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-medium truncate leading-tight">
+          {point.location.city}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          {format(point.time, "PPP 'à' HH:mm", { locale: fr })}
         </p>
       </div>
 
+      {/* Delete */}
       {onDelete && (
         <Button
           variant="ghost"
-          size="sm"
+          size="icon"
           className={cn(
-            "opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2",
+            "h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity shrink-0",
             isDeleting && "opacity-100",
           )}
           onClick={() => onDelete(point.id)}
@@ -41,7 +45,7 @@ const PointCard = ({ point, onDelete, isDeleting }: IParams) => {
           {isDeleting ? (
             <Spinner className="w-4 h-4 text-destructive" />
           ) : (
-            <Trash2 className="w-4 h-4 text-destructive hover:text-destructive/80" />
+            <Trash2 className="w-4 h-4 text-destructive" />
           )}
         </Button>
       )}
