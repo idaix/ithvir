@@ -26,7 +26,7 @@ model Trip {
   // Relations
   organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   prices       TripPrice[]
-  destinations TripItinerary[]
+  itineraries  TripItinerary[]
   medias       TripMedia[]
 
   @@map("trip")
