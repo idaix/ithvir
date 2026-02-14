@@ -86,14 +86,21 @@ export function LocationsForm({ initialData }: ITripForm) {
           },
         };
 
-        // 1.4 optimistically update cashe - append to array
+        // 1.4 optimistically update cash - append to array
         queryClient.setQueryData(
           trpc.trip.getById.queryKey({ id: initialData.id }),
           (oldData) => {
             if (!oldData) return oldData;
+
             return {
               ...oldData,
-              destinations: [...oldData.destinations, optimisticItinerary],
+              itineraries: {
+                ...oldData.itineraries,
+                MEETING_POINT: [
+                  ...oldData.itineraries.MEETING_POINT,
+                  optimisticItinerary,
+                ],
+              },
             };
           },
         );
@@ -112,12 +119,15 @@ export function LocationsForm({ initialData }: ITripForm) {
 
             return {
               ...oldData,
-              destinations: oldData.destinations.map((dest) =>
-                // Match by tempId and replace with server result
-                dest.id === context?.tempId
-                  ? { ...result, isOptimistic: false } // Use server data
-                  : dest,
-              ),
+              itineraries: {
+                ...oldData.itineraries,
+                MEETING_POINT: oldData.itineraries.MEETING_POINT.map((dest) =>
+                  // Match by tempId and replace with server result
+                  dest.id === context?.tempId
+                    ? { ...result, isOptimistic: false } // Use server data
+                    : dest,
+                ),
+              },
             };
           },
         );
@@ -162,9 +172,12 @@ export function LocationsForm({ initialData }: ITripForm) {
             if (!oldData) return oldData;
             return {
               ...oldData,
-              destinations: oldData.destinations.filter(
-                (dest) => dest.id !== variables.id,
-              ),
+              itineraries: {
+                ...oldData.itineraries,
+                MEETING_POINT: oldData.itineraries.MEETING_POINT.filter(
+                  (dest) => dest.id !== variables.id,
+                ),
+              },
             };
           },
         );
@@ -238,7 +251,9 @@ export function LocationsForm({ initialData }: ITripForm) {
     trpc.trip.getById.queryKey({ id: initialData.id }),
   );
   // Use cached data if available, fallback to initialData
-  const destinations = tripData?.destinations || initialData.destinations;
+  const meetingPoints =
+    tripData?.itineraries.MEETING_POINT ||
+    initialData.itineraries.MEETING_POINT;
 
   // Handler for deleting a point
   const handleDelete = (id: string) => {
@@ -249,7 +264,7 @@ export function LocationsForm({ initialData }: ITripForm) {
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <div className="space-y-5">
         <div className="grid gap-1 py-5">
-          {destinations.length === 0 && (
+          {meetingPoints.length === 0 && (
             <div className="flex items-center flex-col gap-2 py-8">
               <X className="text-muted-foreground w-5 h-5" />
               <p className="text-muted-foreground text-xs text-center max-w-[200px]">
@@ -258,7 +273,7 @@ export function LocationsForm({ initialData }: ITripForm) {
             </div>
           )}
 
-          {destinations.map((point) => (
+          {meetingPoints.map((point) => (
             <PointCard
               key={point.id}
               onDelete={handleDelete}
@@ -286,7 +301,7 @@ export function LocationsForm({ initialData }: ITripForm) {
       <div
         className={cn(
           "flex w-full",
-          destinations.length === 0 && "justify-center",
+          meetingPoints.length === 0 && "justify-center",
         )}
       >
         <DialogTrigger

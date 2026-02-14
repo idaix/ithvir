@@ -10,7 +10,7 @@ export const tripRouter = router({
         createdAt: "asc",
       },
       include: {
-        destinations: {
+        itineraries: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -39,7 +39,7 @@ export const tripRouter = router({
         createdAt: "desc",
       },
       include: {
-        destinations: {
+        itineraries: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -53,10 +53,10 @@ export const tripRouter = router({
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      const response = await prisma.trip.findUnique({
+      const trip = await prisma.trip.findUnique({
         where: { id: input.id },
         include: {
-          destinations: {
+          itineraries: {
             include: { location: true },
             orderBy: { order: "asc" },
           },
@@ -65,7 +65,21 @@ export const tripRouter = router({
           organization: true,
         },
       });
-      return response;
+
+      if (!trip) return null;
+
+      // reshape itineraries by type
+
+      const itinerariesByType = {
+        MEETING_POINT: [],
+        DROP_OFF_POINT: [],
+        DESTINATION: [],
+      } as Record<ItineraryType, typeof trip.itineraries>;
+
+      for (const itinerary of trip.itineraries) {
+        itinerariesByType[itinerary.type].push(itinerary);
+      }
+      return { ...trip, itineraries: itinerariesByType };
     }),
 
   createByTitle: organizationProcedure
