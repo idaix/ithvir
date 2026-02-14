@@ -205,9 +205,13 @@ export function LocationsForm({ initialData }: ITripForm) {
       },
     },
     onSubmit: async ({ value }) => {
+      // use starting date:
+      // initialData.startingDate
       const [h, m] = value.time.split(":").map(Number);
 
-      const date = new Date();
+      const date = initialData.startingDate
+        ? new Date(initialData.startingDate)
+        : new Date();
       date.setHours(h, m, 0);
 
       await upsert.mutate({
