@@ -1,4 +1,4 @@
-import prisma from "@ithvir/db";
+import prisma, { ItineraryType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
@@ -10,7 +10,7 @@ export const tripRouter = router({
         createdAt: "asc",
       },
       include: {
-        destinations: {
+        itineraries: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -39,7 +39,7 @@ export const tripRouter = router({
         createdAt: "desc",
       },
       include: {
-        destinations: {
+        itineraries: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -53,10 +53,10 @@ export const tripRouter = router({
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      return await prisma.trip.findUnique({
+      const trip = await prisma.trip.findUnique({
         where: { id: input.id },
         include: {
-          destinations: {
+          itineraries: {
             include: { location: true },
             orderBy: { order: "asc" },
           },
@@ -65,6 +65,21 @@ export const tripRouter = router({
           organization: true,
         },
       });
+
+      if (!trip) return null;
+
+      // reshape itineraries by type
+
+      const itinerariesByType = {
+        MEETING_POINT: [],
+        DROP_OFF_POINT: [],
+        DESTINATION: [],
+      } as Record<ItineraryType, typeof trip.itineraries>;
+
+      for (const itinerary of trip.itineraries) {
+        itinerariesByType[itinerary.type].push(itinerary);
+      }
+      return { ...trip, itineraries: itinerariesByType };
     }),
 
   createByTitle: organizationProcedure
@@ -75,8 +90,6 @@ export const tripRouter = router({
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId;
-
-      console.log("LOG THE SESSION", ctx.session.session);
       if (!organizationId) {
         throw new TRPCError({
           code: "FORBIDDEN",
@@ -172,5 +185,162 @@ export const tripRouter = router({
           message: "Failed to update trip",
         });
       }
+    }),
+
+  // ============================================
+  // ITINERARY ENDPOINTS
+  // ============================================
+
+  upsertItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string().optional(),
+        tripId: z.string(),
+        name: z.string(),
+        description: z.string().optional(),
+        type: z.enum(ItineraryType),
+        time: z.preprocess(
+          (arg) => (typeof arg === "string" ? new Date(arg) : arg),
+          z.date(),
+        ),
+        order: z.number().int().nonnegative().optional(),
+        location: z.object({
+          id: z.string().optional(),
+          city: z.string(),
+          address: z.string(),
+          longitude: z.number(),
+          latitude: z.number(),
+        }),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const {
+        id,
+        tripId,
+        location,
+        type,
+        order: inputOrder,
+        ...itineraryData
+      } = input;
+
+      console.log("Hello time", input.time);
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: tripId },
+        select: { organizationId: true },
+      });
+
+      if (
+        !trip ||
+        trip.organizationId !== ctx.session.session.activeOrganizationId
+      ) {
+        throw new Error("Unauthorized");
+      }
+
+      // Calculate order for new items based on type
+      let order = inputOrder ?? 0;
+      if (!id) {
+        const maxOrder = await prisma.tripItinerary.aggregate({
+          where: { tripId, type }, // Filter by type!
+          _max: { order: true },
+        });
+        order = (maxOrder._max.order ?? -1) + 1;
+      }
+
+      // Find or create location
+      let locationRecord = location.id
+        ? await prisma.location.findUnique({ where: { id: location.id } })
+        : null;
+
+      if (!locationRecord) {
+        locationRecord = await prisma.location.create({
+          data: {
+            city: location.city,
+            longitude: location.longitude,
+            latitude: location.latitude,
+          },
+        });
+      }
+
+      // Upsert itinerary
+      const response = await prisma.tripItinerary.upsert({
+        where: { id: id || "new" },
+        create: {
+          tripId,
+          locationId: locationRecord.id,
+          type,
+          order,
+          ...itineraryData,
+        },
+        update: {
+          locationId: locationRecord.id,
+          type,
+          order,
+          ...itineraryData,
+        },
+        include: { location: true },
+      });
+
+      return response;
+    }),
+
+  deleteItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { id } = input;
+
+      // Find the itinerary to get tripId, type and order
+      const itinerary = await prisma.tripItinerary.findUnique({
+        where: { id },
+        select: { tripId: true, type: true, order: true },
+      });
+
+      if (!itinerary) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Itinerary not found",
+        });
+      }
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: itinerary.tripId },
+        select: { organizationId: true },
+      });
+
+      if (
+        !trip ||
+        trip.organizationId !== ctx.session.session.activeOrganizationId
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message:
+            "You must be part of the owning organization to delete this itinerary",
+        });
+      }
+
+      // Delete the itinerary (return deleted record)
+      const deleted = await prisma.tripItinerary.delete({
+        where: { id },
+        include: { location: true },
+      });
+
+      // Shift orders for remaining items of same trip and type
+      const deletedOrder = itinerary.order ?? 0;
+      await prisma.tripItinerary.updateMany({
+        where: {
+          tripId: itinerary.tripId,
+          type: itinerary.type,
+          order: { gt: deletedOrder },
+        },
+        data: { order: { decrement: 1 } },
+      });
+
+      return deleted;
     }),
 });
