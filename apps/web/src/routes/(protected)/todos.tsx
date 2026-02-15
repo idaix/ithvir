@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input-radix";
 import { trpc } from "@/utils/trpc";
 
 export const Route = createFileRoute("/(protected)/todos")({
@@ -29,21 +29,21 @@ function TodosRoute() {
         todos.refetch();
         setNewTodoText("");
       },
-    })
+    }),
   );
   const toggleMutation = useMutation(
     trpc.todo.toggle.mutationOptions({
       onSuccess: () => {
         todos.refetch();
       },
-    })
+    }),
   );
   const deleteMutation = useMutation(
     trpc.todo.delete.mutationOptions({
       onSuccess: () => {
         todos.refetch();
       },
-    })
+    }),
   );
 
   const handleAddTodo = (e: React.FormEvent) => {

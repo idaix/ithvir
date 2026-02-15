@@ -48,7 +48,8 @@ function RootComponent() {
         disableTransitionOnChange
         storageKey="vite-ui-theme"
       >
-        <div className="grid h-svh grid-rows-[auto_1fr]">
+        {/* <div className="grid h-svh grid-rows-[auto_1fr]"> */}
+        <div className="grid grid-rows-[auto_1fr]">
           <Outlet />
         </div>
         <Toaster richColors />

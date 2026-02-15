@@ -36,11 +36,11 @@ const TripCard = ({ data }: IParams) => {
   };
 
   const getDestinationSummary = () => {
-    const cities = data.destinations
-      ?.map((d) => d.location.city)
-      .filter(Boolean);
+    const cities = data.itineraries.DESTINATION?.map(
+      (d) => d.location.city,
+    ).filter(Boolean);
     const uniqueCities = [...new Set(cities)];
-    if (uniqueCities.length === 0) return "No destinations";
+    if (uniqueCities.length === 0) return "No itineraries";
     if (uniqueCities.length === 1) return uniqueCities[0];
     if (uniqueCities.length === 2) return uniqueCities.join(" → ");
     return `${uniqueCities[0]} → ${uniqueCities[uniqueCities.length - 1]} (+${

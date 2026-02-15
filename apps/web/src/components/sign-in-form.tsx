@@ -5,7 +5,7 @@ import z from "zod";
 import { authClient } from "@/lib/auth-client";
 import Loader from "./loader";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Input } from "./ui/input-radix";
 import { Label } from "./ui/label";
 
 export default function SignInForm({
@@ -37,10 +37,9 @@ export default function SignInForm({
             toast.success("Sign in successful");
           },
           onError: (error) => {
-            console.log(error);
             toast.error(error.error.message || error.error.statusText);
           },
-        }
+        },
       );
     },
     validators: {
