@@ -31,7 +31,7 @@ export const tripRouter = router({
       });
     }
 
-    return await prisma.trip.findMany({
+    const trips = await prisma.trip.findMany({
       where: {
         organizationId,
       },
@@ -48,6 +48,11 @@ export const tripRouter = router({
         organization: true,
       },
     });
+
+    return trips.map((trip) => ({
+      ...trip,
+      itineraries: groupItineraries(trip.itineraries),
+    }));
   }),
 
   getById: publicProcedure
@@ -68,18 +73,7 @@ export const tripRouter = router({
 
       if (!trip) return null;
 
-      // reshape itineraries by type
-
-      const itinerariesByType = {
-        MEETING_POINT: [],
-        DROP_OFF_POINT: [],
-        DESTINATION: [],
-      } as Record<ItineraryType, typeof trip.itineraries>;
-
-      for (const itinerary of trip.itineraries) {
-        itinerariesByType[itinerary.type].push(itinerary);
-      }
-      return { ...trip, itineraries: itinerariesByType };
+      return { ...trip, itineraries: groupItineraries(trip.itineraries) };
     }),
 
   createByTitle: organizationProcedure
@@ -344,3 +338,19 @@ export const tripRouter = router({
       return deleted;
     }),
 });
+
+function groupItineraries<T extends { type: ItineraryType }>(
+  itineraries: T[],
+): Record<ItineraryType, T[]> {
+  const grouped = {
+    MEETING_POINT: [],
+    DROP_OFF_POINT: [],
+    DESTINATION: [],
+  } as Record<ItineraryType, T[]>;
+
+  for (const itinerary of itineraries) {
+    grouped[itinerary.type].push(itinerary);
+  }
+
+  return grouped;
+}

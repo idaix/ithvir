@@ -1,8 +1,9 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { queryClient, trpc } from "@/utils/trpc";
 
-import { TripFormStepper } from "@/features/trips/forms/stepper";
 import type { Trip } from "@/features/trips/type";
+import { FormHeader, TripFormStepper } from "@/features/trips";
+import DashboardContentLayout from "@/components/dashboard/layout";
 
 export const Route = createFileRoute(
   "/(protected)/dashboard/trips/create/$tripId",
@@ -33,5 +34,12 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const { initialData } = Route.useLoaderData();
 
-  return <TripFormStepper initialData={initialData} />;
+  return (
+    <>
+      <FormHeader title={initialData?.title} status={initialData?.status} />
+      <DashboardContentLayout>
+        <TripFormStepper initialData={initialData} />
+      </DashboardContentLayout>
+    </>
+  );
 }

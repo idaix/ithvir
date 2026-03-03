@@ -19,7 +19,7 @@ const StepperAction = ({
       {!stepper.isFirst && (
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={() => stepper.prev()}
           disabled={stepper.isFirst}
         >
@@ -28,13 +28,13 @@ const StepperAction = ({
       )}
 
       {isNew && (
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending}>
           {pending ? <Spinner /> : "Create"}
         </Button>
       )}
 
       {changed && !isNew && (
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" variant="outline" disabled={pending}>
           {pending ? <Spinner /> : "Save"}
         </Button>
       )}
@@ -42,6 +42,7 @@ const StepperAction = ({
       {!isNew && !changed && !stepper.isLast && (
         <Button
           type="button"
+          variant="outline"
           onClick={() => !stepper.isLast && stepper.next()}
           disabled={pending}
         >
