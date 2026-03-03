@@ -88,7 +88,10 @@ export function TripFormStepper({ initialData }: ITripForm) {
       {({ methods }) => (
         <Stepper.Navigation>
           {methods.all.map((step) => (
-            <div key={step.id} className="border bg-accent/30 p-3 rounded-md">
+            <div
+              key={step.id}
+              className="border bg-linear-to-br from-card to-card p-3 rounded-2xl"
+            >
               <Stepper.Step
                 of={step.id}
                 // disabled={!initialData?.id}

@@ -1,11 +1,9 @@
 import {
   Card,
   CardHeader,
-  CardContent,
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Calendar, MapPin, DollarSign, Users } from "lucide-react";
 import type { Trip } from "../type";
 
 interface IParams {
@@ -36,7 +34,7 @@ const TripCard = ({ data }: IParams) => {
   };
 
   const getDestinationSummary = () => {
-    const cities = data.itineraries.DESTINATION?.map(
+    const cities = data.itineraries.DESTINATION.map(
       (d) => d.location.city,
     ).filter(Boolean);
     const uniqueCities = [...new Set(cities)];
