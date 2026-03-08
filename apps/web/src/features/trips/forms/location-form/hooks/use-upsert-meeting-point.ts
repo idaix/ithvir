@@ -4,8 +4,9 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import type { UpsertMeetingPointArgs } from "@/features/trips/type";
+import type { PointType } from "@/features/trips/type";
 
-export function useUpsertMeetingPoint(tripId: string) {
+export function useUpsertMeetingPoint(tripId: string, itineraryType: PointType = "MEETING_POINT") {
   const mutation = useMutation(
     trpc.trip.upsertItinerary.mutationOptions({
       async onMutate(variables) {
@@ -46,8 +47,8 @@ export function useUpsertMeetingPoint(tripId: string) {
               ...oldData,
               itineraries: {
                 ...oldData.itineraries,
-                MEETING_POINT: [
-                  ...oldData.itineraries.MEETING_POINT,
+                [itineraryType]: [
+                  ...oldData.itineraries[itineraryType],
                   optimisticItinerary,
                 ],
               },
@@ -67,7 +68,7 @@ export function useUpsertMeetingPoint(tripId: string) {
               ...oldData,
               itineraries: {
                 ...oldData.itineraries,
-                MEETING_POINT: oldData.itineraries.MEETING_POINT.map((dest) =>
+                [itineraryType]: oldData.itineraries[itineraryType].map((dest) =>
                   dest.id === context?.tempId
                     ? { ...result, isOptimistic: false }
                     : dest,
@@ -77,7 +78,7 @@ export function useUpsertMeetingPoint(tripId: string) {
           },
         );
 
-        toast.success("Meeting point has been created", {
+        toast.success(itineraryType === "MEETING_POINT" ? "Meeting point has been created" : "Destination has been created", {
           description: format(result.time, "PPPp", { locale: fr }),
           position: "top-center",
         });
@@ -97,7 +98,14 @@ export function useUpsertMeetingPoint(tripId: string) {
 
   return {
     upsertPoint: async (args: UpsertMeetingPointArgs) =>
-      mutation.mutate({ ...args, type: "MEETING_POINT" }),
+      mutation.mutate({ 
+        ...args, 
+        location: {
+          ...args.location,
+          address: args.location.address ?? ""
+        },
+        type: itineraryType 
+      }),
     isPending: mutation.isPending,
   };
 }
