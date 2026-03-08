@@ -9,12 +9,16 @@ interface MeetingPointListProps {
   points: MeetingPoint[];
   deletingId: string | null;
   onDelete: (id: string) => void;
+  emptyMessage?: string;
+  addButtonLabel?: string;
 }
 
 export function MeetingPointList({
   points,
   deletingId,
   onDelete,
+  emptyMessage,
+  addButtonLabel,
 }: MeetingPointListProps) {
   return (
     <>
@@ -24,7 +28,7 @@ export function MeetingPointList({
             <div className="flex items-center flex-col gap-2 py-8">
               <X className="text-muted-foreground w-5 h-5" />
               <p className="text-muted-foreground text-xs text-center max-w-[200px]">
-                You haven't added where to meet your customers for this trip!
+                {emptyMessage || "You haven't added where to meet your customers for this trip!"}
               </p>
             </div>
           )}
@@ -57,7 +61,7 @@ export function MeetingPointList({
           render={
             <Button variant="ghost" type="button">
               <PlusIcon className="w-4 h-4 mr-2" />
-              Add new meeting point
+              {addButtonLabel || "Add new meeting point"}
             </Button>
           }
         />

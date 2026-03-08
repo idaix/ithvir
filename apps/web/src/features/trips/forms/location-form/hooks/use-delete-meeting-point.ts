@@ -1,8 +1,9 @@
 import { queryClient, trpc } from "@/utils/trpc";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import type { PointType } from "@/features/trips/type";
 
-export function useDeleteMeetingPoint(tripId: string) {
+export function useDeleteMeetingPoint(tripId: string, itineraryType: PointType = "MEETING_POINT") {
   const mutation = useMutation(
     trpc.trip.deleteItinerary.mutationOptions({
       async onMutate(variables) {
@@ -22,7 +23,7 @@ export function useDeleteMeetingPoint(tripId: string) {
               ...oldData,
               itineraries: {
                 ...oldData.itineraries,
-                MEETING_POINT: oldData.itineraries.MEETING_POINT.filter(
+                [itineraryType]: oldData.itineraries[itineraryType].filter(
                   (dest) => dest.id !== variables.id,
                 ),
               },
@@ -34,7 +35,7 @@ export function useDeleteMeetingPoint(tripId: string) {
       },
 
       onSuccess() {
-        toast.success("Meeting point deleted");
+        toast.success(itineraryType === "MEETING_POINT" ? "Meeting point deleted" : "Destination deleted");
       },
 
       onError(error, _variables, context) {
