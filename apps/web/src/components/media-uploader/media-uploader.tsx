@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -49,7 +47,7 @@ interface ImageUploadProps {
 
 export function Pattern({
   maxFiles = 5, // Changed to 5 as per UI reference
-  maxSize = 10 * 1024 * 1024, // 10MB as per UI reference
+  maxSize = 3 * 1024 * 1024, // 10MB as per UI reference
   accept = "image/*",
   className,
   onImagesChange,
@@ -58,38 +56,7 @@ export function Pattern({
   const [images, setImages] = useState<ImageFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
-  const [allImages, setAllImages] = useState<SortableImage[]>([
-    {
-      id: "default-1",
-      src: "https://picsum.photos/1000/800?grayscale&random=6",
-      alt: "Product view 1",
-      type: "default",
-    },
-    {
-      id: "default-2",
-      src: "https://picsum.photos/1000/800?grayscale&random=7",
-      alt: "Product view 2",
-      type: "default",
-    },
-    {
-      id: "default-3",
-      src: "https://picsum.photos/1000/800?grayscale&random=8",
-      alt: "Product view 3",
-      type: "default",
-    },
-    {
-      id: "default-4",
-      src: "https://picsum.photos/1000/800?grayscale&random=9",
-      alt: "Product view 4",
-      type: "default",
-    },
-    {
-      id: "default-5",
-      src: "https://picsum.photos/1000/800?grayscale&random=10",
-      alt: "Product view 5",
-      type: "default",
-    },
-  ]);
+  const [allImages, setAllImages] = useState<SortableImage[]>([]);
 
   // Helper function to create SortableImage from ImageFile
   const createSortableImage = useCallback(
@@ -272,16 +239,6 @@ export function Pattern({
 
   return (
     <div className={cn("w-full max-w-4xl", className)}>
-      {/* Instructions */}
-      <div className="mb-4 text-center">
-        <p className="text-muted-foreground text-sm">
-          Upload up to {maxFiles} images (JPG, PNG, GIF, WebP, max{" "}
-          {formatBytes(maxSize)} each). <br />
-          Drag and drop images to reorder.
-          {images.length > 0 && ` ${images.length}/${maxFiles} uploaded.`}
-        </p>
-      </div>
-
       {/* Image Grid with Sortable */}
       <div className="mb-6">
         {/* Combined Images Sortable */}
@@ -374,7 +331,7 @@ export function Pattern({
           <span className="text-secondary-foreground mb-3 block text-xs font-normal">
             JPEG, PNG, up to {formatBytes(maxSize)}.
           </span>
-          <Button size="sm" onClick={openFileDialog}>
+          <Button size="sm" variant="outline" onClick={openFileDialog}>
             Browse File
           </Button>
         </CardContent>
@@ -427,6 +384,16 @@ export function Pattern({
           ))}
         </div>
       )}
+
+      {/* Instructions */}
+      <div className="mb-4 mt-4 text-center text-sm">
+        <p className="text-muted-foreground text-xs">
+          Upload up to {maxFiles} images (JPG, PNG, GIF, WebP, max{" "}
+          {formatBytes(maxSize)} each). <br />
+          Drag and drop images to reorder.
+          {images.length > 0 && ` ${images.length}/${maxFiles} uploaded.`}
+        </p>
+      </div>
 
       {/* Error Messages */}
       {errors.length > 0 && (
