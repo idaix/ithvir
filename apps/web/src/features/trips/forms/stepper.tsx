@@ -1,5 +1,5 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, Step2, Step3, Step4 } from ".";
+import { Step1, Step2, Step3, Step4, Step7 } from ".";
 import StepperAction from "./stepper-action";
 import type { ITripForm } from "../type";
 
@@ -23,14 +23,18 @@ const { Stepper, useStepper } = defineStepper(
     title: "Meeting & pickup",
     description: "Where are we going?",
     icon: "📍",
-    panel: ({ initialData }: ITripForm) => <Step3 initialData={initialData} type="MEETING_POINT" />,
+    panel: ({ initialData }: ITripForm) => (
+      <Step3 initialData={initialData} type="MEETING_POINT" />
+    ),
   },
   {
     id: "step4",
     title: "Tour details",
     description: "Where are we going?",
     icon: "🗺️",
-    panel: ({ initialData }: ITripForm) => <Step4 initialData={initialData} type="DESTINATION" />,
+    panel: ({ initialData }: ITripForm) => (
+      <Step4 initialData={initialData} type="DESTINATION" />
+    ),
   },
   {
     id: "step5",
@@ -59,11 +63,7 @@ const { Stepper, useStepper } = defineStepper(
     title: "Media",
     description: "Where are we going?",
     icon: "📸",
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 7 form <StepperAction />
-      </div>
-    ),
+    panel: ({ initialData }: ITripForm) => <Step7 initialData={initialData} />,
   },
   {
     id: "step8",

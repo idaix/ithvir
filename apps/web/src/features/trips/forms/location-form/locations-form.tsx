@@ -12,12 +12,21 @@ import type { ITripForm, PointType } from "../../type";
 import { FormDialog } from "@/components/form-dialog";
 import { useQuery } from "@tanstack/react-query";
 
-export function LocationsForm({ initialData, type = "MEETING_POINT" }: ITripForm & { type?: PointType }) {
+export function LocationsForm({
+  initialData,
+  type = "MEETING_POINT",
+}: ITripForm & { type?: PointType }) {
   if (!initialData) return null;
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const { upsertPoint, isPending } = useUpsertMeetingPoint(initialData.id, type);
-  const { deletePoint, isDeletingId } = useDeleteMeetingPoint(initialData.id, type);
+  const { upsertPoint, isPending } = useUpsertMeetingPoint(
+    initialData.id,
+    type,
+  );
+  const { deletePoint, isDeletingId } = useDeleteMeetingPoint(
+    initialData.id,
+    type,
+  );
   const { form, canSubmit } = useForm({
     tripId: initialData.id,
     startingDate: initialData.startingDate,
@@ -36,13 +45,27 @@ export function LocationsForm({ initialData, type = "MEETING_POINT" }: ITripForm
         points={meetingPoints}
         deletingId={isDeletingId}
         onDelete={deletePoint}
-        emptyMessage={type === "MEETING_POINT" ? "You haven't added where to meet your customers for this trip!" : "You haven't added any destinations for this trip!"}
-        addButtonLabel={type === "MEETING_POINT" ? "Add new meeting point" : "Add new destination"}
+        emptyMessage={
+          type === "MEETING_POINT"
+            ? "You haven't added where to meet your customers for this trip!"
+            : "You haven't added any destinations for this trip!"
+        }
+        addButtonLabel={
+          type === "MEETING_POINT"
+            ? "Add new meeting point"
+            : " Add an attraction"
+        }
       />
 
       <FormDialog
-        title={type === "MEETING_POINT" ? "Select location" : "Select destination"}
-        description={type === "MEETING_POINT" ? "Search and select the location and time" : "Search and select the destination and time"}
+        title={
+          type === "MEETING_POINT" ? "Select location" : "Add an attraction"
+        }
+        description={
+          type === "MEETING_POINT"
+            ? "Search and select the location and time"
+            : "A detailed itinerary helps travelers know what to expect."
+        }
         formId="location-form"
         isPending={isPending}
         canSubmit={canSubmit}
