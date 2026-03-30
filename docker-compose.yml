@@ -1,0 +1,26 @@
+services:
+  garage:
+    image: dxflrs/garage:v2.2.0
+    container_name: ithvir-garage
+    restart: unless-stopped
+    ports:
+      - "3900:3900"   # S3 API
+      - "3901:3901"   # RPC (inter-node)
+      - "3902:3902"   # Web endpoint
+      - "3903:3903"   # Admin API
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - garage_meta:/var/lib/garage/meta
+      - garage_data:/var/lib/garage/data
+    environment:
+      RUST_LOG: garage=info
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  garage_meta:
+  garage_data:
