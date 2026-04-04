@@ -81,12 +81,17 @@ garage bucket allow \
 echo "✅ Permissions granted."
 
 # ---------------------------------------------------------------------------
-# 5. Configure CORS (for presigned URL uploads from the browser)
+# 5. Configure Website & CORS (Allow anonymous access on port 3902)
 # ---------------------------------------------------------------------------
 echo ""
+echo "🌐 Enabling public website access on $BUCKET..."
+garage bucket website --allow "$BUCKET"
+echo "✅ Website access enabled."
+
+echo ""
 echo "🌐 Setting CORS for origin: $CORS_ORIGIN ..."
-garage bucket website --allow-cors "$CORS_ORIGIN" "$BUCKET" 2>/dev/null || \
-  echo "   (CORS setup via bucket website not supported in this Garage version — skip or configure manually)"
+# Note: Garage CLI v2 manages CORS via bucket website --allow-cors
+garage bucket website --allow-cors "$CORS_ORIGIN" "$BUCKET"
 
 # ---------------------------------------------------------------------------
 # 6. Print credentials
@@ -101,6 +106,7 @@ echo ""
 echo "  GARAGE_S3_ENDPOINT=http://localhost:3900"
 echo "  GARAGE_S3_REGION=garage"
 echo "  GARAGE_S3_BUCKET=$BUCKET"
+echo "  GARAGE_S3_PUBLIC_URL=http://$BUCKET.web.garage.localhost:3902"
 echo "  GARAGE_S3_ACCESS_KEY_ID=$KEY_ID"
 echo "  GARAGE_S3_SECRET_ACCESS_KEY=$SECRET_KEY"
 echo ""
@@ -109,5 +115,6 @@ echo ""
 echo "  VITE_GARAGE_S3_ENDPOINT=http://localhost:3900"
 echo "  VITE_GARAGE_S3_REGION=garage"
 echo "  VITE_GARAGE_S3_BUCKET=$BUCKET"
+echo "  VITE_GARAGE_S3_PUBLIC_URL=http://$BUCKET.web.garage.localhost:3902"
 echo ""
 echo "============================================================"
