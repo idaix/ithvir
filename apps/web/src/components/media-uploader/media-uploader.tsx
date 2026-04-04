@@ -20,60 +20,69 @@ import {
   XIcon,
 } from "lucide-react";
 
-interface ImageFile {
+export interface ImageFile {
   id: string;
   file: File;
   preview: string;
   progress: number;
   status: "uploading" | "completed" | "error";
   error?: string;
+  key?: string;
+  url?: string;
 }
 
-type SortableImage = {
+export type SortableImage = {
   id: string;
   src: string;
   alt: string;
   type: "default" | "uploaded";
+  key?: string;
 };
 
-interface ImageUploadProps {
+export interface ImageUploadProps {
   maxFiles?: number;
   maxSize?: number;
   accept?: string;
   className?: string;
-  onImagesChange?: (images: ImageFile[]) => void;
-  onUploadComplete?: (images: ImageFile[]) => void;
+  defaultImages?: SortableImage[];
+  onImagesChange?: (images: SortableImage[], isUploading: boolean) => void;
+  uploadFn?: (file: File, onProgress: (progress: number) => void) => Promise<{ key: string; url: string }>;
 }
 
 export function Pattern({
-  maxFiles = 5, // Changed to 5 as per UI reference
-  maxSize = 3 * 1024 * 1024, // 10MB as per UI reference
+  maxFiles = 5,
+  maxSize = 3 * 1024 * 1024,
   accept = "image/*",
   className,
+  defaultImages = [],
   onImagesChange,
-  onUploadComplete,
+  uploadFn,
 }: ImageUploadProps) {
   const [images, setImages] = useState<ImageFile[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
-  const [allImages, setAllImages] = useState<SortableImage[]>([]);
+  const [allImages, setAllImages] = useState<SortableImage[]>(defaultImages);
 
-  // Helper function to create SortableImage from ImageFile
   const createSortableImage = useCallback(
     (imageFile: ImageFile): SortableImage => ({
       id: imageFile.id,
-      src: imageFile.preview,
+      src: imageFile.url || imageFile.preview,
       alt: imageFile.file.name,
       type: "uploaded",
+      key: imageFile.key,
     }),
     [],
   );
 
-  // Ensure arrays never contain undefined items
   useEffect(() => {
     setAllImages((prev) => prev.filter((item) => item && item.id));
     setImages((prev) => prev.filter((item) => item && item.id));
   }, []);
+
+  useEffect(() => {
+    const isUploading = images.some((img) => img.status === "uploading");
+    onImagesChange?.(allImages, isUploading);
+  }, [images, allImages, onImagesChange]);
 
   const validateFile = (file: File): string | null => {
     if (!file.type.startsWith("image/")) {
@@ -118,55 +127,63 @@ export function Pattern({
       if (newImages.length > 0) {
         const updatedImages = [...images, ...newImages];
         setImages(updatedImages);
-        onImagesChange?.(updatedImages);
 
-        // Add new images to allImages for sorting
+        // We initially add them with preview URL
         const newSortableImages = newImages.map(createSortableImage);
         setAllImages((prev) => [...prev, ...newSortableImages]);
 
-        // Simulate upload progress
         newImages.forEach((imageFile) => {
-          simulateUpload(imageFile);
+          handleUpload(imageFile);
         });
       }
     },
-    [images, maxSize, maxFiles, onImagesChange, createSortableImage],
+    [images, maxSize, maxFiles, createSortableImage],
   );
 
-  const simulateUpload = (imageFile: ImageFile) => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += Math.random() * 20;
-      if (progress >= 100) {
-        progress = 100;
-        clearInterval(interval);
-
-        setImages((prev) =>
-          prev.map((img) =>
-            img.id === imageFile.id
-              ? { ...img, progress: 100, status: "completed" as const }
-              : img,
-          ),
-        );
-
-        // Check if all uploads are complete
-        const updatedImages = images.map((img) =>
-          img.id === imageFile.id
-            ? { ...img, progress: 100, status: "completed" as const }
-            : img,
-        );
-
-        if (updatedImages.every((img) => img.status === "completed")) {
-          onUploadComplete?.(updatedImages);
+  const handleUpload = async (imageFile: ImageFile) => {
+    if (!uploadFn) {
+      // simulate upload if none provided
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 20;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          setImages((prev) =>
+            prev.map((img) =>
+              img.id === imageFile.id ? { ...img, progress: 100, status: "completed" as const, key: "mock-key", url: img.preview } : img
+            )
+          );
+        } else {
+          setImages((prev) => prev.map((img) => img.id === imageFile.id ? { ...img, progress } : img));
         }
-      } else {
-        setImages((prev) =>
-          prev.map((img) =>
-            img.id === imageFile.id ? { ...img, progress } : img,
-          ),
-        );
-      }
-    }, 100);
+      }, 100);
+      return;
+    }
+
+    try {
+      const { key, url } = await uploadFn(imageFile.file, (progress) => {
+        setImages((prev) => prev.map((img) => img.id === imageFile.id ? { ...img, progress } : img));
+      });
+      
+      setImages((prev) =>
+        prev.map((img) =>
+          img.id === imageFile.id ? { ...img, progress: 100, status: "completed" as const, key, url } : img
+        )
+      );
+
+      // update allImages with actual URL and key once done
+      setAllImages((prev) =>
+        prev.map((img) => (img.id === imageFile.id ? { ...img, src: url, key: key } : img))
+      );
+    } catch (err: any) {
+      setImages((prev) =>
+        prev.map((img) =>
+          img.id === imageFile.id ? { ...img, status: "error" as const, error: err.message || "Upload failed" } : img
+        )
+      );
+      setErrors((prev) => [...prev, `${imageFile.file.name}: ${err.message || "Upload failed"}`]);
+    }
   };
 
   const removeImage = useCallback(

@@ -263,6 +263,9 @@ importers:
       '@ithvir/db':
         specifier: workspace:*
         version: link:../db
+      '@ithvir/storage':
+        specifier: workspace:*
+        version: link:../storage
       '@prisma/client':
         specifier: 'catalog:'
         version: 7.1.0(prisma@7.1.0(@types/react@19.1.17)(react-dom@19.1.2(react@19.1.2))(react@19.1.2)(typescript@5.9.3))(typescript@5.9.3)

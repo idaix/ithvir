@@ -20,7 +20,10 @@ export const generateUploadUrl = async (key: string, contentType: string, expire
 		ContentType: contentType,
 	});
 
-	return getSignedUrl(client, command, { expiresIn });
+	return getSignedUrl(client, command, {
+		expiresIn,
+		signableHeaders: new Set(["content-type"]),
+	});
 };
 
 /**
