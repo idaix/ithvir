@@ -1,5 +1,6 @@
-import prisma, { ItineraryType } from "@ithvir/db";
+import prisma, { ItineraryType, MediaType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
+import { generateUploadUrl, getStorageEnv } from "@ithvir/storage";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
 
@@ -336,6 +337,86 @@ export const tripRouter = router({
       });
 
       return deleted;
+    }),
+
+  createMediaPresignedUrl: organizationProcedure
+    .input(z.object({
+      tripId: z.string(),
+      fileName: z.string(),
+      contentType: z.string(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const { tripId, fileName, contentType } = input;
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: tripId },
+        select: { organizationId: true },
+      });
+
+      if (!trip || trip.organizationId !== ctx.session.session.activeOrganizationId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Unauthorized" });
+      }
+
+      // Generate a safe object key
+      const safeFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
+      const key = `trips/${tripId}/media/${Date.now()}-${safeFileName}`;
+      
+      const uploadUrl = await generateUploadUrl(key, contentType);
+      const env = getStorageEnv();
+      const downloadEndpoint = env.GARAGE_S3_PUBLIC_URL || `${env.GARAGE_S3_ENDPOINT}/${env.GARAGE_S3_BUCKET}`;
+      const publicUrl = `${downloadEndpoint}/${key}`;
+
+      return { uploadUrl, key, publicUrl };
+    }),
+
+  upsertMedias: organizationProcedure
+    .input(
+      z.object({
+        tripId: z.string(),
+        medias: z.array(
+          z.object({
+            url: z.string(),
+            alt: z.string().optional(),
+            type: z.nativeEnum(MediaType),
+            order: z.number().int(),
+          })
+        ),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { tripId, medias } = input;
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: tripId },
+        select: { organizationId: true },
+      });
+
+      if (!trip || trip.organizationId !== ctx.session.session.activeOrganizationId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Unauthorized" });
+      }
+
+      // Sync medias using transaction: delete all existing, insert new ones
+      await prisma.$transaction(async (tx) => {
+        await tx.tripMedia.deleteMany({
+          where: { tripId },
+        });
+
+        if (medias.length > 0) {
+          await tx.tripMedia.createMany({
+            data: medias.map((media) => ({
+              tripId,
+              url: media.url,
+              alt: media.alt ?? null,
+              type: media.type,
+              order: media.order,
+            })),
+          });
+        }
+      });
+
+      return { success: true };
     }),
 });
 

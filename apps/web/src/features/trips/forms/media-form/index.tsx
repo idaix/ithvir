@@ -1,99 +1,122 @@
+import { useState, useCallback } from "react";
 import { trpc } from "@/utils/trpc";
 import { useStepper } from "../stepper";
 
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
-import { useNavigate } from "@tanstack/react-router";
 import StepperAction from "../stepper-action";
-import { useAppForm } from "../use-trip-form";
-import { useStore } from "@tanstack/react-form";
 import type { ITripForm } from "../../type";
 import { Pattern } from "@/components/media-uploader/media-uploader";
-
+import type { SortableImage } from "@/components/media-uploader/media-uploader";
 export function MediaForm({ initialData }: ITripForm) {
   const stepper = useStepper();
-  const navigate = useNavigate({
-    from: "/dashboard/trips/create/$tripId",
-  });
+  const [images, setImages] = useState<SortableImage[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [hasChanged, setHasChanged] = useState(false);
 
-  // if initialData => update
-  // else => create
-  const createMutation = useMutation(
-    trpc.trip.createByTitle.mutationOptions({
-      onSuccess: (res) => {
-        toast.success("Trip created");
-        navigate({
-          to: "/dashboard/trips/create/$tripId",
-          params: { tripId: res?.id },
-        });
+  const getPresignedUrlMutation = useMutation(trpc.trip.createMediaPresignedUrl.mutationOptions());
+  const upsertMediasMutation = useMutation(
+    trpc.trip.upsertMedias.mutationOptions({
+      onSuccess: () => {
+        toast.success("Media saved successfully");
+        stepper.next();
       },
       onError: (error) => {
         toast.error(error.message);
       },
-    }),
+    })
   );
 
-  const updateMutation = useMutation(
-    trpc.trip.update.mutationOptions({
-      onSuccess: (_, variables) => {
-        toast.success("Trip updated - " + variables.title);
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
-  );
+  const isPending = upsertMediasMutation.isPending || isUploading;
 
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  // Derive default images from existing data
+  const defaultImages: SortableImage[] = (initialData?.medias || []).map((media) => ({
+    id: media.id,
+    src: media.url,
+    alt: media.alt || media.url.split("/").pop() || "Image",
+    type: "default",
+    key: media.url, // In this implementation, the key handles the static path mapping
+  }));
 
-  const form = useAppForm({
-    defaultValues: {
-      title: initialData?.title ?? "",
-    },
-    validators: {
-      onSubmit: z.object({
-        title: z.string().min(1, "Trip title is required"),
-      }),
-    },
-    onSubmit: async ({ value }) => {
-      // CREATE MODE → always create
-      if (!initialData) {
-        createMutation.mutate({ title: value.title });
-      }
+  const uploadFn = useCallback(async (file: File, onProgress: (progress: number) => void) => {
+    if (!initialData?.id) throw new Error("Trip ID is missing");
 
-      // EDIT MODE → nothing changed → just go next
-      // EDIT MODE → changed → update
-      if (initialData) {
-        if (value.title === initialData.title) {
-          stepper.next();
-          return;
-        } else {
-          updateMutation.mutate({ id: initialData.id, title: value.title });
+    const { uploadUrl, key, publicUrl } = await getPresignedUrlMutation.mutateAsync({
+      tripId: initialData.id,
+      fileName: file.name,
+      contentType: file.type,
+    });
+
+    return new Promise<{ key: string; url: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.upload.addEventListener("progress", (e) => {
+        if (e.lengthComputable) {
+          onProgress((e.loaded / e.total) * 100);
         }
-      }
+      });
+      xhr.addEventListener("load", () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve({ key, url: publicUrl });
+        } else {
+          reject(new Error("Upload failed"));
+        }
+      });
+      xhr.addEventListener("error", () => {
+        reject(new Error("Network error"));
+      });
+      xhr.open("PUT", uploadUrl, true);
+      xhr.setRequestHeader("Content-Type", file.type);
+      xhr.send(file);
+    });
+  }, [initialData?.id, getPresignedUrlMutation]);
 
-      // init
-      // setIsChanged(false);
-    },
-  });
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!initialData?.id) return;
 
-  const [isDefaultValue] = useStore(form.store, (state) => [
-    state.isDefaultValue,
-  ]);
+    if (isUploading) {
+      toast.error("Please wait for uploads to finish.");
+      return;
+    }
+
+    if (!hasChanged) {
+       stepper.next();
+       return;
+    }
+
+    // Map ordered images to the API payload
+    const mediasToSync = images.map((img, index) => ({
+      id: img.type === "default" ? img.id : undefined,
+      url: img.src,
+      alt: img.alt,
+      type: "IMAGE" as any, 
+      order: index,
+    }));
+
+    upsertMediasMutation.mutate({
+      tripId: initialData.id,
+      medias: mediasToSync,
+    });
+  };
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit();
-      }}
+      onSubmit={handleSubmit}
       className="space-y-5"
     >
-      <Pattern />
+      <Pattern
+        defaultImages={defaultImages}
+        onImagesChange={(newImages, uploading) => {
+          setImages(newImages);
+          setIsUploading(uploading);
+          setHasChanged(true);
+        }}
+        uploadFn={uploadFn}
+      />
       <StepperAction
         pending={isPending}
-        changed={!isDefaultValue}
+        changed={hasChanged}
         isNew={!initialData?.id}
       />
     </form>

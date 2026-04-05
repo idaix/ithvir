@@ -24,6 +24,7 @@
 		"dotenv": "catalog:",
 		"zod": "^4.1.11",
 		"@ithvir/auth": "workspace:*",
-		"@ithvir/db": "workspace:*"
+		"@ithvir/db": "workspace:*",
+		"@ithvir/storage": "workspace:*"
 	}
 }
