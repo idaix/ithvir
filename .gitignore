@@ -48,3 +48,6 @@ coverage
 .cache
 tmp
 temp
+
+# Garage – config contains secrets, only commit .example
+infra/garage/garage.toml
