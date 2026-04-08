@@ -1,4 +1,4 @@
-import { queryClient, trpc } from "@/utils/trpc";
+import { trpc } from "@/utils/trpc";
 import { Dialog } from "@/components/ui/dialog";
 import StepperAction from "../stepper-action";
 import { LocationPicker } from "@/components/location-picker";

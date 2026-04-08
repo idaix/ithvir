@@ -1,4 +1,5 @@
-import { trpc } from "@/utils/trpc";
+import { useEffect } from "react";
+import { trpc, queryClient } from "@/utils/trpc";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import z from "zod";
@@ -6,14 +7,21 @@ import type { ITripForm } from "../type";
 import StepperAction from "./stepper-action";
 import { useAppForm } from "./use-trip-form";
 import { useStore } from "@tanstack/react-form";
+import { useStepper } from "./stepper";
 
 export function PlacesAndDurationForm({ initialData }: ITripForm) {
   if (!initialData) return null;
 
+  const stepper = useStepper();
+
   const update = useMutation(
     trpc.trip.update.mutationOptions({
-      onSuccess: (_, variables) => {
+      onSuccess: async (_, variables) => {
         toast.success("Trip updated");
+        await queryClient.invalidateQueries(
+          trpc.trip.getById.queryFilter({ id: variables.id }),
+        );
+        stepper.next();
       },
       onError: (error) => {
         toast.error(error.message);
@@ -45,7 +53,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
       }),
     },
     onSubmit: async ({ value }) => {
-      update.mutate({
+      await update.mutateAsync({
         id: initialData.id,
         places: value.places,
         startingDate: value.dateRange.from,
@@ -53,6 +61,22 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
       });
     },
   });
+
+  // Reset form when server data changes (after save + cache invalidation).
+  // This clears dirty state so isDefaultValue becomes true → "Continue" shows instead of "Save".
+  useEffect(() => {
+    form.reset({
+      places: initialData.places ?? 20,
+      dateRange: {
+        from: initialData.startingDate
+          ? new Date(initialData.startingDate)
+          : undefined,
+        to: initialData.endingDate
+          ? new Date(initialData.endingDate)
+          : undefined,
+      },
+    });
+  }, [initialData.places, initialData.startingDate, initialData.endingDate]);
 
   const [isDefaultValue] = useStore(form.store, (state) => [
     state.isDefaultValue,
@@ -94,3 +118,4 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
     </form>
   );
 }
+
