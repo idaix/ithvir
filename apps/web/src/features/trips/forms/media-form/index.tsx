@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { trpc } from "@/utils/trpc";
+import { trpc, queryClient } from "@/utils/trpc";
 import { useStepper } from "../stepper";
 
 import { useMutation } from "@tanstack/react-query";
@@ -19,8 +19,14 @@ export function MediaForm({ initialData }: ITripForm) {
   );
   const upsertMediasMutation = useMutation(
     trpc.trip.upsertMedias.mutationOptions({
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success("Media saved successfully");
+        if (initialData?.id) {
+          await queryClient.invalidateQueries(
+            trpc.trip.getById.queryFilter({ id: initialData.id }),
+          );
+        }
+        setHasChanged(false);
         stepper.next();
       },
       onError: (error) => {

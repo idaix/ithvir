@@ -8,11 +8,18 @@ const formSchema = z.object({
 interface UseFormArgs {
   tripId: string | undefined;
   title: string | undefined;
-  create: (args: { title: string }) => Promise<unknown>; // ✅
-  update: (args: { tripId: string; title: string }) => Promise<unknown>; // ✅
+  create: (args: { title: string }) => Promise<unknown>;
+  update: (args: { tripId: string; title: string }) => Promise<unknown>;
+  onSuccess?: () => void;
 }
 
-export function useForm({ tripId, title = "", create, update }: UseFormArgs) {
+export function useForm({
+  tripId,
+  title = "",
+  create,
+  update,
+  onSuccess,
+}: UseFormArgs) {
   const form = useAppForm({
     defaultValues: {
       title: title,
@@ -21,23 +28,22 @@ export function useForm({ tripId, title = "", create, update }: UseFormArgs) {
       onSubmit: formSchema,
     },
     onSubmit: async ({ value }) => {
-      // CREATE MODE → always create
-      if (!title) {
+      if (!tripId) {
+        // CREATE MODE
         await create({ title: value.title });
-      }
-
-      // EDIT MODE → nothing changed → just go next
-      // EDIT MODE → changed → update
-      if (tripId) {
-        if (value.title === title) {
-          //   stepper.next();
+      } else {
+        // EDIT MODE — skip if unchanged (isDefaultValue is true when form matches its defaults)
+        if (form.state.isDefaultValue) {
+          // skip
+          onSuccess?.();
           return;
-        } else {
-          update({ tripId: tripId, title: value.title });
         }
+        await update({ tripId, title: value.title });
+        // onSuccess is called by the mutation's onSuccess (after invalidation)
       }
     },
   });
 
   return { form };
 }
+

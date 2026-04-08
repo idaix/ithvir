@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { queryClient, trpc } from "@/utils/trpc";
+import { useQuery } from "@tanstack/react-query";
 
 import type { Trip } from "@/features/trips/type";
 import { FormHeader, TripFormStepper } from "@/features/trips";
@@ -34,11 +35,21 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const { initialData } = Route.useLoaderData();
 
+  // Subscribe to live cache — when any mutation invalidates this query,
+  // the component re-renders with fresh data without a page reload.
+  const { data: trip } = useQuery({
+    ...trpc.trip.getById.queryOptions({ id: initialData?.id! }),
+    initialData: initialData ?? undefined,
+    enabled: !!initialData?.id,
+  });
+
+  const liveData = trip ?? initialData;
+
   return (
     <>
-      <FormHeader title={initialData?.title} status={initialData?.status} />
+      <FormHeader title={liveData?.title} status={liveData?.status} />
       <DashboardContentLayout>
-        <TripFormStepper initialData={initialData} />
+        <TripFormStepper initialData={liveData} />
       </DashboardContentLayout>
     </>
   );
