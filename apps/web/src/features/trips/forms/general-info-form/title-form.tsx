@@ -61,4 +61,3 @@ export function TitleForm({ initialData }: ITripForm) {
     </form>
   );
 }
-

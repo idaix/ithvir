@@ -5,10 +5,10 @@ import type { ITripForm } from "../type";
 
 const { Stepper, useStepper } = defineStepper(
   {
-    id: "trip-title",
-    title: "Title",
-    description: "Name your trip!",
-    icon: "📝",
+    id: "general-info",
+    title: "General info",
+    description: "Basic information about the trip",
+    icon: "📋",
     panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
   },
   {
