@@ -8,25 +8,12 @@ interface UseFormMutationOptions {
 }
 
 export function useFormMutation(
-  tripId?: string,
+  tripId: string,
   { onSuccess }: UseFormMutationOptions = {},
 ) {
   const navigate = useNavigate({
     from: "/dashboard/trips/create/$tripId",
   });
-
-  const createMutation = useMutation(
-    trpc.trip.createByTitle.mutationOptions({
-      onSuccess: (res) => {
-        toast.success("Trip created");
-        navigate({
-          to: "/dashboard/trips/create/$tripId",
-          params: { tripId: res?.id },
-        });
-      },
-      onError: (error) => toast.error(error.message),
-    }),
-  );
 
   const updateMutation = useMutation(
     trpc.trip.update.mutationOptions({
@@ -44,10 +31,9 @@ export function useFormMutation(
   );
 
   return {
-    create: async (args: { title: string }) => createMutation.mutate(args),
-    update: async (args: { tripId: string; title: string }) =>
-      updateMutation.mutate({ id: args.tripId, title: args.title }),
-    isPending: createMutation.isPending || updateMutation.isPending,
+    update: async (args: { tripId: string; title: string; description: string }) =>
+      updateMutation.mutate({ id: args.tripId, title: args.title, description: args.description }),
+    isPending: updateMutation.isPending,
   };
 }
 
