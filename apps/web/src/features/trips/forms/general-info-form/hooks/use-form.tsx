@@ -3,44 +3,49 @@ import z from "zod";
 
 const formSchema = z.object({
   title: z.string().min(1, "Trip title is required"),
+  description: z.string(),
 });
 
 interface UseFormArgs {
-  tripId: string | undefined;
+  tripId: string;
   title: string | undefined;
-  create: (args: { title: string }) => Promise<unknown>;
-  update: (args: { tripId: string; title: string }) => Promise<unknown>;
+  description?: string;
+  update: (args: {
+    tripId: string;
+    title: string;
+    description: string;
+  }) => Promise<unknown>;
   onSuccess?: () => void;
 }
 
 export function useForm({
   tripId,
   title = "",
-  create,
+  description = "",
   update,
   onSuccess,
 }: UseFormArgs) {
   const form = useAppForm({
     defaultValues: {
       title: title,
+      description: description,
     },
     validators: {
       onSubmit: formSchema,
     },
     onSubmit: async ({ value }) => {
-      if (!tripId) {
-        // CREATE MODE
-        await create({ title: value.title });
-      } else {
-        // EDIT MODE — skip if unchanged (isDefaultValue is true when form matches its defaults)
-        if (form.state.isDefaultValue) {
-          // skip
-          onSuccess?.();
-          return;
-        }
-        await update({ tripId, title: value.title });
-        // onSuccess is called by the mutation's onSuccess (after invalidation)
+
+      console.log("description", value.description);
+      if (form.state.isDefaultValue) {
+        // skip
+        onSuccess?.();
+        return;
       }
+      await update({
+        tripId,
+        title: value.title,
+        description: value.description,
+      });
     },
   });
 
