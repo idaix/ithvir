@@ -4,6 +4,11 @@ enum TripStatus {
   IN_PROGRESS
 }
 
+enum PricingMode {
+  BASIC
+  ADVANCED
+}
+
 enum ItineraryType {
   MEETING_POINT
   DROP_OFF_POINT
@@ -18,8 +23,9 @@ model Trip {
   places       Int // number of places for the trip
   startingDate DateTime
   endingDate   DateTime
-  status       TripStatus @default(DRAFT)
-  slug         String     @unique @db.VarChar(255)
+  status       TripStatus  @default(DRAFT)
+  pricingMode  PricingMode @default(BASIC)
+  slug         String      @unique @db.VarChar(255)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
