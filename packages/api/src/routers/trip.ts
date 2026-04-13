@@ -339,6 +339,51 @@ export const tripRouter = router({
       return deleted;
     }),
 
+  upsertPrices: organizationProcedure
+    .input(
+      z.object({
+        tripId: z.string(),
+        prices: z.array(
+          z.object({
+            id: z.string().optional(),
+            name: z.string().min(1),
+            price: z.number().min(0),
+          })
+        ),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { tripId, prices } = input;
+
+      // Verify trip ownership
+      const trip = await prisma.trip.findUnique({
+        where: { id: tripId },
+        select: { organizationId: true },
+      });
+
+      if (!trip || trip.organizationId !== ctx.session.session.activeOrganizationId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Unauthorized" });
+      }
+
+      await prisma.$transaction(async (tx) => {
+        await tx.tripPrice.deleteMany({
+          where: { tripId },
+        });
+
+        if (prices.length > 0) {
+          await tx.tripPrice.createMany({
+            data: prices.map((p) => ({
+              tripId,
+              name: p.name,
+              price: p.price,
+            })),
+          });
+        }
+      });
+
+      return { success: true };
+    }),
+
   createMediaPresignedUrl: organizationProcedure
     .input(z.object({
       tripId: z.string(),
