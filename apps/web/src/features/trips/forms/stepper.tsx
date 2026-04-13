@@ -38,17 +38,6 @@ const { Stepper, useStepper } = defineStepper(
   },
   {
     id: "step5",
-    title: "Description",
-    description: "Where are we going?",
-    icon: "🖋️",
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 5 form <StepperAction />
-      </div>
-    ),
-  },
-  {
-    id: "step6",
     title: "Pricing",
     description: "Where are we going?",
     icon: "🤑",
@@ -59,14 +48,14 @@ const { Stepper, useStepper } = defineStepper(
     ),
   },
   {
-    id: "step7",
+    id: "step6",
     title: "Media",
     description: "Where are we going?",
     icon: "📸",
     panel: ({ initialData }: ITripForm) => <Step7 initialData={initialData} />,
   },
   {
-    id: "step8",
+    id: "step7",
     title: "Publish",
     description: "Where are we going?",
     icon: "🚀",
