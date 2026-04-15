@@ -4,6 +4,24 @@ import { generateUploadUrl, getStorageEnv } from "@ithvir/storage";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
 
+// Auth guard
+async function assertTripOwner(
+  tripId: string,
+  organizationId: string,
+): Promise<void> {
+  const trip = await prisma.trip.findUnique({
+    where: { id: tripId },
+    select: { organizationId: true },
+  });
+
+  if (!trip || trip.organizationId !== organizationId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You are not authorized to modify this trip",
+    });
+  }
+}
+
 export const tripRouter = router({
   getAll: publicProcedure.query(async () => {
     return await prisma.trip.findMany({
@@ -157,17 +175,11 @@ export const tripRouter = router({
     .mutation(async ({ input, ctx }) => {
       const { id, ...data } = input;
 
-      const organizationId = ctx.session.session.activeOrganizationId;
+      const organizationId = ctx.session.session.activeOrganizationId as string;
 
       // Verify ownership
-      const trip = await prisma.trip.findUnique({
-        where: { id },
-        select: { organizationId: true },
-      });
+      assertTripOwner(id, organizationId);
 
-      if (!trip || trip.organizationId !== organizationId) {
-        throw new Error("Unauthorized");
-      }
       try {
         return await prisma.trip.update({
           where: { id },
@@ -218,20 +230,9 @@ export const tripRouter = router({
         ...itineraryData
       } = input;
 
-      console.log("Hello time", input.time);
-
-      // Verify trip ownership
-      const trip = await prisma.trip.findUnique({
-        where: { id: tripId },
-        select: { organizationId: true },
-      });
-
-      if (
-        !trip ||
-        trip.organizationId !== ctx.session.session.activeOrganizationId
-      ) {
-        throw new Error("Unauthorized");
-      }
+      // Verify ownership
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      await assertTripOwner(tripId, organizationId);
 
       // Calculate order for new items based on type
       let order = inputOrder ?? 0;
@@ -303,21 +304,7 @@ export const tripRouter = router({
       }
 
       // Verify trip ownership
-      const trip = await prisma.trip.findUnique({
-        where: { id: itinerary.tripId },
-        select: { organizationId: true },
-      });
-
-      if (
-        !trip ||
-        trip.organizationId !== ctx.session.session.activeOrganizationId
-      ) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message:
-            "You must be part of the owning organization to delete this itinerary",
-        });
-      }
+      assertTripOwner(id, ctx.session.session.activeOrganizationId as string);
 
       // Delete the itinerary (return deleted record)
       const deleted = await prisma.tripItinerary.delete({
@@ -348,22 +335,18 @@ export const tripRouter = router({
             id: z.string().optional(),
             name: z.string().min(1),
             price: z.number().min(0),
-          })
+          }),
         ),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const { tripId, prices } = input;
 
       // Verify trip ownership
-      const trip = await prisma.trip.findUnique({
-        where: { id: tripId },
-        select: { organizationId: true },
-      });
-
-      if (!trip || trip.organizationId !== ctx.session.session.activeOrganizationId) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Unauthorized" });
-      }
+      assertTripOwner(
+        tripId,
+        ctx.session.session.activeOrganizationId as string,
+      );
 
       await prisma.$transaction(async (tx) => {
         await tx.tripPrice.deleteMany({
@@ -385,31 +368,31 @@ export const tripRouter = router({
     }),
 
   createMediaPresignedUrl: organizationProcedure
-    .input(z.object({
-      tripId: z.string(),
-      fileName: z.string(),
-      contentType: z.string(),
-    }))
+    .input(
+      z.object({
+        tripId: z.string(),
+        fileName: z.string(),
+        contentType: z.string(),
+      }),
+    )
     .mutation(async ({ input, ctx }) => {
       const { tripId, fileName, contentType } = input;
 
       // Verify trip ownership
-      const trip = await prisma.trip.findUnique({
-        where: { id: tripId },
-        select: { organizationId: true },
-      });
-
-      if (!trip || trip.organizationId !== ctx.session.session.activeOrganizationId) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Unauthorized" });
-      }
+      assertTripOwner(
+        tripId,
+        ctx.session.session.activeOrganizationId as string,
+      );
 
       // Generate a safe object key
       const safeFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
       const key = `trips/${tripId}/media/${Date.now()}-${safeFileName}`;
-      
+
       const uploadUrl = await generateUploadUrl(key, contentType);
       const env = getStorageEnv();
-      const downloadEndpoint = env.GARAGE_S3_PUBLIC_URL || `${env.GARAGE_S3_ENDPOINT}/${env.GARAGE_S3_BUCKET}`;
+      const downloadEndpoint =
+        env.GARAGE_S3_PUBLIC_URL ||
+        `${env.GARAGE_S3_ENDPOINT}/${env.GARAGE_S3_BUCKET}`;
       const publicUrl = `${downloadEndpoint}/${key}`;
 
       return { uploadUrl, key, publicUrl };
@@ -425,22 +408,18 @@ export const tripRouter = router({
             alt: z.string().optional(),
             type: z.nativeEnum(MediaType),
             order: z.number().int(),
-          })
+          }),
         ),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const { tripId, medias } = input;
 
       // Verify trip ownership
-      const trip = await prisma.trip.findUnique({
-        where: { id: tripId },
-        select: { organizationId: true },
-      });
-
-      if (!trip || trip.organizationId !== ctx.session.session.activeOrganizationId) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "Unauthorized" });
-      }
+      assertTripOwner(
+        tripId,
+        ctx.session.session.activeOrganizationId as string,
+      );
 
       // Sync medias using transaction: delete all existing, insert new ones
       await prisma.$transaction(async (tx) => {
