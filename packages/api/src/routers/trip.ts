@@ -228,14 +228,9 @@ export const tripRouter = router({
       await assertTripOwner(tripId, organizationId);
 
       // Calculate order for new items based on type
-      let order = inputOrder ?? 0;
-      if (!id) {
-        const maxOrder = await prisma.tripItinerary.aggregate({
-          where: { tripId, type }, // Filter by type!
-          _max: { order: true },
-        });
-        order = (maxOrder._max.order ?? -1) + 1;
-      }
+      const order = id
+        ? (inputOrder ?? 0)
+        : await calculateNextOrder(tripId, type);
 
       // Find or create location
       const locationRecord = await findOrCreateLocation(location);
@@ -475,4 +470,13 @@ async function findOrCreateLocation(location: LocationType) {
       latitude: location.latitude,
     },
   });
+}
+
+async function calculateNextOrder(tripId: string, type: ItineraryType) {
+  const maxOrder = await prisma.tripItinerary.aggregate({
+    where: { tripId, type }, // Filter by type!
+    _max: { order: true },
+  });
+
+  return (maxOrder._max.order ?? -1) + 1;
 }
