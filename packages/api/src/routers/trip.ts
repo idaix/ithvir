@@ -238,19 +238,7 @@ export const tripRouter = router({
       }
 
       // Find or create location
-      let locationRecord = location.id
-        ? await prisma.location.findUnique({ where: { id: location.id } })
-        : null;
-
-      if (!locationRecord) {
-        locationRecord = await prisma.location.create({
-          data: {
-            city: location.city,
-            longitude: location.longitude,
-            latitude: location.latitude,
-          },
-        });
-      }
+      const locationRecord = await findOrCreateLocation(location);
 
       // Upsert itinerary
       const response = await prisma.tripItinerary.upsert({
@@ -462,4 +450,29 @@ function generateSlug(title: string): string {
     .substring(0, 200);
 
   return `${base}-${Date.now()}`;
+}
+
+type LocationType = {
+  id?: string;
+  city: string;
+  address: string;
+  longitude: number;
+  latitude: number;
+};
+
+async function findOrCreateLocation(location: LocationType) {
+  if (location.id) {
+    const existing = await prisma.location.findUnique({
+      where: { id: location.id },
+    });
+    if (existing) return existing;
+  }
+
+  return await prisma.location.create({
+    data: {
+      city: location.city,
+      longitude: location.longitude,
+      latitude: location.latitude,
+    },
+  });
 }
