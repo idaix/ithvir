@@ -109,15 +109,8 @@ export const tripRouter = router({
           message: "You must be part of an organization to create trips",
         });
       }
-      // Generate a unique slug
-      const baseSlug = input.title
-        .toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "")
-        .substring(0, 200); // Leave room for timestamp
 
-      const slug = `${baseSlug}-${Date.now()}`;
+      const slug = generateSlug(input.title);
 
       try {
         return await prisma.trip.create({
@@ -458,4 +451,15 @@ function groupItineraries<T extends { type: ItineraryType }>(
   }
 
   return grouped;
+}
+
+function generateSlug(title: string): string {
+  const base = title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")
+    .substring(0, 200);
+
+  return `${base}-${Date.now()}`;
 }
