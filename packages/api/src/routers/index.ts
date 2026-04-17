@@ -1,6 +1,6 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
 import { todoRouter } from "./todo";
-import { tripRouter } from "./trip";
+import { tripRouter } from "./trip.router";
 
 export const appRouter = router({
   healthCheck: publicProcedure.query(() => {
