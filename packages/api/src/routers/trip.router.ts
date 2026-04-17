@@ -1,32 +1,12 @@
-import prisma, { ItineraryType, MediaType } from "@ithvir/db";
+import { ItineraryType, MediaType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
-import { generateUploadUrl, getStorageEnv } from "@ithvir/storage";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
-import {
-  assertTripOwner,
-  calculateNextOrder,
-  findOrCreateLocation,
-  generateSlug,
-  groupItineraries,
-} from "../lib/trip.helpers";
+import { TripService } from "../services/trip.service";
 
 export const tripRouter = router({
   getAll: publicProcedure.query(async () => {
-    return await prisma.trip.findMany({
-      orderBy: {
-        createdAt: "asc",
-      },
-      include: {
-        itineraries: {
-          include: { location: true },
-          orderBy: { order: "asc" },
-        },
-        prices: true,
-        medias: { orderBy: { order: "asc" } },
-        organization: true,
-      },
-    });
+    return await TripService.getAll();
   }),
 
   getByOrganization: organizationProcedure.query(async ({ ctx }) => {
@@ -39,49 +19,13 @@ export const tripRouter = router({
       });
     }
 
-    const trips = await prisma.trip.findMany({
-      where: {
-        organizationId,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-      include: {
-        itineraries: {
-          include: { location: true },
-          orderBy: { order: "asc" },
-        },
-        prices: true,
-        medias: { orderBy: { order: "asc" } },
-        organization: true,
-      },
-    });
-
-    return trips.map((trip) => ({
-      ...trip,
-      itineraries: groupItineraries(trip.itineraries),
-    }));
+    return await TripService.getByOrganization(organizationId);
   }),
 
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
-      const trip = await prisma.trip.findUnique({
-        where: { id: input.id },
-        include: {
-          itineraries: {
-            include: { location: true },
-            orderBy: { order: "asc" },
-          },
-          prices: true,
-          medias: { orderBy: { order: "asc" } },
-          organization: true,
-        },
-      });
-
-      if (!trip) return null;
-
-      return { ...trip, itineraries: groupItineraries(trip.itineraries) };
+      return await TripService.getByTripId(input.id);
     }),
 
   createByTitle: organizationProcedure
@@ -99,48 +43,7 @@ export const tripRouter = router({
         });
       }
 
-      const slug = generateSlug(input.title);
-
-      try {
-        return await prisma.trip.create({
-          data: {
-            title: input.title.trim(),
-            slug,
-            description: "",
-            places: 0,
-            startingDate: new Date(),
-            endingDate: new Date(),
-            status: "DRAFT",
-            organizationId,
-          },
-          include: {
-            organization: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-          },
-        });
-      } catch (error) {
-        // Type guard for Prisma errors
-        if (error && typeof error === "object" && "code" in error) {
-          // Handle unique constraint violation on slug
-          if (error.code === "P2002") {
-            throw new TRPCError({
-              code: "CONFLICT",
-              message:
-                "A trip with this title already exists. Please try a different title.",
-            });
-          }
-        }
-
-        // Re-throw other errors
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create trip",
-        });
-      }
+      return await TripService.createByTitle(input.title, organizationId);
     }),
 
   update: organizationProcedure
@@ -155,25 +58,9 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const { id, ...data } = input;
-
       const organizationId = ctx.session.session.activeOrganizationId as string;
 
-      // Verify ownership
-      assertTripOwner(id, organizationId);
-
-      try {
-        return await prisma.trip.update({
-          where: { id },
-          data,
-        });
-      } catch (error) {
-        // Re-throw other errors
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to update trip",
-        });
-      }
+      return TripService.update(input, organizationId);
     }),
 
   // ============================================
@@ -203,47 +90,10 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const {
-        id,
-        tripId,
-        location,
-        type,
-        order: inputOrder,
-        ...itineraryData
-      } = input;
-
       // Verify ownership
       const organizationId = ctx.session.session.activeOrganizationId as string;
-      await assertTripOwner(tripId, organizationId);
 
-      // Calculate order for new items based on type
-      const order = id
-        ? (inputOrder ?? 0)
-        : await calculateNextOrder(tripId, type);
-
-      // Find or create location
-      const locationRecord = await findOrCreateLocation(location);
-
-      // Upsert itinerary
-      const response = await prisma.tripItinerary.upsert({
-        where: { id: id || "new" },
-        create: {
-          tripId,
-          locationId: locationRecord.id,
-          type,
-          order,
-          ...itineraryData,
-        },
-        update: {
-          locationId: locationRecord.id,
-          type,
-          order,
-          ...itineraryData,
-        },
-        include: { location: true },
-      });
-
-      return response;
+      return TripService.upsertItinerary(input, organizationId);
     }),
 
   deleteItinerary: organizationProcedure
@@ -253,42 +103,8 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const { id } = input;
-
-      // Find the itinerary to get tripId, type and order
-      const itinerary = await prisma.tripItinerary.findUnique({
-        where: { id },
-        select: { tripId: true, type: true, order: true },
-      });
-
-      if (!itinerary) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Itinerary not found",
-        });
-      }
-
-      // Verify trip ownership
-      assertTripOwner(id, ctx.session.session.activeOrganizationId as string);
-
-      // Delete the itinerary (return deleted record)
-      const deleted = await prisma.tripItinerary.delete({
-        where: { id },
-        include: { location: true },
-      });
-
-      // Shift orders for remaining items of same trip and type
-      const deletedOrder = itinerary.order ?? 0;
-      await prisma.tripItinerary.updateMany({
-        where: {
-          tripId: itinerary.tripId,
-          type: itinerary.type,
-          order: { gt: deletedOrder },
-        },
-        data: { order: { decrement: 1 } },
-      });
-
-      return deleted;
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return TripService.deleteItinerary(input.id, organizationId);
     }),
 
   upsertPrices: organizationProcedure
@@ -305,31 +121,9 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const { tripId, prices } = input;
+      const organizationId = ctx.session.session.activeOrganizationId as string;
 
-      // Verify trip ownership
-      assertTripOwner(
-        tripId,
-        ctx.session.session.activeOrganizationId as string,
-      );
-
-      await prisma.$transaction(async (tx) => {
-        await tx.tripPrice.deleteMany({
-          where: { tripId },
-        });
-
-        if (prices.length > 0) {
-          await tx.tripPrice.createMany({
-            data: prices.map((p) => ({
-              tripId,
-              name: p.name,
-              price: p.price,
-            })),
-          });
-        }
-      });
-
-      return { success: true };
+      return TripService.upsertPrices(input, organizationId);
     }),
 
   createMediaPresignedUrl: organizationProcedure
@@ -341,26 +135,14 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const { tripId, fileName, contentType } = input;
+      const organizationId = ctx.session.session.activeOrganizationId as string;
 
-      // Verify trip ownership
-      assertTripOwner(
-        tripId,
-        ctx.session.session.activeOrganizationId as string,
+      return await TripService.createMediaPresignedUrl(
+        input.tripId,
+        input.fileName,
+        input.contentType,
+        organizationId,
       );
-
-      // Generate a safe object key
-      const safeFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const key = `trips/${tripId}/media/${Date.now()}-${safeFileName}`;
-
-      const uploadUrl = await generateUploadUrl(key, contentType);
-      const env = getStorageEnv();
-      const downloadEndpoint =
-        env.GARAGE_S3_PUBLIC_URL ||
-        `${env.GARAGE_S3_ENDPOINT}/${env.GARAGE_S3_BUCKET}`;
-      const publicUrl = `${downloadEndpoint}/${key}`;
-
-      return { uploadUrl, key, publicUrl };
     }),
 
   upsertMedias: organizationProcedure
@@ -378,33 +160,7 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const { tripId, medias } = input;
-
-      // Verify trip ownership
-      assertTripOwner(
-        tripId,
-        ctx.session.session.activeOrganizationId as string,
-      );
-
-      // Sync medias using transaction: delete all existing, insert new ones
-      await prisma.$transaction(async (tx) => {
-        await tx.tripMedia.deleteMany({
-          where: { tripId },
-        });
-
-        if (medias.length > 0) {
-          await tx.tripMedia.createMany({
-            data: medias.map((media) => ({
-              tripId,
-              url: media.url,
-              alt: media.alt ?? null,
-              type: media.type,
-              order: media.order,
-            })),
-          });
-        }
-      });
-
-      return { success: true };
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return await TripService.upsertMedias(input, organizationId);
     }),
 });

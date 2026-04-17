@@ -1,7 +1,7 @@
 import prisma, { ItineraryType } from "@ithvir/db";
 import { TRPCError } from "@trpc/server";
 
-type LocationType = {
+export type LocationType = {
   id?: string;
   city: string;
   address: string;
