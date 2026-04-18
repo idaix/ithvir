@@ -15,8 +15,12 @@ export function PricingForm({ initialData }: ITripForm) {
   // The state will hold the list of price tiers
   const [prices, setPrices] = useState(
     initialData?.prices?.length
-      ? initialData.prices.map((p) => ({ id: p.id, name: p.name, price: Number(p.price) }))
-      : [{ id: "", name: "Adult", price: 0 }]
+      ? initialData.prices.map((p) => ({
+          id: p.id,
+          name: p.name,
+          price: Number(p.price),
+        }))
+      : [{ id: "", name: "Adult", price: 0 }],
   );
 
   const [hasChanged, setHasChanged] = useState(false);
@@ -27,7 +31,7 @@ export function PricingForm({ initialData }: ITripForm) {
         toast.success("Prices saved successfully");
         if (initialData?.id) {
           await queryClient.invalidateQueries(
-            trpc.trip.getById.queryFilter({ id: initialData.id }),
+            trpc.trip.getByTripId.queryFilter({ id: initialData.id }),
           );
         }
         setHasChanged(false);
@@ -44,7 +48,11 @@ export function PricingForm({ initialData }: ITripForm) {
     setHasChanged(true);
   };
 
-  const handleChange = (index: number, field: "name" | "price", value: string | number) => {
+  const handleChange = (
+    index: number,
+    field: "name" | "price",
+    value: string | number,
+  ) => {
     const updated = [...prices];
     updated[index] = { ...updated[index], [field]: value as never };
     setPrices(updated);
@@ -97,14 +105,27 @@ export function PricingForm({ initialData }: ITripForm) {
       <div className="flex items-center justify-between border-b pb-4">
         <div>
           <h3 className="text-sm font-medium">Basic Pricing</h3>
-          <p className="text-xs text-muted-foreground">Add price tiers for different categories (e.g. Adult, Child).</p>
+          <p className="text-xs text-muted-foreground">
+            Add price tiers for different categories (e.g. Adult, Child).
+          </p>
         </div>
         {/* Toggle Mode header */}
         <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <Button variant="secondary" size="sm" type="button" className="pointer-events-none h-7 px-3 text-xs">
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            className="pointer-events-none h-7 px-3 text-xs"
+          >
             Basic
           </Button>
-          <Button variant="ghost" size="sm" type="button" disabled className="h-7 px-3 text-xs opacity-50">
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            disabled
+            className="h-7 px-3 text-xs opacity-50"
+          >
             Advanced (Soon)
           </Button>
         </div>
@@ -121,12 +142,17 @@ export function PricingForm({ initialData }: ITripForm) {
           </thead>
           <tbody>
             {prices.map((tier, index) => (
-              <tr key={index} className="border-b last:border-0 group hover:bg-muted/30 transition-colors">
+              <tr
+                key={index}
+                className="border-b last:border-0 group hover:bg-muted/30 transition-colors"
+              >
                 <td className="py-2 px-2">
                   <Input
                     placeholder="e.g. Adult"
                     value={tier.name}
-                    onChange={(e) => handleChange(index, "name", e.target.value)}
+                    onChange={(e) =>
+                      handleChange(index, "name", e.target.value)
+                    }
                     className="h-8 border-transparent focus-visible:ring-1 bg-transparent"
                   />
                 </td>
@@ -137,7 +163,9 @@ export function PricingForm({ initialData }: ITripForm) {
                       min={0}
                       placeholder="0"
                       value={tier.price}
-                      onChange={(e) => handleChange(index, "price", e.target.value)}
+                      onChange={(e) =>
+                        handleChange(index, "price", e.target.value)
+                      }
                       className="h-8 border-transparent focus-visible:ring-1 pr-10 bg-transparent"
                     />
                     <span className="absolute right-3 top-2 text-xs text-muted-foreground pointer-events-none">
@@ -162,10 +190,10 @@ export function PricingForm({ initialData }: ITripForm) {
         </table>
 
         <div className="p-2 border-t bg-muted/10">
-          <Button 
-            type="button" 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             className="w-full border border-dashed rounded-lg text-muted-foreground hover:text-foreground h-9"
             onClick={handleCreatePricing}
           >

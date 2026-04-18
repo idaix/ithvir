@@ -22,7 +22,7 @@ export const tripRouter = router({
     return await TripService.getByOrganization(organizationId);
   }),
 
-  getById: publicProcedure
+  getByTripId: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input }) => {
       return await TripService.getByTripId(input.id);

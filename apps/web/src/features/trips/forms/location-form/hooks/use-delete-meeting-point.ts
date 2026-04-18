@@ -3,20 +3,23 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { PointType } from "@/features/trips/type";
 
-export function useDeleteMeetingPoint(tripId: string, itineraryType: PointType = "MEETING_POINT") {
+export function useDeleteMeetingPoint(
+  tripId: string,
+  itineraryType: PointType = "MEETING_POINT",
+) {
   const mutation = useMutation(
     trpc.trip.deleteItinerary.mutationOptions({
       async onMutate(variables) {
         await queryClient.cancelQueries(
-          trpc.trip.getById.queryFilter({ id: tripId }),
+          trpc.trip.getByTripId.queryFilter({ id: tripId }),
         );
 
         const previousTrip = queryClient.getQueryData(
-          trpc.trip.getById.queryKey({ id: tripId }),
+          trpc.trip.getByTripId.queryKey({ id: tripId }),
         );
 
         queryClient.setQueryData(
-          trpc.trip.getById.queryKey({ id: tripId }),
+          trpc.trip.getByTripId.queryKey({ id: tripId }),
           (oldData) => {
             if (!oldData) return oldData;
             return {
@@ -35,13 +38,17 @@ export function useDeleteMeetingPoint(tripId: string, itineraryType: PointType =
       },
 
       onSuccess() {
-        toast.success(itineraryType === "MEETING_POINT" ? "Meeting point deleted" : "Destination deleted");
+        toast.success(
+          itineraryType === "MEETING_POINT"
+            ? "Meeting point deleted"
+            : "Destination deleted",
+        );
       },
 
       onError(error, _variables, context) {
         if (context?.previousTrip) {
           queryClient.setQueryData(
-            trpc.trip.getById.queryKey({ id: tripId }),
+            trpc.trip.getByTripId.queryKey({ id: tripId }),
             context.previousTrip,
           );
         }

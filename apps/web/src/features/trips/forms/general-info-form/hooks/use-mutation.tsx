@@ -22,7 +22,7 @@ export function useFormMutation(
         // Invalidate so the route's useQuery subscription re-fetches fresh data,
         // which flows down to FormHeader, isNew, and form default values.
         await queryClient.invalidateQueries(
-          trpc.trip.getById.queryFilter({ id: variables.id }),
+          trpc.trip.getByTripId.queryFilter({ id: variables.id }),
         );
         onSuccess?.();
       },
@@ -31,9 +31,16 @@ export function useFormMutation(
   );
 
   return {
-    update: async (args: { tripId: string; title: string; description: string }) =>
-      updateMutation.mutate({ id: args.tripId, title: args.title, description: args.description }),
+    update: async (args: {
+      tripId: string;
+      title: string;
+      description: string;
+    }) =>
+      updateMutation.mutate({
+        id: args.tripId,
+        title: args.title,
+        description: args.description,
+      }),
     isPending: updateMutation.isPending,
   };
 }
-
