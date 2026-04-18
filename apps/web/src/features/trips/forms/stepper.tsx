@@ -1,14 +1,14 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, Step2, Step3 } from ".";
+import { Step1, Step2, Step3, Step4, Step5, Step7 } from ".";
 import StepperAction from "./stepper-action";
 import type { ITripForm } from "../type";
 
 const { Stepper, useStepper } = defineStepper(
   {
-    id: "trip-title",
-    title: "Title",
-    description: "Name your trip!",
-    icon: "📝",
+    id: "general-info",
+    title: "General info",
+    description: "Basic information about the trip",
+    icon: "📋",
     panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
   },
   {
@@ -23,54 +23,35 @@ const { Stepper, useStepper } = defineStepper(
     title: "Meeting & pickup",
     description: "Where are we going?",
     icon: "📍",
-    panel: ({ initialData }: ITripForm) => <Step3 initialData={initialData} />,
+    panel: ({ initialData }: ITripForm) => (
+      <Step3 initialData={initialData} type="MEETING_POINT" />
+    ),
   },
   {
     id: "step4",
-    title: " Tour details",
+    title: "Tour details",
     description: "Where are we going?",
     icon: "🗺️",
     panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 4 form <StepperAction />
-      </div>
+      <Step4 initialData={initialData} type="DESTINATION" />
     ),
   },
   {
     id: "step5",
-    title: "Description",
-    description: "Where are we going?",
-    icon: "🖋️",
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 5 form <StepperAction />
-      </div>
-    ),
+    title: "Pricing",
+    description: "Set trip price and options",
+    icon: "🤑",
+    panel: ({ initialData }: ITripForm) => <Step5 initialData={initialData} />,
   },
   {
     id: "step6",
-    title: "Pricing",
-    description: "Where are we going?",
-    icon: "🤑",
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 6 form <StepperAction />
-      </div>
-    ),
-  },
-  {
-    id: "step7",
     title: "Media",
     description: "Where are we going?",
     icon: "📸",
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 7 form <StepperAction />
-      </div>
-    ),
+    panel: ({ initialData }: ITripForm) => <Step7 initialData={initialData} />,
   },
   {
-    id: "step8",
+    id: "step7",
     title: "Publish",
     description: "Where are we going?",
     icon: "🚀",
@@ -88,7 +69,10 @@ export function TripFormStepper({ initialData }: ITripForm) {
       {({ methods }) => (
         <Stepper.Navigation>
           {methods.all.map((step) => (
-            <div key={step.id} className="border bg-accent/30 p-3 rounded-md">
+            <div
+              key={step.id}
+              className="border bg-linear-to-br from-card to-card p-3 rounded-2xl"
+            >
               <Stepper.Step
                 of={step.id}
                 // disabled={!initialData?.id}

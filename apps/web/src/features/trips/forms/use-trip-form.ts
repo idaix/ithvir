@@ -2,12 +2,13 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { TextField } from "./fields/text-field";
 import { DateRangeField } from "./fields/date-range-field";
 import { NumberField } from "./fields/number-field";
+import { RichTextField } from "./fields/rich-text-field";
 
 export const { fieldContext, useFieldContext, formContext, useFormContext } =
   createFormHookContexts();
 
 export const { useAppForm } = createFormHook({
-  fieldComponents: { TextField, NumberField, DateRangeField },
+  fieldComponents: { TextField, NumberField, DateRangeField, RichTextField },
   formComponents: {},
   fieldContext,
   formContext,
