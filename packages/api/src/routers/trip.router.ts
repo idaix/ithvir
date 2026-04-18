@@ -1,0 +1,166 @@
+import { ItineraryType, MediaType } from "@ithvir/db";
+import { organizationProcedure, publicProcedure, router } from "../index";
+import z from "zod";
+import { TRPCError } from "@trpc/server";
+import { TripService } from "../services/trip.service";
+
+export const tripRouter = router({
+  getAll: publicProcedure.query(async () => {
+    return await TripService.getAll();
+  }),
+
+  getByOrganization: organizationProcedure.query(async ({ ctx }) => {
+    const organizationId = ctx.session.session.activeOrganizationId;
+
+    if (!organizationId) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "You must be part of an organization to view trips",
+      });
+    }
+
+    return await TripService.getByOrganization(organizationId);
+  }),
+
+  getByTripId: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      return await TripService.getByTripId(input.id);
+    }),
+
+  createByTitle: organizationProcedure
+    .input(
+      z.object({
+        title: z.string().min(1),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId;
+      if (!organizationId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You must be part of an organization to create trips",
+        });
+      }
+
+      return await TripService.createByTitle(input.title, organizationId);
+    }),
+
+  update: organizationProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        places: z.number().int().positive().optional(),
+        startingDate: z.coerce.date().optional(),
+        endingDate: z.coerce.date().optional(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+
+      return TripService.update(input, organizationId);
+    }),
+
+  // ============================================
+  // ITINERARY ENDPOINTS
+  // ============================================
+
+  upsertItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string().optional(),
+        tripId: z.string(),
+        name: z.string(),
+        description: z.string().optional(),
+        type: z.enum(ItineraryType),
+        time: z.preprocess(
+          (arg) => (typeof arg === "string" ? new Date(arg) : arg),
+          z.date(),
+        ),
+        order: z.number().int().nonnegative().optional(),
+        location: z.object({
+          id: z.string().optional(),
+          city: z.string(),
+          address: z.string(),
+          longitude: z.number(),
+          latitude: z.number(),
+        }),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      // Verify ownership
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+
+      return TripService.upsertItinerary(input, organizationId);
+    }),
+
+  deleteItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return TripService.deleteItinerary(input.id, organizationId);
+    }),
+
+  upsertPrices: organizationProcedure
+    .input(
+      z.object({
+        tripId: z.string(),
+        prices: z.array(
+          z.object({
+            id: z.string().optional(),
+            name: z.string().min(1),
+            price: z.number().min(0),
+          }),
+        ),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+
+      return TripService.upsertPrices(input, organizationId);
+    }),
+
+  createMediaPresignedUrl: organizationProcedure
+    .input(
+      z.object({
+        tripId: z.string(),
+        fileName: z.string(),
+        contentType: z.string(),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+
+      return await TripService.createMediaPresignedUrl(
+        input.tripId,
+        input.fileName,
+        input.contentType,
+        organizationId,
+      );
+    }),
+
+  upsertMedias: organizationProcedure
+    .input(
+      z.object({
+        tripId: z.string(),
+        medias: z.array(
+          z.object({
+            url: z.string(),
+            alt: z.string().optional(),
+            type: z.nativeEnum(MediaType),
+            order: z.number().int(),
+          }),
+        ),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return await TripService.upsertMedias(input, organizationId);
+    }),
+});

@@ -125,6 +125,18 @@ body {
 		0rem 0rem 0rem 0rem hsl(0 0 0 / 0.00);
 	--tracking-normal:
 		0em;
+	--info:
+		var(--color-blue-500);
+	--info-foreground:
+		var(--color-blue-700);
+	--success:
+		var(--color-emerald-500);
+	--success-foreground:
+		var(--color-emerald-700);
+	--warning:
+		var(--color-amber-500);
+	--warning-foreground:
+		var(--color-amber-700);
 }
 
 .dark {
@@ -232,6 +244,18 @@ body {
 		0rem 0rem 0rem 0rem hsl(0 0 0 / 0.00), 0rem 8px 10px -1px hsl(0 0 0 / 0.00);
 	--shadow-2xl:
 		0rem 0rem 0rem 0rem hsl(0 0 0 / 0.00);
+	--info:
+		var(--color-blue-500);
+	--info-foreground:
+		var(--color-blue-400);
+	--success:
+		var(--color-emerald-500);
+	--success-foreground:
+		var(--color-emerald-400);
+	--warning:
+		var(--color-amber-500);
+	--warning-foreground:
+		var(--color-amber-400);
 }
 
 @theme inline {
@@ -330,6 +354,18 @@ body {
 		calc(var(--radius) + 12px);
 	--radius-4xl:
 		calc(var(--radius) + 16px);
+	--color-warning-foreground:
+		var(--warning-foreground);
+	--color-warning:
+		var(--warning);
+	--color-success-foreground:
+		var(--success-foreground);
+	--color-success:
+		var(--success);
+	--color-info-foreground:
+		var(--info-foreground);
+	--color-info:
+		var(--info);
 }
 
 @layer base {
