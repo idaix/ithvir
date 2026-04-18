@@ -9,22 +9,15 @@ export type LocationType = {
   latitude: number;
 };
 
-// Auth guard
-export async function assertTripOwner(
-  tripId: string,
-  organizationId: string,
-): Promise<void> {
-  const trip = await prisma.trip.findUnique({
-    where: { id: tripId },
-    select: { organizationId: true },
-  });
+export function generateSlug(title: string): string {
+  const base = title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "")
+    .substring(0, 200);
 
-  if (!trip || trip.organizationId !== organizationId) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "You are not authorized to modify this trip",
-    });
-  }
+  return `${base}-${Date.now()}`;
 }
 
 export function groupItineraries<T extends { type: ItineraryType }>(
@@ -43,15 +36,22 @@ export function groupItineraries<T extends { type: ItineraryType }>(
   return grouped;
 }
 
-export function generateSlug(title: string): string {
-  const base = title
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .substring(0, 200);
+// Auth guard
+export async function assertTripOwner(
+  tripId: string,
+  organizationId: string,
+): Promise<void> {
+  const trip = await prisma.trip.findUnique({
+    where: { id: tripId },
+    select: { organizationId: true },
+  });
 
-  return `${base}-${Date.now()}`;
+  if (!trip || trip.organizationId !== organizationId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You are not authorized to modify this trip",
+    });
+  }
 }
 
 export async function findOrCreateLocation(location: LocationType) {

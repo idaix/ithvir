@@ -35,7 +35,7 @@ export function LocationsForm({
   });
 
   const { data: tripData } = useQuery(
-    trpc.trip.getById.queryOptions({ id: initialData.id }, { initialData }),
+    trpc.trip.getByTripId.queryOptions({ id: initialData.id }, { initialData }),
   );
 
   const meetingPoints = tripData?.itineraries?.[type] ?? [];

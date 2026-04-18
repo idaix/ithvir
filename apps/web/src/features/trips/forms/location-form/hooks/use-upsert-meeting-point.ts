@@ -6,16 +6,19 @@ import { fr } from "date-fns/locale";
 import type { UpsertMeetingPointArgs } from "@/features/trips/type";
 import type { PointType } from "@/features/trips/type";
 
-export function useUpsertMeetingPoint(tripId: string, itineraryType: PointType = "MEETING_POINT") {
+export function useUpsertMeetingPoint(
+  tripId: string,
+  itineraryType: PointType = "MEETING_POINT",
+) {
   const mutation = useMutation(
     trpc.trip.upsertItinerary.mutationOptions({
       async onMutate(variables) {
         await queryClient.cancelQueries(
-          trpc.trip.getById.queryFilter({ id: tripId }),
+          trpc.trip.getByTripId.queryFilter({ id: tripId }),
         );
 
         const previousTrip = queryClient.getQueryData(
-          trpc.trip.getById.queryKey({ id: tripId }),
+          trpc.trip.getByTripId.queryKey({ id: tripId }),
         );
 
         const tempId = `temp-${Date.now()}`;
@@ -40,7 +43,7 @@ export function useUpsertMeetingPoint(tripId: string, itineraryType: PointType =
         };
 
         queryClient.setQueryData(
-          trpc.trip.getById.queryKey({ id: tripId }),
+          trpc.trip.getByTripId.queryKey({ id: tripId }),
           (oldData) => {
             if (!oldData) return oldData;
             return {
@@ -61,33 +64,39 @@ export function useUpsertMeetingPoint(tripId: string, itineraryType: PointType =
 
       onSuccess(result, _variables, context) {
         queryClient.setQueryData(
-          trpc.trip.getById.queryKey({ id: tripId }),
+          trpc.trip.getByTripId.queryKey({ id: tripId }),
           (oldData) => {
             if (!oldData) return oldData;
             return {
               ...oldData,
               itineraries: {
                 ...oldData.itineraries,
-                [itineraryType]: oldData.itineraries[itineraryType].map((dest) =>
-                  dest.id === context?.tempId
-                    ? { ...result, isOptimistic: false }
-                    : dest,
+                [itineraryType]: oldData.itineraries[itineraryType].map(
+                  (dest) =>
+                    dest.id === context?.tempId
+                      ? { ...result, isOptimistic: false }
+                      : dest,
                 ),
               },
             };
           },
         );
 
-        toast.success(itineraryType === "MEETING_POINT" ? "Meeting point has been created" : "Destination has been created", {
-          description: format(result.time, "PPPp", { locale: fr }),
-          position: "top-center",
-        });
+        toast.success(
+          itineraryType === "MEETING_POINT"
+            ? "Meeting point has been created"
+            : "Destination has been created",
+          {
+            description: format(result.time, "PPPp", { locale: fr }),
+            position: "top-center",
+          },
+        );
       },
 
       onError(error, _variables, context) {
         if (context?.previousTrip) {
           queryClient.setQueryData(
-            trpc.trip.getById.queryKey({ id: tripId }),
+            trpc.trip.getByTripId.queryKey({ id: tripId }),
             context.previousTrip,
           );
         }
@@ -98,13 +107,13 @@ export function useUpsertMeetingPoint(tripId: string, itineraryType: PointType =
 
   return {
     upsertPoint: async (args: UpsertMeetingPointArgs) =>
-      mutation.mutate({ 
-        ...args, 
+      mutation.mutate({
+        ...args,
         location: {
           ...args.location,
-          address: args.location.address ?? ""
+          address: args.location.address ?? "",
         },
-        type: itineraryType 
+        type: itineraryType,
       }),
     isPending: mutation.isPending,
   };

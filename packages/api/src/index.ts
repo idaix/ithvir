@@ -39,3 +39,5 @@ export const organizationProcedure = protectedProcedure.use(async (opts) => {
     },
   });
 });
+
+export const createCallerFactory = t.createCallerFactory; // ← add this

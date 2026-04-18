@@ -19,7 +19,7 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
       onSuccess: async (_, variables) => {
         toast.success("Trip updated");
         await queryClient.invalidateQueries(
-          trpc.trip.getById.queryFilter({ id: variables.id }),
+          trpc.trip.getByTripId.queryFilter({ id: variables.id }),
         );
         stepper.next();
       },
@@ -118,4 +118,3 @@ export function PlacesAndDurationForm({ initialData }: ITripForm) {
     </form>
   );
 }
-

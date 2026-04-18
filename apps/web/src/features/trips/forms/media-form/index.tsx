@@ -23,7 +23,7 @@ export function MediaForm({ initialData }: ITripForm) {
         toast.success("Media saved successfully");
         if (initialData?.id) {
           await queryClient.invalidateQueries(
-            trpc.trip.getById.queryFilter({ id: initialData.id }),
+            trpc.trip.getByTripId.queryFilter({ id: initialData.id }),
           );
         }
         setHasChanged(false);

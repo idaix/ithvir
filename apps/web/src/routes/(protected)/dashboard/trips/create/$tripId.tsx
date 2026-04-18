@@ -23,7 +23,7 @@ export const Route = createFileRoute(
     if (tripId === "new") return { initialData };
 
     const data = await queryClient.ensureQueryData(
-      trpc.trip.getById.queryOptions({ id: tripId }),
+      trpc.trip.getByTripId.queryOptions({ id: tripId }),
     );
 
     if (!data) throw notFound();
@@ -47,7 +47,7 @@ function RouteComponent() {
   // Subscribe to live cache — when any mutation invalidates this query,
   // the component re-renders with fresh data without a page reload.
   const { data: trip } = useQuery({
-    ...trpc.trip.getById.queryOptions({ id: initialData?.id! }),
+    ...trpc.trip.getByTripId.queryOptions({ id: initialData?.id! }),
     initialData: initialData ?? undefined,
     enabled: !!initialData?.id,
   });
