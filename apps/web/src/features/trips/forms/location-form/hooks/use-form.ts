@@ -4,27 +4,24 @@ import { useStore } from "@tanstack/react-form";
 import type { UpsertMeetingPointArgs } from "@/features/trips/type";
 
 const formSchema = z.object({
-  id: z.string().optional(),
   time: z.string(),
   location: z.object({
-    id: z.string().optional(),
     city: z.string(),
     address: z.string(),
     longitude: z.number(),
     latitude: z.number(),
   }),
+  description: z.string(),
 });
 
 interface UseFormArgs {
   tripId: string;
-  startingDate: string | Date | null;
   onSubmit: (args: UpsertMeetingPointArgs) => Promise<void>;
   onSuccess: () => void;
 }
 
 export function useForm({
   tripId,
-  startingDate,
   onSubmit,
   onSuccess,
 }: UseFormArgs) {
@@ -41,13 +38,12 @@ export function useForm({
         longitude: 0,
         latitude: 0,
       },
+      description: "",
     },
     onSubmit: async ({ value }) => {
-      // use starting date:
-      // initialData.startingDate
       const [h, m] = value.time.split(":").map(Number);
 
-      const date = startingDate ? new Date(startingDate) : new Date();
+      const date = new Date();
       date.setHours(h, m, 0);
 
       await onSubmit({
@@ -55,6 +51,7 @@ export function useForm({
         name: value.location.city,
         location: value.location,
         time: date,
+        description: value.description,
       });
 
       onSuccess();

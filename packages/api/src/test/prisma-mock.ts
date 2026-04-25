@@ -15,4 +15,5 @@ vi.mock("@ithvir/db", () => ({
   default: prismaMock,
   ItineraryType: ["MEETING_POINT", "DROP_OFF_POINT", "DESTINATION"],
   MediaType: { IMAGE: "IMAGE", VIDEO: "VIDEO" },
+  CalendarStatus: { ACTIVE: "ACTIVE", CANCELLED: "CANCELLED", FULL: "FULL" },
 }));
