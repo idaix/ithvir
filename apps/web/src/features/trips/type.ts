@@ -51,4 +51,5 @@ export interface UpsertMeetingPointArgs {
     latitude: number;
   };
   time: Date;
+  description: string;
 }

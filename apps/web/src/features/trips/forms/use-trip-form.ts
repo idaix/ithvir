@@ -3,12 +3,13 @@ import { TextField } from "./fields/text-field";
 import { DateRangeField } from "./fields/date-range-field";
 import { NumberField } from "./fields/number-field";
 import { RichTextField } from "./fields/rich-text-field";
+import { DateField } from "./fields/date-field";
 
 export const { fieldContext, useFieldContext, formContext, useFormContext } =
   createFormHookContexts();
 
 export const { useAppForm } = createFormHook({
-  fieldComponents: { TextField, NumberField, DateRangeField, RichTextField },
+  fieldComponents: { TextField, NumberField, DateRangeField, RichTextField, DateField },
   formComponents: {},
   fieldContext,
   formContext,

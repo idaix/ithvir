@@ -13,8 +13,8 @@ const { Stepper, useStepper } = defineStepper(
   },
   {
     id: "step2",
-    title: "Places & Duration",
-    description: "Where are we going?",
+    title: "Calendars",
+    description: "Manage departure dates and places",
     icon: "⏳",
     panel: ({ initialData }: ITripForm) => <Step2 initialData={initialData} />,
   },

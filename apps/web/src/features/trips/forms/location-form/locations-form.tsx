@@ -13,111 +13,125 @@ import { FormDialog } from "@/components/form-dialog";
 import { useQuery } from "@tanstack/react-query";
 
 export function LocationsForm({
-  initialData,
-  type = "MEETING_POINT",
+	initialData,
+	type = "MEETING_POINT",
 }: ITripForm & { type?: PointType }) {
-  if (!initialData) return null;
+	if (!initialData) return null;
 
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const { upsertPoint, isPending } = useUpsertMeetingPoint(
-    initialData.id,
-    type,
-  );
-  const { deletePoint, isDeletingId } = useDeleteMeetingPoint(
-    initialData.id,
-    type,
-  );
-  const { form, canSubmit } = useForm({
-    tripId: initialData.id,
-    startingDate: initialData.startingDate,
-    onSubmit: upsertPoint,
-    onSuccess: () => setDialogOpen(false),
-  });
+	const [dialogOpen, setDialogOpen] = useState(false);
+	const { upsertPoint, isPending } = useUpsertMeetingPoint(
+		initialData.id,
+		type,
+	);
+	const { deletePoint, isDeletingId } = useDeleteMeetingPoint(
+		initialData.id,
+		type,
+	);
+	const { form, canSubmit } = useForm({
+		tripId: initialData.id,
+		onSubmit: upsertPoint,
+		onSuccess: () => setDialogOpen(false),
+	});
 
-  const { data: tripData } = useQuery(
-    trpc.trip.getByTripId.queryOptions({ id: initialData.id }, { initialData }),
-  );
+	const { data: tripData } = useQuery(
+		trpc.trip.getByTripId.queryOptions({ id: initialData.id }, { initialData }),
+	);
 
-  const meetingPoints = tripData?.itineraries?.[type] ?? [];
-  return (
-    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-      <MeetingPointList
-        points={meetingPoints}
-        deletingId={isDeletingId}
-        onDelete={deletePoint}
-        emptyMessage={
-          type === "MEETING_POINT"
-            ? "You haven't added where to meet your customers for this trip!"
-            : "You haven't added any destinations for this trip!"
-        }
-        addButtonLabel={
-          type === "MEETING_POINT"
-            ? "Add new meeting point"
-            : " Add an attraction"
-        }
-      />
+	const meetingPoints = tripData?.itineraries?.[type] ?? [];
+	return (
+		<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+			<MeetingPointList
+				points={meetingPoints}
+				deletingId={isDeletingId}
+				onDelete={deletePoint}
+				emptyMessage={
+					type === "MEETING_POINT"
+						? "You haven't added where to meet your customers for this trip!"
+						: "You haven't added any destinations for this trip!"
+				}
+				addButtonLabel={
+					type === "MEETING_POINT"
+						? "Add new meeting point"
+						: " Add an attraction"
+				}
+			/>
 
-      <FormDialog
-        title={
-          type === "MEETING_POINT" ? "Select location" : "Add an attraction"
-        }
-        description={
-          type === "MEETING_POINT"
-            ? "Search and select the location and time"
-            : "A detailed itinerary helps travelers know what to expect."
-        }
-        formId="location-form"
-        isPending={isPending}
-        canSubmit={canSubmit}
-        submitLabel="Add this location"
-        onCancel={() => form.reset()}
-      >
-        <form
-          id="location-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            form.handleSubmit();
-          }}
-          className="grid gap-5"
-        >
-          <form.Field name="location">
-            {(field) => (
-              <LocationPicker
-                onChange={(loc) => {
-                  field.handleChange({
-                    city: loc.name ?? loc.city ?? "",
-                    latitude: loc.coordinates.lat,
-                    longitude: loc.coordinates.lng,
-                    address: loc.address ?? "",
-                  });
-                }}
-              />
-            )}
-          </form.Field>
+			<FormDialog
+				title={
+					type === "MEETING_POINT" ? "Select location" : "Add an attraction"
+				}
+				description={
+					type === "MEETING_POINT"
+						? "Search and select the location and time"
+						: "A detailed itinerary helps travelers know what to expect."
+				}
+				formId="location-form"
+				isPending={isPending}
+				canSubmit={canSubmit}
+				submitLabel="Add this location"
+				onCancel={() => form.reset()}
+			>
+				<form
+					id="location-form"
+					onSubmit={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						form.handleSubmit();
+					}}
+					className="grid gap-5"
+				>
+					<form.Field name="location">
+						{(field) => (
+							<LocationPicker
+								onChange={(loc) => {
+									field.handleChange({
+										city: loc.name ?? loc.city ?? "",
+										latitude: loc.coordinates.lat,
+										longitude: loc.coordinates.lng,
+										address: loc.address ?? "",
+									});
+								}}
+							/>
+						)}
+					</form.Field>
 
-          <form.Field name="time">
-            {(field) => (
-              <div className="grid gap-2">
-                <label htmlFor="time-picker" className="text-sm font-medium">
-                  {type === "MEETING_POINT" ? "Meeting Time" : "Time"}
-                </label>
-                <Input
-                  type="time"
-                  id="time-picker"
-                  step="60"
-                  defaultValue="10:30:00"
-                  className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                  value={field.state.value.toString()}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-              </div>
-            )}
-          </form.Field>
-        </form>
-      </FormDialog>
+					<form.Field name="time">
+						{(field) => (
+							<div className="grid gap-2">
+								<label htmlFor="time-picker" className="text-sm font-medium">
+									{type === "MEETING_POINT" ? "Meeting Time" : "Time"}
+								</label>
+								<Input
+									type="time"
+									id="time-picker"
+									step="60"
+									defaultValue="10:30:00"
+									className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+									value={field.state.value.toString()}
+									onChange={(e) => field.handleChange(e.target.value)}
+								/>
+							</div>
+						)}
+					</form.Field>
 
-      <StepperAction pending={isPending} changed={false} isNew={false} />
-    </Dialog>
-  );
+					<form.AppField
+						name="description"
+						children={(field) => (
+							<>
+								<field.RichTextField
+									label="Description"
+									description="describe location"
+                  style="normal"
+								/>
+							</>
+						)}
+					/>
+
+					
+				</form>
+			</FormDialog>
+
+			<StepperAction pending={isPending} changed={false} isNew={false} />
+		</Dialog>
+	);
 }

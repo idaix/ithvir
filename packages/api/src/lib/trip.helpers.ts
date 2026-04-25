@@ -46,12 +46,27 @@ export async function assertTripOwner(
     select: { organizationId: true },
   });
 
-  if (!trip || trip.organizationId !== organizationId) {
+  if (!trip) {
+    console.warn("[assertTripOwner] Trip not found", { tripId, organizationId });
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "You are not authorized to modify this trip",
     });
   }
+
+  if (trip.organizationId !== organizationId) {
+    console.warn("[assertTripOwner] Organization mismatch", {
+      tripId,
+      requestingOrganizationId: organizationId,
+      tripOrganizationId: trip.organizationId,
+    });
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You are not authorized to modify this trip",
+    });
+  }
+
+  console.debug("[assertTripOwner] Authorization successful", { tripId, organizationId });
 }
 
 export async function findOrCreateLocation(location: LocationType) {
