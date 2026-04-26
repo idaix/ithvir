@@ -22,17 +22,13 @@ type DateFieldProps = {
 
 export const DateField = ({ label, description }: DateFieldProps) => {
   const field = useFieldContext<Date>();
-
   const [open, setOpen] = useState(false);
+
   const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   return (
     <Field data-invalid={isInvalid} className="flex flex-col gap-2">
       {label && <FieldLabel htmlFor={field.name}>{label}</FieldLabel>}
-      
-      {description && (
-        <FieldDescription>{description}</FieldDescription>
-      )}
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -40,11 +36,12 @@ export const DateField = ({ label, description }: DateFieldProps) => {
             variant="outline"
             id={field.name}
             className="w-full justify-between font-normal"
+            aria-invalid={isInvalid}
           >
             {field.state.value
               ? field.state.value.toLocaleDateString()
               : "Select date"}
-            <ChevronDownIcon />
+            <ChevronDownIcon className="h-4 w-4 opacity-50" />
           </Button>
         </PopoverTrigger>
 
@@ -53,7 +50,6 @@ export const DateField = ({ label, description }: DateFieldProps) => {
             mode="single"
             selected={field.state.value}
             onDayBlur={field.handleBlur}
-            aria-invalid={isInvalid}
             onSelect={(date) => {
               if (date) {
                 field.handleChange(date);
@@ -63,6 +59,8 @@ export const DateField = ({ label, description }: DateFieldProps) => {
           />
         </PopoverContent>
       </Popover>
+
+      {description && <FieldDescription>{description}</FieldDescription>}
 
       {isInvalid && <FieldError errors={field.state.meta.errors} />}
     </Field>
