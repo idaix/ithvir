@@ -1,5 +1,5 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, Step2, Step3, Step4, Step5, Step7 } from ".";
+import { Step1, Step2, Step3, Step4, Step5, StepProgram, Step7 } from ".";
 import StepperAction from "./stepper-action";
 import type { ITripForm } from "../type";
 
@@ -35,6 +35,13 @@ const { Stepper, useStepper } = defineStepper(
     panel: ({ initialData }: ITripForm) => (
       <Step4 initialData={initialData} type="DESTINATION" />
     ),
+  },
+  {
+    id: "step-program",
+    title: "Program",
+    description: "Day-by-day schedule",
+    icon: "📅",
+    panel: ({ initialData }: ITripForm) => <StepProgram initialData={initialData} />,
   },
   {
     id: "step5",
