@@ -10,8 +10,9 @@ model Location {
   longitude Decimal
   latitude  Decimal
 
-  organizations      Organization[]
-  tripItinerary      TripItinerary[]
+  organizations Organization[]
+  tripItinerary TripItinerary[]
+  programs      TripProgram[]
 
   @@map("location")
 }
