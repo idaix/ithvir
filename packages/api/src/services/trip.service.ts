@@ -1,4 +1,4 @@
-import prisma, { ItineraryType, MediaType } from "@ithvir/db";
+import prisma, { CalendarStatus, ItineraryType, MediaType } from "@ithvir/db";
 import {
   assertTripOwner,
   calculateNextOrder,
@@ -14,9 +14,6 @@ type UpdateTripInput = {
   id: string;
   title?: string | undefined;
   description?: string | undefined;
-  places?: number | undefined;
-  startingDate?: Date | undefined;
-  endingDate?: Date | undefined;
 };
 export type UpsertItineraryInput = {
   id?: string;
@@ -110,9 +107,6 @@ export const TripService = {
           title: title.trim(),
           slug,
           description: "",
-          places: 0,
-          startingDate: new Date(),
-          endingDate: new Date(),
           status: "DRAFT",
           organizationId,
         },
@@ -218,7 +212,7 @@ export const TripService = {
     }
 
     // Verify trip ownership
-    assertTripOwner(id, organizationId);
+    assertTripOwner(itinerary.tripId, organizationId);
 
     // Delete the itinerary (return deleted record)
     const deleted = await prisma.tripItinerary.delete({
@@ -303,5 +297,115 @@ export const TripService = {
     });
 
     return { success: true };
+  },
+};
+
+// ─── TripCalendarService ──────────────────────────────────────────────────────
+
+export type CreateCalendarInput = {
+  tripId: string;
+  startingDate: Date;
+  endingDate: Date;
+  places: number;
+  status?: CalendarStatus;
+};
+
+export type UpdateCalendarInput = {
+  id: string;
+  startingDate?: Date;
+  endingDate?: Date;
+  places?: number;
+  status?: CalendarStatus;
+};
+
+export const TripCalendarService = {
+  async getByTripId(tripId: string) {
+    return await prisma.tripCalendar.findMany({
+      where: { tripId },
+      orderBy: { startingDate: "asc" },
+    });
+  },
+
+  async create(input: CreateCalendarInput, organizationId: string) {
+    await assertTripOwner(input.tripId, organizationId);
+    return await prisma.tripCalendar.create({
+      data: {
+        tripId: input.tripId,
+        startingDate: input.startingDate,
+        endingDate: input.endingDate,
+        places: input.places,
+        status: input.status ?? "ACTIVE",
+      },
+    });
+  },
+
+  async update(input: UpdateCalendarInput, organizationId: string) {
+    const calendar = await prisma.tripCalendar.findUnique({
+      where: { id: input.id },
+      select: { tripId: true },
+    });
+    if (!calendar) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Calendar not found" });
+    }
+    await assertTripOwner(calendar.tripId, organizationId);
+    const { id, ...data } = input;
+    return await prisma.tripCalendar.update({ where: { id }, data });
+  },
+
+  async delete(id: string, organizationId: string) {
+    const calendar = await prisma.tripCalendar.findUnique({
+      where: { id },
+      select: { tripId: true },
+    });
+    if (!calendar) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Calendar not found" });
+    }
+    await assertTripOwner(calendar.tripId, organizationId);
+    return await prisma.tripCalendar.delete({ where: { id } });
+  },
+};
+
+// ─── TripProgramService ───────────────────────────────────────────────────────
+
+export type UpsertProgramInput = {
+  tripId: string;
+  dayNumber: number;
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  itineraryId?: string;
+  locationId?: string;
+};
+
+export const TripProgramService = {
+  async getByTripId(tripId: string) {
+    return await prisma.tripProgram.findMany({
+      where: { tripId },
+      orderBy: { dayNumber: "asc" },
+      include: { itinerary: true, location: true },
+    });
+  },
+
+  async upsert(input: UpsertProgramInput, organizationId: string) {
+    await assertTripOwner(input.tripId, organizationId);
+    const { tripId, dayNumber, ...data } = input;
+    return await prisma.tripProgram.upsert({
+      where: { tripId_dayNumber: { tripId, dayNumber } },
+      create: { tripId, dayNumber, ...data },
+      update: { ...data },
+      include: { itinerary: true, location: true },
+    });
+  },
+
+  async delete(id: string, organizationId: string) {
+    const program = await prisma.tripProgram.findUnique({
+      where: { id },
+      select: { tripId: true },
+    });
+    if (!program) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Program day not found" });
+    }
+    await assertTripOwner(program.tripId, organizationId);
+    return await prisma.tripProgram.delete({ where: { id } });
   },
 };
