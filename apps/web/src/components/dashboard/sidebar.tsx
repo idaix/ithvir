@@ -9,7 +9,12 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { Settings2Icon, TreePalmIcon, LayoutDashboardIcon } from "lucide-react";
+import {
+  Settings2Icon,
+  TreePalmIcon,
+  LayoutDashboardIcon,
+  Pen,
+} from "lucide-react";
 import SidebarUserMenu from "./sidebar-user-menu";
 import { Link } from "@tanstack/react-router";
 import type { Organization } from "better-auth/plugins";
@@ -23,7 +28,12 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
         icon: <LayoutDashboardIcon />,
       },
       {
-        title: "Trips",
+        title: "Create Trip",
+        url: "/dashboard/trips/create/new",
+        icon: <Pen />,
+      },
+      {
+        title: "My Trips",
         url: "/dashboard/trips",
         icon: <TreePalmIcon />,
       },

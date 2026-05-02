@@ -21,7 +21,7 @@ export type UpsertItineraryInput = {
   name: string;
   description?: string;
   type: ItineraryType;
-  time: Date;
+  // time: Date;
   order?: number;
   location: LocationType;
 };
@@ -43,7 +43,7 @@ export const TripService = {
         createdAt: "asc",
       },
       include: {
-        itineraries: {
+        locations: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -63,7 +63,7 @@ export const TripService = {
         createdAt: "desc",
       },
       include: {
-        itineraries: {
+        locations: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -75,7 +75,7 @@ export const TripService = {
 
     return trips.map((trip) => ({
       ...trip,
-      itineraries: groupItineraries(trip.itineraries),
+      locations: groupItineraries(trip.locations),
     }));
   },
 
@@ -83,7 +83,7 @@ export const TripService = {
     const trip = await prisma.trip.findUnique({
       where: { id: tripId },
       include: {
-        itineraries: {
+        locations: {
           include: { location: true },
           orderBy: { order: "asc" },
         },
@@ -95,7 +95,7 @@ export const TripService = {
 
     if (!trip) return null;
 
-    return { ...trip, itineraries: groupItineraries(trip.itineraries) };
+    return { ...trip, locations: groupItineraries(trip.locations) };
   },
 
   async createByTitle(title: string, organizationId: string) {
@@ -179,7 +179,7 @@ export const TripService = {
     // Find or create location
     const locationRecord = await findOrCreateLocation(location);
 
-    return await prisma.tripItinerary.upsert({
+    return await prisma.tripLocation.upsert({
       where: { id: id || "new" },
       create: {
         tripId,
@@ -199,7 +199,7 @@ export const TripService = {
   },
   async deleteItinerary(id: string, organizationId: string) {
     // Find the itinerary to get tripId, type and order
-    const itinerary = await prisma.tripItinerary.findUnique({
+    const itinerary = await prisma.tripLocation.findUnique({
       where: { id },
       select: { tripId: true, type: true, order: true },
     });
@@ -215,13 +215,13 @@ export const TripService = {
     assertTripOwner(itinerary.tripId, organizationId);
 
     // Delete the itinerary (return deleted record)
-    const deleted = await prisma.tripItinerary.delete({
+    const deleted = await prisma.tripLocation.delete({
       where: { id },
       include: { location: true },
     });
 
     // Shift orders for remaining items of same trip and type
-    await prisma.tripItinerary.updateMany({
+    await prisma.tripLocation.updateMany({
       where: {
         tripId: itinerary.tripId,
         type: itinerary.type,
@@ -382,7 +382,7 @@ export const TripProgramService = {
     return await prisma.tripProgram.findMany({
       where: { tripId },
       orderBy: { dayNumber: "asc" },
-      include: { itinerary: true, location: true },
+      // include: { itinerary: true, location: true },
     });
   },
 
@@ -393,7 +393,7 @@ export const TripProgramService = {
       where: { tripId_dayNumber: { tripId, dayNumber } },
       create: { tripId, dayNumber, ...data },
       update: { ...data },
-      include: { itinerary: true, location: true },
+      // include: { itinerary: true, location: true },
     });
   },
 
@@ -403,7 +403,10 @@ export const TripProgramService = {
       select: { tripId: true },
     });
     if (!program) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Program day not found" });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Program day not found",
+      });
     }
     await assertTripOwner(program.tripId, organizationId);
     return await prisma.tripProgram.delete({ where: { id } });

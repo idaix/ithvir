@@ -87,7 +87,7 @@ export async function findOrCreateLocation(location: LocationType) {
 }
 
 export async function calculateNextOrder(tripId: string, type: ItineraryType) {
-  const maxOrder = await prisma.tripItinerary.aggregate({
+  const maxOrder = await prisma.tripLocation.aggregate({
     where: { tripId, type }, // Filter by type!
     _max: { order: true },
   });

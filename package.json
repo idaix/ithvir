@@ -21,6 +21,7 @@
     "db:studio": "pnpm --filter @ithvir/db db:studio",
     "db:generate": "pnpm --filter @ithvir/db db:generate",
     "db:migrate": "pnpm --filter @ithvir/db db:migrate",
+    "db:format": "pnpm --filter @ithvir/db db:format",
     "auth:generate": "pnpm dlx @better-auth/cli@latest generate --config ./packages/auth/src/index.ts --output ./packages/db/prisma/schema/auth.prisma --yes",
     "test:api": "pnpm --filter @ithvir/api test"
   },
