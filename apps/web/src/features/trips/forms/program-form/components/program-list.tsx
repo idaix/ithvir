@@ -5,7 +5,7 @@ type ProgramDay = {
   id: string;
   dayNumber: number;
   title: string;
-  description: string | null;
+  description?: string | null;
 };
 
 interface ProgramListProps {

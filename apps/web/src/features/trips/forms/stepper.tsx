@@ -21,7 +21,7 @@ const { Stepper, useStepper } = defineStepper(
   {
     id: "step3",
     title: "Meeting & pickup",
-    description: "Where are we going?",
+    description: "The meeting and pickup points of the trip",
     icon: "📍",
     panel: ({ initialData }: ITripForm) => (
       <Step3 initialData={initialData} type="MEETING_POINT" />
@@ -29,8 +29,9 @@ const { Stepper, useStepper } = defineStepper(
   },
   {
     id: "step4",
-    title: "Tour details",
-    description: "Where are we going?",
+    title: "Locations",
+    description:
+      "List all the major cities, sites, and attractions that your customers will visit during your experience. Add as many relevant locations as possible.",
     icon: "🗺️",
     panel: ({ initialData }: ITripForm) => (
       <Step4 initialData={initialData} type="DESTINATION" />
@@ -38,10 +39,12 @@ const { Stepper, useStepper } = defineStepper(
   },
   {
     id: "step-program",
-    title: "Program",
-    description: "Day-by-day schedule",
+    title: "Trip program",
+    description: "The daily program of the trip",
     icon: "📅",
-    panel: ({ initialData }: ITripForm) => <StepProgram initialData={initialData} />,
+    panel: ({ initialData }: ITripForm) => (
+      <StepProgram initialData={initialData} />
+    ),
   },
   {
     id: "step5",

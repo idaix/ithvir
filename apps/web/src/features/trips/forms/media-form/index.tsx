@@ -118,9 +118,11 @@ export function MediaForm({ initialData }: ITripForm) {
       <Pattern
         defaultImages={defaultImages}
         onImagesChange={(newImages, uploading) => {
+          console.log("newImages", newImages);
+          console.log("uploading", uploading);
           setImages(newImages);
           setIsUploading(uploading);
-          setHasChanged(true);
+          newImages.length > 0 && setHasChanged(true);
         }}
         uploadFn={uploadFn}
       />
