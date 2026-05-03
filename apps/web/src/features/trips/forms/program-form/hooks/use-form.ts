@@ -4,15 +4,14 @@ import { useStore } from "@tanstack/react-form";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
 });
 
 interface UseFormArgs {
   tripId: string;
   dayNumber: number;
-  onSubmit: (args: { tripId: string; dayNumber: number; title: string; description?: string }) => Promise<any>;
+  onSubmit: (args: { tripId: string; dayNumber: number; title: string }) => Promise<any>;
   onSuccess: () => void;
-  defaultValues?: { title: string; description?: string };
+  defaultValues?: { title: string };
 }
 
 export function useForm({ tripId, dayNumber, onSubmit, onSuccess, defaultValues }: UseFormArgs) {
@@ -22,14 +21,12 @@ export function useForm({ tripId, dayNumber, onSubmit, onSuccess, defaultValues 
     },
     defaultValues: defaultValues || {
       title: "",
-      description: "" as string | undefined,
     },
     onSubmit: async ({ value }) => {
       await onSubmit({
         tripId,
         dayNumber,
         title: value.title,
-        description: value.description,
       });
       onSuccess();
     },
