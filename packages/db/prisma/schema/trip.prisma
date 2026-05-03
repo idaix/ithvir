@@ -31,6 +31,7 @@ model Trip {
   slug           String      @unique @db.VarChar(255)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+  numberOfDays   Int         @default(1)
 
   // Relations
   organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -138,6 +139,7 @@ model TripItinerary {
   tripLocation TripLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
   programId    String
   program      TripProgram  @relation(fields: [programId], references: [id], onDelete: Cascade)
-
+  order        Int
+  @@unique([programId, order])
   @@map("trip_itinerary")
 }
