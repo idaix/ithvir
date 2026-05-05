@@ -83,7 +83,10 @@ export function CalendarForm({ initialData }: ITripForm) {
     },
   });
 
-  const startingDate = useStore(form.store, (state) => state.values.startingDate);
+  const startingDate = useStore(
+    form.store,
+    (state) => state.values.startingDate,
+  );
   const today = startOfDay(new Date());
 
   const sortedCalendars = calendars
@@ -137,7 +140,7 @@ export function CalendarForm({ initialData }: ITripForm) {
             onClick={() => setDialogOpen(true)}
           >
             <Plus className="mr-2 h-4 w-4" />
-            {hasEntries ? "Add New Calendar" : "Add your first calendar"}
+            {hasEntries ? "Add New Planning" : "Add your first Planning"}
           </Button>
         </div>
       </div>
@@ -176,7 +179,9 @@ export function CalendarForm({ initialData }: ITripForm) {
                 label="What’s the ending date of your activity?"
                 disabled={[
                   { before: today },
-                  ...(startingDate ? [{ before: startOfDay(startingDate) }] : []),
+                  ...(startingDate
+                    ? [{ before: startOfDay(startingDate) }]
+                    : []),
                 ]}
               />
             )}

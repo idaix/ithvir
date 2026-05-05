@@ -14,6 +14,7 @@ type UpdateTripInput = {
   id: string;
   title?: string | undefined;
   description?: string | undefined;
+  numberOfDays?: number | undefined;
 };
 export type UpsertItineraryInput = {
   id?: string;
