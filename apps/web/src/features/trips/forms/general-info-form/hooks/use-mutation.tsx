@@ -35,11 +35,13 @@ export function useFormMutation(
       tripId: string;
       title: string;
       description: string;
+      numberOfDays?: number;
     }) =>
       updateMutation.mutate({
         id: args.tripId,
         title: args.title,
         description: args.description,
+        numberOfDays: args.numberOfDays,
       }),
     isPending: updateMutation.isPending,
   };
