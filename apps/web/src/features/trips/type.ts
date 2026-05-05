@@ -8,7 +8,9 @@ export interface ITripForm {
 
 export type Location = {
   id?: string;
-  city: string;
+  city: string | null;
+  address: string | null;
+  country: string | null;
   longitude: number;
   latitude: number;
 };
@@ -17,24 +19,40 @@ export type ExcursionLocation = {
   id: string;
   excursion: string;
   location: Location;
-  pointType: PointType;
+  pointType: PointType | string;
   order: number;
-  time: string;
+  time: string | null;
 };
 
 export interface MeetingPointLocation {
   id?: string;
-  city: string;
+  city: string | null;
   address: string | null;
-  longitude: string; // stored as string in cache
+  longitude: string;
   latitude: string;
+  country: string | null;
+}
+
+export interface MeetingXPoint {
+  id: string;
+  name: string;
+  description: string | null;
+  locationId: string;
+  tripId: string;
+  type: PointType | string;
+  time: string | null;
+  order: number;
+  location: MeetingPointLocation;
 }
 
 export interface MeetingPoint {
   id: string;
-  tripId: string;
+  name: string;
+  locationId: string;
   type: PointType;
-  time: string;
+  time: string | null;
+  description: string | null;
+  tripId: string;
   order: number;
   location: MeetingPointLocation;
 }
@@ -49,6 +67,7 @@ export interface UpsertMeetingPointArgs {
     address: string | null;
     longitude: number; // number going IN, string coming OUT of cache
     latitude: number;
+    country: string | null;
   };
   time: Date;
   description: string;

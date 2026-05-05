@@ -15,10 +15,6 @@ export const tripProgramRouter = router({
         tripId: z.string(),
         dayNumber: z.number().int().positive(),
         title: z.string().min(1),
-        description: z.string().optional(),
-        imageUrl: z.string().optional(),
-        itineraryId: z.string().optional(),
-        locationId: z.string().optional(),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -31,5 +27,34 @@ export const tripProgramRouter = router({
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId as string;
       return await TripProgramService.delete(input.id, organizationId);
+    }),
+
+  // ─── Itinerary segment endpoints ─────────────────────────────────────────────
+
+  upsertItinerary: organizationProcedure
+    .input(
+      z.object({
+        id: z.string().optional(),
+        programId: z.string(),
+        title: z.string().optional(),
+        description: z.string().optional(),
+        time: z.preprocess(
+          (arg) => (typeof arg === "string" ? new Date(arg) : arg),
+          z.date().optional(),
+        ),
+        locationId: z.string(),
+        order: z.number().int().nonnegative().optional(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return await TripProgramService.upsertItinerary(input, organizationId);
+    }),
+
+  deleteItinerary: organizationProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return await TripProgramService.deleteItinerary(input.id, organizationId);
     }),
 });

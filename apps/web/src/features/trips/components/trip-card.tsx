@@ -34,8 +34,8 @@ const TripCard = ({ data }: IParams) => {
   };
 
   const getDestinationSummary = () => {
-    const cities = data.itineraries.DESTINATION.map(
-      (d) => d.location.city,
+    const cities = (data as any).locations.DESTINATION.map(
+      (d: any) => d.location.city,
     ).filter(Boolean);
     const uniqueCities = [...new Set(cities)];
     if (uniqueCities.length === 0) return "No itineraries";

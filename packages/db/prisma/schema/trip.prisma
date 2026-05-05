@@ -31,11 +31,12 @@ model Trip {
   slug           String      @unique @db.VarChar(255)
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
+  numberOfDays   Int         @default(1)
 
   // Relations
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   prices       TripPrice[]
-  itineraries  TripItinerary[]
+  locations    TripLocation[]
   medias       TripMedia[]
   calendars    TripCalendar[]
   programs     TripProgram[]
@@ -50,28 +51,30 @@ model TripPrice {
   price  Decimal @db.Decimal(10, 2)
 
   // Relations
-  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@map("trip_price")
 }
 
-model TripItinerary {
-  id          String        @id @default(cuid())
+// TripLocation
+model TripLocation {
+  id          String          @id @default(cuid())
   tripId      String
   name        String
   description String?
   locationId  String
   order       Int
   type        ItineraryType
-  time        DateTime
+  time        DateTime?
+  itineraries TripItinerary[]
 
   // Relations
-  trip     Trip         @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  location Location     @relation(fields: [locationId], references: [id])
-  programs TripProgram[]
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  location Location @relation(fields: [locationId], references: [id])
+  // programs TripProgram[]
 
   @@unique([tripId, type, order]) // changed : now unique per trip + type + order
-  @@map("trip_itinerary")
+  @@map("trip_location")
 }
 
 model TripMedia {
@@ -112,22 +115,31 @@ model TripCalendar {
 // ─── TripProgram ──────────────────────────────────────────────────────────────
 
 model TripProgram {
-  id          String  @id @default(cuid())
-  tripId      String
-  itineraryId String?
-  locationId  String?
-  dayNumber   Int
-  title       String
-  description String?
-  imageUrl    String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  tripId    String
+  dayNumber Int
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Relations
-  trip      Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  itinerary TripItinerary? @relation(fields: [itineraryId], references: [id], onDelete: SetNull)
-  location  Location?      @relation(fields: [locationId], references: [id])
+  trip        Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  itineraries TripItinerary[]
 
   @@unique([tripId, dayNumber])
   @@map("trip_program")
+}
+
+model TripItinerary {
+  id           String       @id @default(cuid())
+  title        String?
+  description  String?
+  time         DateTime?
+  locationId   String
+  tripLocation TripLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  programId    String
+  program      TripProgram  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  order        Int
+  @@unique([programId, order])
+  @@map("trip_itinerary")
 }

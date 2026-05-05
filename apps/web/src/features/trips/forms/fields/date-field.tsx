@@ -18,9 +18,10 @@ import { Calendar } from "@/components/ui/calendar";
 type DateFieldProps = {
   label?: string;
   description?: string;
+  disabled?: React.ComponentProps<typeof Calendar>["disabled"];
 };
 
-export const DateField = ({ label, description }: DateFieldProps) => {
+export const DateField = ({ label, description, disabled }: DateFieldProps) => {
   const field = useFieldContext<Date>();
   const [open, setOpen] = useState(false);
 
@@ -48,6 +49,7 @@ export const DateField = ({ label, description }: DateFieldProps) => {
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar
             mode="single"
+            disabled={disabled}
             selected={field.state.value}
             onDayBlur={field.handleBlur}
             onSelect={(date) => {
