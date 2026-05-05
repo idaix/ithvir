@@ -8,6 +8,7 @@ const formSchema = z.object({
   location: z.object({
     city: z.string(),
     address: z.string(),
+    country: z.string(),
     longitude: z.number(),
     latitude: z.number(),
   }),
@@ -20,21 +21,18 @@ interface UseFormArgs {
   onSuccess: () => void;
 }
 
-export function useForm({
-  tripId,
-  onSubmit,
-  onSuccess,
-}: UseFormArgs) {
+export function useForm({ tripId, onSubmit, onSuccess }: UseFormArgs) {
   // form creation
   const form = useAppForm({
     validators: {
       onSubmit: formSchema,
     },
     defaultValues: {
-      time: "10:30:00",
+      time: "08:00",
       location: {
         city: "",
         address: "",
+        country: "",
         longitude: 0,
         latitude: 0,
       },

@@ -1,4 +1,3 @@
-
 model User {
   id            String    @id
   name          String
@@ -88,7 +87,7 @@ model Organization {
   locationId String?
   location   Location? @relation(fields: [locationId], references: [id])
 
-  trips      Trip[]
+  trips Trip[]
 
   @@unique([slug])
   @@map("organization")

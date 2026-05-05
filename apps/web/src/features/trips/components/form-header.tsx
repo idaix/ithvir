@@ -15,10 +15,10 @@ const FormHeader = ({ title, status }: Params) => {
         <h2 className="text-sm font-semibold">{title}</h2>
         <Badge variant="secondary">{status}</Badge>
       </div>
-      <div className="flex items-center gap-3">
+      {/* <div className="flex items-center gap-3">
         <Button variant="ghost">Save Draft</Button>
         <Button>Publish</Button>
-      </div>
+      </div> */}
     </header>
   );
 };
