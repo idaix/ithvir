@@ -1,4 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useStore } from "@tanstack/react-form";
+import { startOfDay } from "date-fns";
 import type { ITripForm } from "../../type";
 import { queryClient, trpc } from "@/utils/trpc";
 import { toast } from "sonner";
@@ -81,6 +83,9 @@ export function CalendarForm({ initialData }: ITripForm) {
     },
   });
 
+  const startingDate = useStore(form.store, (state) => state.values.startingDate);
+  const today = startOfDay(new Date());
+
   const sortedCalendars = calendars
     ?.slice()
     .sort(
@@ -138,12 +143,12 @@ export function CalendarForm({ initialData }: ITripForm) {
       </div>
 
       <FormDialog
-        title="Add Calendar Entry"
+        title="Add Trip Availability"
         description="Set the available dates and number of places for this trip."
         formId="calendar-form"
         isPending={createMutation.isPending}
         canSubmit={form.state.canSubmit}
-        submitLabel="Add Calendar Entry"
+        submitLabel="Confirm"
         onCancel={() => form.reset()}
       >
         <form
@@ -159,8 +164,8 @@ export function CalendarForm({ initialData }: ITripForm) {
             name="startingDate"
             children={(field) => (
               <field.DateField
-                label="Starting Date"
-                description="When does this trip start?"
+                label="What’s the starting date of your activity?"
+                disabled={{ before: today }}
               />
             )}
           />
@@ -168,8 +173,11 @@ export function CalendarForm({ initialData }: ITripForm) {
             name="endingDate"
             children={(field) => (
               <field.DateField
-                label="Ending Date"
-                description="When does this trip end?"
+                label="What’s the ending date of your activity?"
+                disabled={[
+                  { before: today },
+                  ...(startingDate ? [{ before: startOfDay(startingDate) }] : []),
+                ]}
               />
             )}
           />
@@ -178,9 +186,10 @@ export function CalendarForm({ initialData }: ITripForm) {
             name="places"
             children={(field) => (
               <field.NumberField
-                label="Available Places"
+                style="normal"
+                label="Maximum group size"
                 type="number"
-                description="How many spots?"
+                description="What's the maximum total of people in your activity for each time slot? This includes those who don't book on GetYourGuide."
               />
             )}
           />
