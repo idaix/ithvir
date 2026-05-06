@@ -72,3 +72,5 @@ export interface UpsertMeetingPointArgs {
   time: Date;
   description: string;
 }
+
+export type TripSummary = RouterOutputs["trip"]["getByOrganization"][number];
