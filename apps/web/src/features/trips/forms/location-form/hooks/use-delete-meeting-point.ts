@@ -24,10 +24,10 @@ export function useDeleteMeetingPoint(
             if (!oldData) return oldData;
             return {
               ...oldData,
-              itineraries: {
-                ...oldData.itineraries,
-                [itineraryType]: oldData.itineraries[itineraryType].filter(
-                  (dest) => dest.id !== variables.id,
+              locations: {
+                ...oldData.locations,
+                [itineraryType]: oldData.locations[itineraryType].filter(
+                  (dest: any) => dest.id !== variables.id,
                 ),
               },
             };

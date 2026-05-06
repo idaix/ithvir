@@ -5,13 +5,15 @@ enum MediaType {
 
 model Location {
   id        String  @id @default(cuid())
-  city      String
+  city      String?
   address   String?
+  country   String?
   longitude Decimal
   latitude  Decimal
 
-  organizations      Organization[]
-  tripItinerary      TripItinerary[]
+  organizations Organization[]
+  tripLocations TripLocation[]
+  // programs      TripProgram[]
 
   @@map("location")
 }

@@ -10,7 +10,7 @@ export function TitleForm({ initialData }: ITripForm) {
   if (!initialData) return null;
   const stepper = useStepper();
 
-  const {update, isPending } = useFormMutation(initialData.id, {
+  const { update, isPending } = useFormMutation(initialData.id, {
     onSuccess: () => stepper.next(),
   });
 
@@ -18,6 +18,7 @@ export function TitleForm({ initialData }: ITripForm) {
     tripId: initialData.id,
     title: initialData?.title,
     description: initialData?.description,
+    numberOfDays: initialData?.numberOfDays,
     update,
     onSuccess: () => stepper.next(),
   });
@@ -29,11 +30,19 @@ export function TitleForm({ initialData }: ITripForm) {
     form.reset({
       title: initialData?.title ?? "",
       description: initialData?.description ?? "",
+      isMultiDay: (initialData?.numberOfDays ?? 1) > 1,
+      numberOfDays: initialData?.numberOfDays ?? 1,
     });
-  }, [initialData?.title, initialData?.description, initialData?.id]);
+  }, [
+    initialData?.title,
+    initialData?.description,
+    initialData?.numberOfDays,
+    initialData?.id,
+  ]);
 
-  const [isDefaultValue] = useStore(form.store, (state) => [
+  const [isDefaultValue, isMultiDay] = useStore(form.store, (state) => [
     state.isDefaultValue,
+    state.values.isMultiDay,
   ]);
 
   return (
@@ -52,7 +61,7 @@ export function TitleForm({ initialData }: ITripForm) {
               label="Title"
               placeholder="Tahwissa..."
               type="text"
-              description="Choose the best, atractive titles"
+              description="Choose the best, attractive titles"
             />
           </>
         )}
@@ -69,6 +78,29 @@ export function TitleForm({ initialData }: ITripForm) {
           </>
         )}
       />
+
+      <form.AppField
+        name="isMultiDay"
+        children={(field) => (
+          <field.CheckboxField
+            label="Multi-day trip"
+            description="Check this if the trip lasts more than one day"
+          />
+        )}
+      />
+
+      {isMultiDay && (
+        <form.AppField
+          name="numberOfDays"
+          children={(field) => (
+            <field.NumberField
+              label="Number of days"
+              description="How many days does this trip last?"
+            />
+          )}
+        />
+      )}
+
       <StepperAction
         pending={isPending}
         changed={!isDefaultValue}

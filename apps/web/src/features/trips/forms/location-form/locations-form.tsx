@@ -29,7 +29,6 @@ export function LocationsForm({
   );
   const { form, canSubmit } = useForm({
     tripId: initialData.id,
-    startingDate: initialData.startingDate,
     onSubmit: upsertPoint,
     onSuccess: () => setDialogOpen(false),
   });
@@ -38,7 +37,7 @@ export function LocationsForm({
     trpc.trip.getByTripId.queryOptions({ id: initialData.id }, { initialData }),
   );
 
-  const meetingPoints = tripData?.itineraries?.[type] ?? [];
+  const meetingPoints = tripData?.locations?.[type] ?? [];
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <MeetingPointList
@@ -51,16 +50,12 @@ export function LocationsForm({
             : "You haven't added any destinations for this trip!"
         }
         addButtonLabel={
-          type === "MEETING_POINT"
-            ? "Add new meeting point"
-            : " Add an attraction"
+          type === "MEETING_POINT" ? "New meeting point" : "New location"
         }
       />
 
       <FormDialog
-        title={
-          type === "MEETING_POINT" ? "Select location" : "Add an attraction"
-        }
+        title="Add a location"
         description={
           type === "MEETING_POINT"
             ? "Search and select the location and time"
@@ -69,7 +64,6 @@ export function LocationsForm({
         formId="location-form"
         isPending={isPending}
         canSubmit={canSubmit}
-        submitLabel="Add this location"
         onCancel={() => form.reset()}
       >
         <form
@@ -90,30 +84,56 @@ export function LocationsForm({
                     latitude: loc.coordinates.lat,
                     longitude: loc.coordinates.lng,
                     address: loc.address ?? "",
+                    country: loc.country ?? "",
                   });
                 }}
               />
             )}
           </form.Field>
 
-          <form.Field name="time">
-            {(field) => (
-              <div className="grid gap-2">
-                <label htmlFor="time-picker" className="text-sm font-medium">
-                  {type === "MEETING_POINT" ? "Meeting Time" : "Time"}
-                </label>
-                <Input
-                  type="time"
-                  id="time-picker"
-                  step="60"
-                  defaultValue="10:30:00"
-                  className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
-                  value={field.state.value.toString()}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-              </div>
-            )}
-          </form.Field>
+          {type === "MEETING_POINT" && (
+            <>
+              <form.Field name="time">
+                {(field) => (
+                  <div className="grid gap-2">
+                    <label
+                      htmlFor="time-picker"
+                      className="text-sm font-medium"
+                    >
+                      {type === "MEETING_POINT"
+                        ? "When do customers need to arrive?"
+                        : "Time"}
+                    </label>
+                    <Input
+                      type="time"
+                      id="time-picker"
+                      step="60"
+                      defaultValue="08:00:00"
+                      className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
+                      value={field.state.value.toString()}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    />
+                  </div>
+                )}
+              </form.Field>
+              <form.AppField
+                name="description"
+                children={(field) => (
+                  <>
+                    <field.RichTextField
+                      label={
+                        type === "MEETING_POINT"
+                          ? "Describe the meeting point (optional)"
+                          : "A detailed itinerary helps travelers know what to expect."
+                      }
+                      description="Is there a specific landmark to look out for? How will customers recognize the guide?"
+                      style="normal"
+                    />
+                  </>
+                )}
+              />
+            </>
+          )}
         </form>
       </FormDialog>
 
