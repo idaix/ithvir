@@ -8,7 +8,7 @@ type Params = {
 
 const FormHeader = ({ title, status }: Params) => {
   return (
-    <header className="static top-0 h-12 flex items-center justify-between px-8 border-b rounded-b-lg">
+    <header className="bg-card static top-0 h-12 flex items-center justify-between px-8 border-b rounded-b-lg">
       <div className="flex items-center gap-4">
         <span className="text-slate-400 text-sm">Trips</span>
         <span className="text-slate-300 dark:text-slate-700 text-sm">/</span>

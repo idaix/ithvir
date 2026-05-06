@@ -32,7 +32,10 @@ function RouteComponent() {
             </span>
           </div>
         </header>
-        <Outlet />
+
+        <div className="flex-1 overflow-auto bg-muted/50">
+          <Outlet />
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );
