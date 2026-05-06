@@ -46,12 +46,27 @@ export async function assertTripOwner(
     select: { organizationId: true },
   });
 
-  if (!trip || trip.organizationId !== organizationId) {
+  if (!trip) {
+    console.warn("[assertTripOwner] Trip not found", { tripId, organizationId });
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "You are not authorized to modify this trip",
     });
   }
+
+  if (trip.organizationId !== organizationId) {
+    console.warn("[assertTripOwner] Organization mismatch", {
+      tripId,
+      requestingOrganizationId: organizationId,
+      tripOrganizationId: trip.organizationId,
+    });
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You are not authorized to modify this trip",
+    });
+  }
+
+  console.debug("[assertTripOwner] Authorization successful", { tripId, organizationId });
 }
 
 export async function findOrCreateLocation(location: LocationType) {
@@ -72,7 +87,7 @@ export async function findOrCreateLocation(location: LocationType) {
 }
 
 export async function calculateNextOrder(tripId: string, type: ItineraryType) {
-  const maxOrder = await prisma.tripItinerary.aggregate({
+  const maxOrder = await prisma.tripLocation.aggregate({
     where: { tripId, type }, // Filter by type!
     _max: { order: true },
   });

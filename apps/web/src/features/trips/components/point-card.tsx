@@ -1,22 +1,22 @@
 import { CircleDotIcon, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import type { ExcursionLocation } from "../type";
+import type { ExcursionLocation, MeetingPoint } from "../type";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 interface IParams {
-  point: ExcursionLocation;
+  point: MeetingPoint;
   onDelete?: (id: string) => void;
   isDeleting?: boolean;
 }
 
 const PointCard = ({ point, onDelete, isDeleting }: IParams) => {
   return (
-    <div className="flex items-center gap-3 py-3 group md:max-w-[500px]">
+    <div className="flex items-start gap-3 py-3 group md:max-w-[500px]">
       {/* Icon + Order */}
-      <div className="flex flex-col items-center shrink-0">
+      <div className="flex flex-col items-center shrink-0 h-full">
         <CircleDotIcon className="h-4 w-4 text-blue-500" />
       </div>
 
@@ -25,9 +25,18 @@ const PointCard = ({ point, onDelete, isDeleting }: IParams) => {
         <p className="text-sm font-medium truncate leading-tight">
           {point.location.city}
         </p>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {format(point.time, "PPP 'à' HH:mm", { locale: fr })}
-        </p>
+        {point.time && point.type !== "DESTINATION" && (
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {point.location.country && point.location.country + " "}
+            {format(point.time, "'at' HH:mm", { locale: fr })}
+          </p>
+        )}
+
+        {point.description && (
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Note: {" " + point.description}
+          </p>
+        )}
       </div>
 
       {/* Delete */}

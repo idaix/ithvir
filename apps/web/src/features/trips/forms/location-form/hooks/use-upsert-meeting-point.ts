@@ -48,10 +48,10 @@ export function useUpsertMeetingPoint(
             if (!oldData) return oldData;
             return {
               ...oldData,
-              itineraries: {
-                ...oldData.itineraries,
+              locations: {
+                ...oldData.locations,
                 [itineraryType]: [
-                  ...oldData.itineraries[itineraryType],
+                  ...oldData.locations[itineraryType],
                   optimisticItinerary,
                 ],
               },
@@ -69,10 +69,10 @@ export function useUpsertMeetingPoint(
             if (!oldData) return oldData;
             return {
               ...oldData,
-              itineraries: {
-                ...oldData.itineraries,
-                [itineraryType]: oldData.itineraries[itineraryType].map(
-                  (dest) =>
+              locations: {
+                ...oldData.locations,
+                [itineraryType]: oldData.locations[itineraryType].map(
+                  (dest: any) =>
                     dest.id === context?.tempId
                       ? { ...result, isOptimistic: false }
                       : dest,
@@ -87,7 +87,11 @@ export function useUpsertMeetingPoint(
             ? "Meeting point has been created"
             : "Destination has been created",
           {
-            description: format(result.time, "PPPp", { locale: fr }),
+            description:
+              result.name +
+              (result.time && result.type !== "DESTINATION"
+                ? " at " + format(result.time, "HH:mm", { locale: fr })
+                : ""),
             position: "top-center",
           },
         );

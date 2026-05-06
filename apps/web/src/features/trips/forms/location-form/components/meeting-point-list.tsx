@@ -28,7 +28,8 @@ export function MeetingPointList({
             <div className="flex items-center flex-col gap-2 py-8">
               <X className="text-muted-foreground w-5 h-5" />
               <p className="text-muted-foreground text-xs text-center max-w-[200px]">
-                {emptyMessage || "You haven't added where to meet your customers for this trip!"}
+                {emptyMessage ||
+                  "You haven't added where to meet your customers for this trip!"}
               </p>
             </div>
           )}
@@ -37,18 +38,7 @@ export function MeetingPointList({
               key={point.id}
               onDelete={onDelete}
               isDeleting={deletingId === point.id}
-              point={{
-                id: point.id,
-                excursion: point.tripId,
-                location: {
-                  ...point.location,
-                  latitude: Number(point.location.latitude),
-                  longitude: Number(point.location.longitude),
-                },
-                order: point.order,
-                pointType: point.type,
-                time: point.time,
-              }}
+              point={point}
             />
           ))}
         </div>

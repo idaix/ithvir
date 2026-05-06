@@ -4,6 +4,12 @@ enum TripStatus {
   IN_PROGRESS
 }
 
+enum CalendarStatus {
+  ACTIVE
+  CANCELLED
+  FULL
+}
+
 enum PricingMode {
   BASIC
   ADVANCED
@@ -16,24 +22,24 @@ enum ItineraryType {
 }
 
 model Trip {
-  id           String     @id @default(cuid())
-  organizationId     String
-  title        String
-  description  String
-  places       Int // number of places for the trip
-  startingDate DateTime
-  endingDate   DateTime
-  status       TripStatus  @default(DRAFT)
-  pricingMode  PricingMode @default(BASIC)
-  slug         String      @unique @db.VarChar(255)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id             String      @id @default(cuid())
+  organizationId String
+  title          String
+  description    String
+  status         TripStatus  @default(DRAFT)
+  pricingMode    PricingMode @default(BASIC)
+  slug           String      @unique @db.VarChar(255)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  numberOfDays   Int         @default(1)
 
   // Relations
-  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   prices       TripPrice[]
-  itineraries  TripItinerary[]
+  locations    TripLocation[]
   medias       TripMedia[]
+  calendars    TripCalendar[]
+  programs     TripProgram[]
 
   @@map("trip")
 }
@@ -45,27 +51,30 @@ model TripPrice {
   price  Decimal @db.Decimal(10, 2)
 
   // Relations
-  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@map("trip_price")
 }
 
-model TripItinerary {
-  id          String        @id @default(cuid())
+// TripLocation
+model TripLocation {
+  id          String          @id @default(cuid())
   tripId      String
   name        String
   description String?
   locationId  String
   order       Int
   type        ItineraryType
-  time        DateTime
+  time        DateTime?
+  itineraries TripItinerary[]
 
   // Relations
   trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   location Location @relation(fields: [locationId], references: [id])
+  // programs TripProgram[]
 
   @@unique([tripId, type, order]) // changed : now unique per trip + type + order
-  @@map("trip_itinerary")
+  @@map("trip_location")
 }
 
 model TripMedia {
@@ -83,4 +92,54 @@ model TripMedia {
 
   @@unique([tripId, order])
   @@map("trip_media")
+}
+
+// ─── TripCalendar ─────────────────────────────────────────────────────────────
+
+model TripCalendar {
+  id           String         @id @default(cuid())
+  tripId       String
+  startingDate DateTime
+  endingDate   DateTime
+  places       Int
+  status       CalendarStatus @default(ACTIVE)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  // Relations
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@map("trip_calendar")
+}
+
+// ─── TripProgram ──────────────────────────────────────────────────────────────
+
+model TripProgram {
+  id        String   @id @default(cuid())
+  tripId    String
+  dayNumber Int
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  trip        Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  itineraries TripItinerary[]
+
+  @@unique([tripId, dayNumber])
+  @@map("trip_program")
+}
+
+model TripItinerary {
+  id           String       @id @default(cuid())
+  title        String?
+  description  String?
+  time         DateTime?
+  locationId   String
+  tripLocation TripLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  programId    String
+  program      TripProgram  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  order        Int
+  @@unique([programId, order])
+  @@map("trip_itinerary")
 }

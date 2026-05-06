@@ -59,6 +59,7 @@ export function FormDialog({
           form={formId}
           className="flex-1"
           type="submit"
+          variant="default"
           disabled={!canSubmit || isPending}
         >
           {isPending ? <Spinner className="w-4 h-4" /> : submitLabel}
