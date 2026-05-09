@@ -118,6 +118,7 @@ function RouteComponent() {
               >
                 <button
                   onClick={() => setEmailNotifications(!emailNotifications)}
+                  aria-label="Toggle email notifications"
                   className={`
                     relative inline-flex h-5 w-9 items-center rounded-full transition-colors
                     ${emailNotifications ? "bg-primary" : "bg-muted"}
@@ -138,6 +139,7 @@ function RouteComponent() {
               >
                 <button
                   onClick={() => setMarketingEmails(!marketingEmails)}
+                  aria-label="Toggle marketing emails"
                   className={`
                     relative inline-flex h-5 w-9 items-center rounded-full transition-colors
                     ${marketingEmails ? "bg-primary" : "bg-muted"}
