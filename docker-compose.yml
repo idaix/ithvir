@@ -4,10 +4,10 @@ services:
     container_name: ithvir-garage
     restart: unless-stopped
     ports:
-      - "3900:3900"   # S3 API
-      - "3901:3901"   # RPC (inter-node)
-      - "3902:3902"   # Web endpoint
-      - "3903:3903"   # Admin API
+      - "3900:3900" # S3 API
+      - "3901:3901" # RPC (inter-node)
+      - "3902:3902" # Web endpoint
+      - "3903:3903" # Admin API
     volumes:
       - ./infra/garage/garage.toml:/etc/garage.toml:ro
       - garage_meta:/var/lib/garage/meta
@@ -20,7 +20,26 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+  postgres:
+    image: postgres:17-alpine
+    container_name: ithvir-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432" # Only exposed for local dev tools (Prisma Studio, etc.)
+    environment:
+      POSTGRES_USER: { POSTGRES_USER }
+      POSTGRES_PASSWORD: { POSTGRES_PASSWORD }
+      POSTGRES_DB: { POSTGRES_DB }
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U { POSTGRES_USER } -d { POSTGRES_DB }"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   garage_meta:
   garage_data:
+  postgres_data:

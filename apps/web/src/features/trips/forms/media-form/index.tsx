@@ -74,6 +74,8 @@ export function MediaForm({ initialData }: ITripForm) {
           }
         });
         xhr.addEventListener("error", () => {
+          console.error("Upload error", xhr.statusText);
+
           reject(new Error("Network error"));
         });
         xhr.open("PUT", uploadUrl, true);

@@ -57,14 +57,15 @@ fi
 echo ""
 echo "🔑 Creating API key: $KEY_NAME..."
 KEY_INFO=$(garage key create "$KEY_NAME" 2>/dev/null || garage key info "$KEY_NAME" 2>/dev/null)
-KEY_ID=$(echo "$KEY_INFO" | grep -oP '(?<=Key ID: )GK[^\s]+')
-SECRET_KEY=$(echo "$KEY_INFO" | grep -oP '(?<=Secret key: )[0-9a-f]+')
+KEY_ID=$(echo "$KEY_INFO" | grep 'Key ID:' | sed 's/.*Key ID: //')
+SECRET_KEY=$(echo "$KEY_INFO" | grep 'Secret key:' | sed 's/.*Secret key: //')
+
 
 if [ -z "$KEY_ID" ] || [ -z "$SECRET_KEY" ]; then
   # Key may already exist – fetch existing info
   KEY_INFO=$(garage key info "$KEY_NAME" 2>/dev/null)
-  KEY_ID=$(echo "$KEY_INFO" | grep -oP '(?<=Key ID: )GK[^\s]+')
-  SECRET_KEY=$(echo "$KEY_INFO" | grep -oP '(?<=Secret key: )[0-9a-f]+')
+  KEY_ID=$(echo "$KEY_INFO" | grep 'Key ID:' | sed 's/.*Key ID: //')
+  SECRET_KEY=$(echo "$KEY_INFO" | grep 'Secret key:' | sed 's/.*Secret key: //')
 fi
 
 echo "✅ Key ready."
@@ -90,7 +91,6 @@ echo "✅ Website access enabled."
 
 echo ""
 echo "🌐 Setting CORS for origin: $CORS_ORIGIN ..."
-# Note: Garage CLI v2 manages CORS via bucket website --allow-cors
 garage bucket website --allow-cors "$CORS_ORIGIN" "$BUCKET"
 
 # ---------------------------------------------------------------------------
@@ -118,3 +118,13 @@ echo "  VITE_GARAGE_S3_BUCKET=$BUCKET"
 echo "  VITE_GARAGE_S3_PUBLIC_URL=http://$BUCKET.web.garage.localhost:3902"
 echo ""
 echo "============================================================"
+
+# ---------------------------------------------------------------------------
+# 7. Apply CORS for S3 API Endpoint
+# ---------------------------------------------------------------------------
+echo ""
+echo "============================================================"
+echo "  ✅ Applying CORS rules to the S3 API Endpoint..."
+echo "============================================================"
+GARAGE_S3_ACCESS_KEY_ID=$KEY_ID GARAGE_S3_SECRET_ACCESS_KEY=$SECRET_KEY node ../../packages/storage/scripts/init-cors.mjs
+
