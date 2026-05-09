@@ -11,6 +11,7 @@ import {
   useCreateDialog,
 } from "@/features/trips";
 import DashboardContentLayout from "@/components/dashboard/layout";
+import { useDashboardHeader } from "../../route";
 
 export const Route = createFileRoute(
   "/(protected)/dashboard/trips/create/$tripId",
@@ -53,15 +54,18 @@ function RouteComponent() {
   });
 
   const liveData = trip ?? initialData;
+  const { setTitle } = useDashboardHeader();
 
   // open create dialog
   useEffect(() => {
     if (params.tripId === "new") {
       createDialog.onOpen();
+      setTitle("New Trip");
     } else {
       createDialog.onClose();
+      setTitle(liveData?.title ?? "Trip Details");
     }
-  }, [params.tripId, createDialog.onOpen]);
+  }, [params.tripId, createDialog.onOpen, setTitle, liveData?.title]);
 
   return (
     <>

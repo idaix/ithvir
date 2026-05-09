@@ -6,13 +6,28 @@ import {
 } from "@/components/ui/sidebar";
 import DashboardSidebar from "@/components/dashboard/sidebar";
 import { authClient } from "@/lib/auth-client";
+import { createContext, useContext, useState } from "react";
 
 export const Route = createFileRoute("/(protected)/dashboard")({
   component: RouteComponent,
 });
 
+export const DashboardHeaderContext = createContext<{
+  title: React.ReactNode;
+  setTitle: (title: React.ReactNode) => void;
+} | null>(null);
+
+export function useDashboardHeader() {
+  const context = useContext(DashboardHeaderContext);
+  if (!context) {
+    throw new Error("useDashboardHeader must be used within a DashboardHeaderContext.Provider");
+  }
+  return context;
+}
+
 function RouteComponent() {
   const { session } = Route.useRouteContext();
+  const [title, setTitle] = useState<React.ReactNode>(`Welcome ${session.data?.user?.name || ""}`);
 
   const { data: organizations } = authClient.useListOrganizations();
 
@@ -21,22 +36,24 @@ function RouteComponent() {
   }
 
   return (
-    <SidebarProvider>
-      <DashboardSidebar organization={organizations[0]} />
-      <SidebarInset>
-        <header className="flex h-10 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-          <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />{" "}
-            <span className="text-muted-foreground">
-              Welcome {session.data?.user.name}
-            </span>
-          </div>
-        </header>
+    <DashboardHeaderContext.Provider value={{ title, setTitle }}>
+      <SidebarProvider>
+        <DashboardSidebar organization={organizations[0]} />
+        <SidebarInset>
+          <header className="flex h-10 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+            <div className="flex items-center gap-2 px-4">
+              <SidebarTrigger className="-ml-1" />{" "}
+              <span className="text-muted-foreground font-medium">
+                {title}
+              </span>
+            </div>
+          </header>
 
-        <div className="flex-1 overflow-auto bg-muted/50">
-          <Outlet />
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+          <div className="flex-1 overflow-auto bg-muted/50">
+            <Outlet />
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </DashboardHeaderContext.Provider>
   );
 }

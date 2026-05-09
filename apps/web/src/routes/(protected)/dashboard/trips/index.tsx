@@ -4,6 +4,8 @@ import { trpc } from "@/utils/trpc";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon, MapIcon } from "lucide-react";
+import { useEffect } from "react";
+import { useDashboardHeader } from "../route";
 
 export const Route = createFileRoute("/(protected)/dashboard/trips/")({
   component: RouteComponent,
@@ -12,6 +14,11 @@ export const Route = createFileRoute("/(protected)/dashboard/trips/")({
 function RouteComponent() {
   const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
   const isEmpty = !trips.data?.length;
+  const { setTitle } = useDashboardHeader();
+
+  useEffect(() => {
+    setTitle("My Trips");
+  }, [setTitle]);
 
   return (
     <DashboardContentLayout>

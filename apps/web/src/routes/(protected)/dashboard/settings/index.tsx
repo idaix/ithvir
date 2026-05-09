@@ -10,7 +10,8 @@ import {
   ChevronRight,
   Palette,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useDashboardHeader } from "../route";
 
 export const Route = createFileRoute("/(protected)/dashboard/settings/")({
   component: RouteComponent,
@@ -62,6 +63,11 @@ function RouteComponent() {
   const navigate = useNavigate();
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [marketingEmails, setMarketingEmails] = useState(false);
+  const { setTitle } = useDashboardHeader();
+
+  useEffect(() => {
+    setTitle("Settings");
+  }, [setTitle]);
 
   return (
     <DashboardContentLayout>

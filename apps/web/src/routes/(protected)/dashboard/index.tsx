@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { trpc } from "@/utils/trpc";
 import DashboardContentLayout from "@/components/dashboard/layout";
+import { useEffect } from "react";
+import { useDashboardHeader } from "./route";
 
 export const Route = createFileRoute("/(protected)/dashboard/")({
   component: RouteComponent,
@@ -9,6 +11,12 @@ export const Route = createFileRoute("/(protected)/dashboard/")({
 
 function RouteComponent() {
   const privateData = useQuery(trpc.privateData.queryOptions());
+  const { session } = Route.useRouteContext();
+  const { setTitle } = useDashboardHeader();
+
+  useEffect(() => {
+    setTitle(`Welcome ${session.data?.user?.name || ""}`);
+  }, [setTitle, session.data?.user?.name]);
 
   return (
     <DashboardContentLayout>
