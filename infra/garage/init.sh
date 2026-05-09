@@ -60,6 +60,7 @@ KEY_INFO=$(garage key create "$KEY_NAME" 2>/dev/null || garage key info "$KEY_NA
 KEY_ID=$(echo "$KEY_INFO" | grep 'Key ID:' | sed 's/.*Key ID: //')
 SECRET_KEY=$(echo "$KEY_INFO" | grep 'Secret key:' | sed 's/.*Secret key: //')
 
+
 if [ -z "$KEY_ID" ] || [ -z "$SECRET_KEY" ]; then
   # Key may already exist – fetch existing info
   KEY_INFO=$(garage key info "$KEY_NAME" 2>/dev/null)
@@ -126,3 +127,4 @@ echo "============================================================"
 echo "  ✅ Applying CORS rules to the S3 API Endpoint..."
 echo "============================================================"
 GARAGE_S3_ACCESS_KEY_ID=$KEY_ID GARAGE_S3_SECRET_ACCESS_KEY=$SECRET_KEY node ../../packages/storage/scripts/init-cors.mjs
+
