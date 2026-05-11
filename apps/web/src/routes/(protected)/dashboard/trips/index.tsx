@@ -1,6 +1,6 @@
 import DashboardContentLayout from "@/components/dashboard/layout";
 import TripCard from "@/features/trips/components/trip-card";
-import { TripDetailSheet } from "@/features/trips/components/trip-sheet";
+import { TripDetailSheet } from "@/features/trips/components/trip-sheet-detailed";
 import type { TripSummary } from "@/features/trips/type";
 import { trpc } from "@/utils/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

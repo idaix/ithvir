@@ -72,14 +72,6 @@ function RouteComponent() {
   return (
     <DashboardContentLayout>
       <div className="mx-auto max-w-2xl space-y-8">
-        {/* Header */}
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your preferences and account settings.
-          </p>
-        </div>
-
         {/* Appearance */}
         <section className="space-y-3">
           <div className="flex items-center gap-2">
