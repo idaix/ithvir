@@ -32,19 +32,21 @@ export const DateField = ({ label, description, disabled }: DateFieldProps) => {
       {label && <FieldLabel htmlFor={field.name}>{label}</FieldLabel>}
 
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            id={field.name}
-            className="w-full justify-between font-normal"
-            aria-invalid={isInvalid}
-          >
-            {field.state.value
-              ? field.state.value.toLocaleDateString()
-              : "Select date"}
-            <ChevronDownIcon className="h-4 w-4 opacity-50" />
-          </Button>
-        </PopoverTrigger>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              id={field.name}
+              className="w-full justify-between font-normal"
+              aria-invalid={isInvalid}
+            >
+              {field.state.value
+                ? field.state.value.toLocaleDateString()
+                : "Select date"}
+              <ChevronDownIcon className="h-4 w-4 opacity-50" />
+            </Button>
+          }
+        ></PopoverTrigger>
 
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar

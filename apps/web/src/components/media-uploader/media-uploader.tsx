@@ -46,12 +46,15 @@ export interface ImageUploadProps {
   className?: string;
   defaultImages?: SortableImage[];
   onImagesChange?: (images: SortableImage[], isUploading: boolean) => void;
-  uploadFn?: (file: File, onProgress: (progress: number) => void) => Promise<{ key: string; url: string }>;
+  uploadFn?: (
+    file: File,
+    onProgress: (progress: number) => void,
+  ) => Promise<{ key: string; url: string }>;
 }
 
 export function Pattern({
   maxFiles = 5,
-  maxSize = 3 * 1024 * 1024,
+  maxSize = 10 * 1024 * 1024,
   accept = "image/*",
   className,
   defaultImages = [],
@@ -151,11 +154,23 @@ export function Pattern({
           clearInterval(interval);
           setImages((prev) =>
             prev.map((img) =>
-              img.id === imageFile.id ? { ...img, progress: 100, status: "completed" as const, key: "mock-key", url: img.preview } : img
-            )
+              img.id === imageFile.id
+                ? {
+                    ...img,
+                    progress: 100,
+                    status: "completed" as const,
+                    key: "mock-key",
+                    url: img.preview,
+                  }
+                : img,
+            ),
           );
         } else {
-          setImages((prev) => prev.map((img) => img.id === imageFile.id ? { ...img, progress } : img));
+          setImages((prev) =>
+            prev.map((img) =>
+              img.id === imageFile.id ? { ...img, progress } : img,
+            ),
+          );
         }
       }, 100);
       return;
@@ -163,26 +178,43 @@ export function Pattern({
 
     try {
       const { key, url } = await uploadFn(imageFile.file, (progress) => {
-        setImages((prev) => prev.map((img) => img.id === imageFile.id ? { ...img, progress } : img));
+        setImages((prev) =>
+          prev.map((img) =>
+            img.id === imageFile.id ? { ...img, progress } : img,
+          ),
+        );
       });
-      
+
       setImages((prev) =>
         prev.map((img) =>
-          img.id === imageFile.id ? { ...img, progress: 100, status: "completed" as const, key, url } : img
-        )
+          img.id === imageFile.id
+            ? { ...img, progress: 100, status: "completed" as const, key, url }
+            : img,
+        ),
       );
 
       // update allImages with actual URL and key once done
       setAllImages((prev) =>
-        prev.map((img) => (img.id === imageFile.id ? { ...img, src: url, key: key } : img))
+        prev.map((img) =>
+          img.id === imageFile.id ? { ...img, src: url, key: key } : img,
+        ),
       );
     } catch (err: any) {
       setImages((prev) =>
         prev.map((img) =>
-          img.id === imageFile.id ? { ...img, status: "error" as const, error: err.message || "Upload failed" } : img
-        )
+          img.id === imageFile.id
+            ? {
+                ...img,
+                status: "error" as const,
+                error: err.message || "Upload failed",
+              }
+            : img,
+        ),
       );
-      setErrors((prev) => [...prev, `${imageFile.file.name}: ${err.message || "Upload failed"}`]);
+      setErrors((prev) => [
+        ...prev,
+        `${imageFile.file.name}: ${err.message || "Upload failed"}`,
+      ]);
     }
   };
 

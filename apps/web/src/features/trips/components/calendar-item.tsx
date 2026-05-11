@@ -23,7 +23,7 @@ const CalendarItem = ({ cal, deleteMutation }: CalendarItemProps) => {
     start.getFullYear() === end.getFullYear();
 
   return (
-    <div className="group relative flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="group relative flex flex-col gap-3 rounded-xl border bg-card p-4 transition-all sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       {/* Main content */}
       <div className="flex items-start gap-3 sm:items-center">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 sm:h-10 sm:w-10">
@@ -76,9 +76,9 @@ const CalendarItem = ({ cal, deleteMutation }: CalendarItemProps) => {
       {/* Delete action - full width on mobile, subtle on desktop */}
       <Button
         type="button"
-        variant="ghost"
+        variant="destructive-outline"
         size="sm"
-        className="h-10 w-full gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive active:bg-destructive/20 sm:h-9 sm:w-auto sm:rounded-md sm:px-3 sm:opacity-0 sm:group-hover:opacity-100"
+        className="opacity-0 group-hover:opacity-100"
         onClick={() => deleteMutation.mutate({ id: cal.id })}
         disabled={deleteMutation.isPending}
       >

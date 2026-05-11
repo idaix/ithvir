@@ -88,7 +88,11 @@ const TripCard = ({ data }: IParams) => {
           <div className="absolute bottom-3 left-3 text-white">
             <span className="text-xs font-medium opacity-70">from</span>
             <span className="ml-1 text-base font-bold">
-              ${lowestPrice.toLocaleString()}
+              {/* SHOW PRICE IN DZD CURRENCY */}
+              {lowestPrice.toLocaleString("en-US", {
+                style: "currency",
+                currency: "DZD",
+              })}
             </span>
           </div>
         )}

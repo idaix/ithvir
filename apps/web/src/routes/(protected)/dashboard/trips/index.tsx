@@ -1,10 +1,12 @@
 import DashboardContentLayout from "@/components/dashboard/layout";
 import TripCard from "@/features/trips/components/trip-card";
+import { TripDetailSheet } from "@/features/trips/components/trip-sheet";
+import type { TripSummary } from "@/features/trips/type";
 import { trpc } from "@/utils/trpc";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon, MapIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDashboardHeader } from "../route";
 
 export const Route = createFileRoute("/(protected)/dashboard/trips/")({
@@ -12,27 +14,41 @@ export const Route = createFileRoute("/(protected)/dashboard/trips/")({
 });
 
 function RouteComponent() {
+  const queryClient = useQueryClient();
   const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
   const isEmpty = !trips.data?.length;
   const { setTitle } = useDashboardHeader();
+
+  const [selectedTrip, setSelectedTrip] = useState<TripSummary | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  // Wire up your actual delete mutation here
+  const deleteMutation = () => {
+    console.log("delete trip");
+  };
 
   useEffect(() => {
     setTitle("My Trips");
   }, [setTitle]);
 
+  const handleCardClick = (trip: TripSummary) => {
+    setSelectedTrip(trip);
+    setSheetOpen(true);
+  };
+
+  const handleSheetOpenChange = (open: boolean) => {
+    setSheetOpen(open);
+    if (!open) setSelectedTrip(null);
+  };
+
   return (
     <DashboardContentLayout>
       {/* Page header */}
       <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            My Trips
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {trips.data?.length ?? 0} trip{trips.data?.length !== 1 ? "s" : ""}{" "}
-            created
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          {trips.data?.length ?? 0} trip{trips.data?.length !== 1 ? "s" : ""}{" "}
+          created
+        </p>
 
         <Link
           to="/dashboard/trips/create/$tripId"
@@ -83,15 +99,18 @@ function RouteComponent() {
             </span>
           </Link>
 
-          {/* Trip cards */}
+          {/* Trip cards — no Link wrapper, click opens sheet */}
           {trips.data?.map((trip) => (
-            <Link
+            <div
               key={trip.id}
-              to="/dashboard/trips/create/$tripId"
-              params={{ tripId: trip.id }}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleCardClick(trip)}
+              onKeyDown={(e) => e.key === "Enter" && handleCardClick(trip)}
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-2xl"
             >
               <TripCard data={trip} />
-            </Link>
+            </div>
           ))}
         </div>
       )}
@@ -113,6 +132,15 @@ function RouteComponent() {
           ))}
         </div>
       )}
+
+      {/* Detail sheet */}
+      <TripDetailSheet
+        trip={selectedTrip}
+        open={sheetOpen}
+        onOpenChange={handleSheetOpenChange}
+        onDelete={(id) => deleteMutation}
+        isDeleting={false}
+      />
     </DashboardContentLayout>
   );
 }

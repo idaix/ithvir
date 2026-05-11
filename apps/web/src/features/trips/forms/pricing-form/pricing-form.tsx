@@ -102,35 +102,6 @@ export function PricingForm({ initialData }: ITripForm) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex items-center justify-between border-b pb-4">
-        <div>
-          <h3 className="text-sm font-medium">Basic Pricing</h3>
-          <p className="text-xs text-muted-foreground">
-            Add price tiers for different categories (e.g. Adult, Child).
-          </p>
-        </div>
-        {/* Toggle Mode header */}
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            type="button"
-            className="pointer-events-none h-7 px-3 text-xs"
-          >
-            Basic
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            disabled
-            className="h-7 px-3 text-xs opacity-50"
-          >
-            Advanced (Soon)
-          </Button>
-        </div>
-      </div>
-
       <div className="rounded-md border p-1 bg-card">
         <table className="w-full text-sm">
           <thead>
