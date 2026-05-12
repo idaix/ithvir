@@ -5,3 +5,4 @@ export { LocationsForm as Step4 } from "./location-form/locations-form";
 export { PricingForm as Step5 } from "./pricing-form";
 export { ProgramForm as StepProgram } from "./program-form/program-form";
 export { MediaForm as Step7 } from "./media-form";
+export { PublishForm as Step8 } from "./publish-form/publish-form";

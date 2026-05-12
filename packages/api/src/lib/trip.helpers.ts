@@ -1,4 +1,4 @@
-import prisma, { ItineraryType } from "@ithvir/db";
+import prisma, { ItineraryType, TripStatus } from "@ithvir/db";
 import { TRPCError } from "@trpc/server";
 
 export type LocationType = {
@@ -93,4 +93,61 @@ export async function calculateNextOrder(tripId: string, type: ItineraryType) {
   });
 
   return (maxOrder._max.order ?? -1) + 1;
+}
+
+// ─── Publish helpers ─────────────────────────────────────────────────────────
+
+export function buildPublicUrl(orgSlug: string, tripSlug: string): string {
+  return `/${orgSlug}/trips/${tripSlug}`;
+}
+
+/**
+ * Fetches a trip by org slug + trip slug and asserts it is currently PUBLISHED.
+ * Throws NOT_FOUND for missing or non-published trips (no information leakage).
+ */
+export async function assertTripPublished(
+  organizationSlug: string,
+  tripSlug: string,
+) {
+  const trip = await prisma.trip.findFirst({
+    where: {
+      slug: tripSlug,
+      organization: { slug: organizationSlug },
+    },
+    include: {
+      organization: {
+        select: { id: true, name: true, slug: true, logo: true },
+      },
+      prices: true,
+      locations: {
+        include: { location: true },
+        orderBy: { order: "asc" },
+      },
+      medias: { orderBy: { order: "asc" } },
+      calendars: {
+        where: { status: "ACTIVE" },
+        orderBy: { startingDate: "asc" },
+      },
+      programs: {
+        orderBy: { dayNumber: "asc" },
+        include: {
+          itineraries: {
+            orderBy: { order: "asc" },
+            include: {
+              tripLocation: { include: { location: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!trip || trip.status !== TripStatus.PUBLISHED) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Trip not found",
+    });
+  }
+
+  return trip;
 }

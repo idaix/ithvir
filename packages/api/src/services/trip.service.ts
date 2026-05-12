@@ -1,6 +1,8 @@
 import prisma, { CalendarStatus, ItineraryType, MediaType } from "@ithvir/db";
 import {
   assertTripOwner,
+  assertTripPublished,
+  buildPublicUrl,
   calculateNextOrder,
   findOrCreateLocation,
   generateSlug,
@@ -10,6 +12,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { generateUploadUrl, getStorageEnv } from "@ithvir/storage";
 
+// slug is intentionally excluded — it is locked on first publish and must never be mutated via update
 type UpdateTripInput = {
   id: string;
   title?: string | undefined;
@@ -299,6 +302,135 @@ export const TripService = {
 
     return { success: true };
   },
+
+  // ─── Publish flow ───────────────────────────────────────────────────────────────
+
+  async checkPublishReadiness(
+    tripId: string,
+  ): Promise<{ ready: boolean; missing: string[] }> {
+    const trip = await prisma.trip.findUnique({
+      where: { id: tripId },
+      include: {
+        prices: true,
+        medias: true,
+        locations: true,
+        calendars: { where: { status: "ACTIVE" } },
+        programs: { include: { itineraries: true } },
+      },
+    });
+
+    if (!trip) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Trip not found" });
+    }
+
+    const missing: string[] = [];
+
+    if (!trip.title?.trim()) missing.push("title");
+    if (!trip.description?.trim()) missing.push("description");
+    if (trip.prices.length === 0) missing.push("at least one price");
+    if (trip.medias.length === 0)
+      missing.push("at least one media (cover image)");
+    if (trip.calendars.length === 0)
+      missing.push("at least one active calendar date");
+    if (!trip.locations.some((l) => l.type === "MEETING_POINT")) {
+      missing.push("at least one meeting point location");
+    }
+    const hasItinerary = trip.programs.some((p) => p.itineraries.length > 0);
+    if (!hasItinerary)
+      missing.push("at least one program day with an itinerary");
+
+    return { ready: missing.length === 0, missing };
+  },
+
+  async publish(tripId: string, organizationId: string) {
+    await assertTripOwner(tripId, organizationId);
+
+    const readiness = await TripService.checkPublishReadiness(tripId);
+    if (!readiness.ready) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `Trip is not ready to publish: ${readiness.missing.join(", ")}`,
+        cause: readiness.missing,
+      });
+    }
+
+    const trip = await prisma.trip.findUnique({
+      where: { id: tripId },
+      include: { organization: true },
+    });
+
+    if (!trip) throw new TRPCError({ code: "NOT_FOUND" });
+
+    const publicUrl = buildPublicUrl(trip.organization.slug, trip.slug);
+
+    const published = await prisma.trip.update({
+      where: { id: tripId },
+      data: {
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+        slugLocked: true,
+      },
+      include: { organization: true },
+    });
+
+    return { ...published, publicUrl };
+  },
+
+  async getPublished(organizationSlug: string, tripSlug: string) {
+    const trip = await assertTripPublished(organizationSlug, tripSlug);
+
+    return {
+      ...trip,
+      publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
+      // availablePlaces is currently the raw calendar capacity — no booking model yet
+      calendars: trip.calendars.map((cal) => ({
+        ...cal,
+        availablePlaces: cal.places,
+      })),
+    };
+  },
+
+  async unpublish(tripId: string, organizationId: string) {
+    await assertTripOwner(tripId, organizationId);
+    // slugLocked stays true — slug is permanently locked after first publish
+    return prisma.trip.update({
+      where: { id: tripId },
+      data: { status: "DRAFT", publishedAt: null },
+      include: { organization: true },
+    });
+  },
+
+  async runExpiryCheck(): Promise<{ archived: string[] }> {
+    const publishedTrips = await prisma.trip.findMany({
+      where: { status: "PUBLISHED" },
+      include: {
+        calendars: { where: { status: "ACTIVE" } },
+      },
+    });
+
+    const now = new Date();
+    const toArchive: string[] = [];
+
+    for (const trip of publishedTrips) {
+      // A trip expires only when ALL active calendars have ended
+      const allEnded =
+        trip.calendars.length > 0 &&
+        trip.calendars.every((cal) => cal.endingDate < now);
+
+      if (allEnded) {
+        toArchive.push(trip.id);
+      }
+    }
+
+    if (toArchive.length > 0) {
+      await prisma.trip.updateMany({
+        where: { id: { in: toArchive } },
+        data: { status: "ARCHIVED" },
+      });
+    }
+
+    return { archived: toArchive };
+  },
 };
 
 // ─── TripCalendarService ──────────────────────────────────────────────────────
@@ -501,5 +633,90 @@ export const TripProgramService = {
     });
 
     return deleted;
+  },
+};
+
+// ─── TripPreviewService ───────────────────────────────────────────────────────
+
+type PreviewToken = { tripId: string; expiresAt: number };
+
+// In-memory store — tokens do not survive server restarts (acceptable for MVP)
+const previewTokenStore = new Map<string, PreviewToken>();
+
+const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+export const TripPreviewService = {
+  async generateToken(tripId: string, organizationId: string): Promise<string> {
+    await assertTripOwner(tripId, organizationId);
+
+    const token = crypto.randomUUID();
+    previewTokenStore.set(token, {
+      tripId,
+      expiresAt: Date.now() + PREVIEW_TTL_MS,
+    });
+
+    return token;
+  },
+
+  async getPreview(token: string) {
+    const entry = previewTokenStore.get(token);
+
+    if (!entry) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Invalid or expired preview token",
+      });
+    }
+
+    if (entry.expiresAt < Date.now()) {
+      previewTokenStore.delete(token);
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Preview token has expired",
+      });
+    }
+
+    const trip = await prisma.trip.findUnique({
+      where: { id: entry.tripId },
+      include: {
+        organization: {
+          select: { id: true, name: true, slug: true, logo: true },
+        },
+        prices: true,
+        locations: {
+          include: { location: true },
+          orderBy: { order: "asc" },
+        },
+        medias: { orderBy: { order: "asc" } },
+        calendars: {
+          where: { status: "ACTIVE" },
+          orderBy: { startingDate: "asc" },
+        },
+        programs: {
+          orderBy: { dayNumber: "asc" },
+          include: {
+            itineraries: {
+              orderBy: { order: "asc" },
+              include: {
+                tripLocation: { include: { location: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!trip) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Trip not found" });
+    }
+
+    return {
+      ...trip,
+      publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
+      calendars: trip.calendars.map((cal) => ({
+        ...cal,
+        availablePlaces: cal.places,
+      })),
+    };
   },
 };

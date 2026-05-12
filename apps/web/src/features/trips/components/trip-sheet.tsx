@@ -62,6 +62,14 @@ const statusConfig: Record<
     label: "In Progress",
     className: "bg-amber-950 text-amber-400 border-amber-800",
   },
+  COMPLETED: {
+    label: "Completed",
+    className: "bg-emerald-950 text-emerald-400 border-emerald-800",
+  },
+  ARCHIVED: {
+    label: "Archived",
+    className: "bg-zinc-800 text-zinc-300 border-zinc-700",
+  },
 };
 
 const formatPrice = (price: string, currency = "DZD") => {

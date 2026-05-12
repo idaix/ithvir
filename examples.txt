@@ -1,0 +1,160 @@
+basic:
+import { ReactQRCode } from '@lglab/react-qr-code'
+
+export const Demo = () => {
+  return <ReactQRCode marginSize={2} size={256} value='https://reactqrcode.com' />
+}
+
+data module (i want circle style)
+import { ReactQRCode } from '@lglab/react-qr-code'
+
+export const Demo = () => {
+  return (
+    <div className='flex flex-wrap gap-4'>
+      <ReactQRCode
+        dataModulesSettings={{
+          style: 'leaf',
+          color: '#4267B2',
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+      <ReactQRCode
+        dataModulesSettings={{
+          style: 'circle',
+          color: '#4267B2',
+          randomSize: true,
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+      <ReactQRCode
+        dataModulesSettings={{
+          style: 'vertical-line',
+          color: '#4267B2',
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+    </div>
+  )
+}
+
+
+finder pattern
+
+import { ReactQRCode } from '@lglab/react-qr-code'
+
+export const Demo = () => {
+  return (
+    <div className='flex flex-wrap gap-4'>
+      <ReactQRCode
+        finderPatternInnerSettings={{
+          style: 'leaf-lg',
+          color: '#4267B2',
+        }}
+        finderPatternOuterSettings={{
+          style: 'leaf-lg',
+          color: '#4267B2',
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+      <ReactQRCode
+        finderPatternInnerSettings={{
+          style: 'pinched-square',
+          color: '#4267B2',
+        }}
+        finderPatternOuterSettings={{
+          style: 'pinched-square',
+          color: '#4267B2',
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+      <ReactQRCode
+        finderPatternInnerSettings={{
+          style: 'heart',
+          color: '#4267B2',
+        }}
+        finderPatternOuterSettings={{
+          style: 'rounded',
+          color: '#4267B2',
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+    </div>
+  )
+}
+
+
+background
+
+import { ReactQRCode } from '@lglab/react-qr-code'
+
+export const Demo = () => {
+  return <ReactQRCode background='#f0f0f0' size={256} value='https://reactqrcode.com' />
+}
+
+image (put ithvir logo)
+
+import { ReactQRCode } from '@lglab/react-qr-code'
+
+export const Demo = () => {
+  return (
+    <div className='flex flex-wrap gap-4'>
+      <ReactQRCode
+        imageSettings={{
+          src: 'https://reactqrcode.com/images/logo-60.png',
+          width: 60,
+          height: 60,
+          excavate: true,
+          opacity: 1,
+        }}
+        marginSize={2}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+    </div>
+  )
+}
+
+
+download
+
+import { ReactQRCode, type ReactQRCodeRef } from '@lglab/react-qr-code'
+import { useRef } from 'react'
+
+import { Button } from '@/components/ui/button'
+
+export const Demo = () => {
+  const ref = useRef<ReactQRCodeRef>(null)
+
+  const handleDownload = () => {
+    ref.current?.download({
+      name: 'download-demo',
+      format: 'png',
+      size: 1000,
+    })
+  }
+
+  return (
+    <div className='flex flex-col items-center gap-2'>
+      <ReactQRCode
+        background='#FFFFFF'
+        marginSize={2}
+        ref={ref}
+        size={256}
+        value='https://reactqrcode.com'
+      />
+      <Button onClick={handleDownload}>Download PNG</Button>
+    </div>
+  )
+}

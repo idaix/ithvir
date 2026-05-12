@@ -85,8 +85,8 @@ export interface FileRoutesByFullPath {
   '/': typeof publicIndexRoute
   '/dashboard/': typeof protectedDashboardIndexRoute
   '/auth/': typeof publicAuthIndexRoute
-  '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
-  '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
+  '/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
+  '/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
   '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
 }
 export interface FileRoutesByTo {
@@ -121,8 +121,8 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/'
     | '/auth/'
-    | '/dashboard/settings'
-    | '/dashboard/trips'
+    | '/dashboard/settings/'
+    | '/dashboard/trips/'
     | '/dashboard/trips/create/$tripId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -215,14 +215,14 @@ declare module '@tanstack/react-router' {
     '/(protected)/dashboard/trips/': {
       id: '/(protected)/dashboard/trips/'
       path: '/trips'
-      fullPath: '/dashboard/trips'
+      fullPath: '/dashboard/trips/'
       preLoaderRoute: typeof protectedDashboardTripsIndexRouteImport
       parentRoute: typeof protectedDashboardRouteRoute
     }
     '/(protected)/dashboard/settings/': {
       id: '/(protected)/dashboard/settings/'
       path: '/settings'
-      fullPath: '/dashboard/settings'
+      fullPath: '/dashboard/settings/'
       preLoaderRoute: typeof protectedDashboardSettingsIndexRouteImport
       parentRoute: typeof protectedDashboardRouteRoute
     }

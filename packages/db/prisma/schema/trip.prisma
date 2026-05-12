@@ -2,6 +2,8 @@ enum TripStatus {
   DRAFT
   PUBLISHED
   IN_PROGRESS
+  COMPLETED
+  ARCHIVED
 }
 
 enum CalendarStatus {
@@ -29,6 +31,9 @@ model Trip {
   status         TripStatus  @default(DRAFT)
   pricingMode    PricingMode @default(BASIC)
   slug           String      @unique @db.VarChar(255)
+  slugLocked     Boolean     @default(false)
+  publishedAt    DateTime?
+  qrCodeUrl      String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
   numberOfDays   Int         @default(1)

@@ -79,6 +79,16 @@ const statusConfig: Record<
     className: "bg-amber-950 text-amber-400 border-amber-800",
     icon: <Activity className="h-3 w-3" />,
   },
+  COMPLETED: {
+    label: "Completed",
+    className: "bg-emerald-950 text-emerald-400 border-emerald-800",
+    icon: <Check className="h-3 w-3" />,
+  },
+  ARCHIVED: {
+    label: "Archived",
+    className: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    icon: <Flag className="h-3 w-3" />,
+  },
 };
 
 const formatPrice = (price: string, currency = "DZD") => {
