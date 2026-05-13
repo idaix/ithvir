@@ -47,6 +47,7 @@ export function PublishForm({ initialData }: ITripForm) {
         <PublishedState url={publicUrl} slug={initialData?.slug} />
       ) : (
         <UnpublishedState
+          tripId={initialData?.id ?? ""}
           isPending={publishMutation.isPending}
           onPublish={handlePublish}
         />
