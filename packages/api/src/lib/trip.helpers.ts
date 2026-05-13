@@ -47,7 +47,10 @@ export async function assertTripOwner(
   });
 
   if (!trip) {
-    console.warn("[assertTripOwner] Trip not found", { tripId, organizationId });
+    console.warn("[assertTripOwner] Trip not found", {
+      tripId,
+      organizationId,
+    });
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "You are not authorized to modify this trip",
@@ -66,7 +69,10 @@ export async function assertTripOwner(
     });
   }
 
-  console.debug("[assertTripOwner] Authorization successful", { tripId, organizationId });
+  console.debug("[assertTripOwner] Authorization successful", {
+    tripId,
+    organizationId,
+  });
 }
 
 export async function findOrCreateLocation(location: LocationType) {
@@ -98,7 +104,7 @@ export async function calculateNextOrder(tripId: string, type: ItineraryType) {
 // ─── Publish helpers ─────────────────────────────────────────────────────────
 
 export function buildPublicUrl(orgSlug: string, tripSlug: string): string {
-  return `/${orgSlug}/trips/${tripSlug}`;
+  return `/${orgSlug}/${tripSlug}`;
 }
 
 /**
