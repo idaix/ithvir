@@ -308,6 +308,31 @@ export const TripDetailSheet = ({
             </Section>
           )}
 
+          {/* display trip included and excluded, both in a one section */}
+          {trip.included || trip.excluded ? (
+            <Section
+              icon={<Tag className="h-4 w-4" />}
+              title="Inclusions & Exclusions"
+            >
+              {trip.included && (
+                <div>
+                  <p className="text-xs font-semibold">Included</p>
+                  <p className="whitespace-pre-line text-xs text-muted-foreground">
+                    {trip.included}
+                  </p>
+                </div>
+              )}
+              {trip.excluded && (
+                <div>
+                  <p className="text-xs font-semibold">Excluded</p>
+                  <p className="whitespace-pre-line text-xs text-muted-foreground">
+                    {trip.excluded}
+                  </p>
+                </div>
+              )}
+            </Section>
+          ) : null}
+
           <Separator />
 
           {/* Advanced Locations Section */}
@@ -341,12 +366,6 @@ export const TripDetailSheet = ({
                                 {loc.location.address}
                               </p>
                             )}
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-[10px] font-mono text-muted-foreground/70 bg-background px-1.5 py-0.5 rounded">
-                                {formatDecimal(loc.location.latitude)},{" "}
-                                {formatDecimal(loc.location.longitude)}
-                              </span>
-                            </div>
                           </div>
                         </div>
                       ))}
@@ -379,12 +398,6 @@ export const TripDetailSheet = ({
                                 {loc.location.address}
                               </p>
                             )}
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="text-[10px] font-mono text-muted-foreground/70 bg-background px-1.5 py-0.5 rounded">
-                                {formatDecimal(loc.location.latitude)},{" "}
-                                {formatDecimal(loc.location.longitude)}
-                              </span>
-                            </div>
                           </div>
                         </div>
                       ))}
@@ -514,57 +527,6 @@ export const TripDetailSheet = ({
 
           <Separator />
 
-          {/* Organization Section */}
-          <Section
-            icon={<Building2 className="h-4 w-4" />}
-            title="Organization"
-          >
-            <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/40 border border-border/50">
-              {trip.organization.logo ? (
-                <img
-                  src={trip.organization.logo}
-                  alt={trip.organization.name}
-                  className="h-10 w-10 rounded-full object-cover border border-border shrink-0"
-                />
-              ) : (
-                <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center shrink-0 border border-border">
-                  <Building2 className="h-4 w-4 text-muted-foreground" />
-                </div>
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-foreground leading-none">
-                  {trip.organization.name}
-                </p>
-                <p className="text-[11px] text-muted-foreground font-mono mt-1">
-                  /{trip.organization.slug}
-                </p>
-                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
-                  <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Fingerprint className="h-3 w-3" />
-                    <span className="font-mono">
-                      {trip.organization.id.slice(0, 16)}…
-                    </span>
-                  </span>
-                  {trip.organization.locationId && (
-                    <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      Loc: {trip.organization.locationId.slice(0, 12)}…
-                    </span>
-                  )}
-                </div>
-                {trip.organization.metadata && (
-                  <div className="mt-1.5 p-1.5 rounded bg-background/50 border border-border/30">
-                    <p className="text-[10px] text-muted-foreground font-mono leading-relaxed break-all">
-                      {trip.organization.metadata}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </Section>
-
-          <Separator />
-
           {/* Technical Timeline / Metadata */}
           <Section
             icon={<Database className="h-4 w-4" />}
@@ -575,7 +537,7 @@ export const TripDetailSheet = ({
                 label="Trip ID"
                 value={
                   <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs text-muted-foreground/70 truncate max-w-[180px]">
+                    <span className="font-mono text-xs text-muted-foreground/70 truncate max-w-45">
                       {trip.id}
                     </span>
                     <Button
@@ -596,8 +558,10 @@ export const TripDetailSheet = ({
               <MetaRow
                 label="Slug"
                 value={
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs">/{trip.slug}</span>
+                  <div className="flex items-center gap-1.5 ">
+                    <span className="font-mono text-xs truncate max-w-45">
+                      /{trip.slug}
+                    </span>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -633,10 +597,10 @@ export const TripDetailSheet = ({
               <MetaRow label="Created" value={formatDate(trip.createdAt)} />
               <MetaRow label="Updated" value={formatDate(trip.updatedAt)} />
               <MetaRow
-                label="Organization ID"
+                label="Provider"
                 value={
                   <span className="font-mono text-[11px] text-muted-foreground/70">
-                    {trip.organization.id}
+                    {trip.organization.name}
                   </span>
                 }
               />
