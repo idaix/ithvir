@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { CollapsibleDescription } from "@/components/collapsible-description";
 
 interface TripDetailSheetProps {
   trip: TripSummary | null;
@@ -303,9 +304,7 @@ export const TripDetailSheet = ({
 
           {trip.description && (
             <Section icon={<Tag className="h-4 w-4" />} title="Description">
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                {trip.description}
-              </p>
+              <CollapsibleDescription description={trip.description} />
             </Section>
           )}
 
