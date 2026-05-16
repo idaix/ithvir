@@ -2,7 +2,7 @@ import { ItineraryType, MediaType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
-import { TripPreviewService, TripService } from "../services/trip.service";
+import { TripPreviewService, TripService, TripAddonService } from "../services/trip.service";
 
 export const tripRouter = router({
   getAll: publicProcedure.query(async () => {
@@ -124,6 +124,33 @@ export const tripRouter = router({
       const organizationId = ctx.session.session.activeOrganizationId as string;
 
       return TripService.upsertPrices(input, organizationId);
+    }),
+
+  upsertAddon: organizationProcedure
+    .input(
+      z.object({
+        id: z.string().optional(),
+        tripId: z.string(),
+        label: z.string().min(1),
+        price: z.number().min(0),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return TripAddonService.upsert(input, organizationId);
+    }),
+
+  deleteAddon: organizationProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      return TripAddonService.delete(input.id, organizationId);
+    }),
+
+  getTripAddons: publicProcedure
+    .input(z.object({ tripId: z.string() }))
+    .query(async ({ input }) => {
+      return TripAddonService.getByTripId(input.tripId);
     }),
 
   createMediaPresignedUrl: organizationProcedure

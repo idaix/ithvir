@@ -48,6 +48,7 @@ import {
   Flag,
   Fingerprint,
   Pin,
+  Plus,
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -110,6 +111,18 @@ const formatDate = (dateStr: string) =>
 const formatDecimal = (val: string | number) => {
   const num = typeof val === "string" ? parseFloat(val) : val;
   return isNaN(num) ? val : num.toFixed(6);
+};
+
+export const calculateTripTotal = (
+  basePrice: string | number,
+  selectedAddons: { price: string | number }[] = []
+) => {
+  const base = typeof basePrice === "string" ? parseFloat(basePrice) : basePrice;
+  const addonsTotal = selectedAddons.reduce((acc, addon) => {
+    const p = typeof addon.price === "string" ? parseFloat(addon.price) : addon.price;
+    return acc + (isNaN(p) ? 0 : p);
+  }, 0);
+  return (isNaN(base) ? 0 : base) + addonsTotal;
 };
 
 export const TripDetailSheet = ({
@@ -458,6 +471,41 @@ export const TripDetailSheet = ({
                 </div>
               </div>
             </Section>
+          )}
+
+          {/* Add-ons Section */}
+          {trip.addons && trip.addons.length > 0 && (
+            <>
+              <Separator />
+              <Section icon={<Plus className="h-4 w-4" />} title="Optional Add-ons">
+                <div className="space-y-2">
+                  <div className="rounded-xl border border-border overflow-hidden">
+                    {trip.addons.map((a, i) => (
+                      <div
+                        key={a.id}
+                        className={`flex items-center justify-between px-3 py-2.5 text-sm ${
+                          i !== trip.addons.length - 1
+                            ? "border-b border-border"
+                            : ""
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <span className="text-muted-foreground font-medium truncate block">
+                            {a.label}
+                          </span>
+                          <span className="text-[10px] font-mono text-muted-foreground/60">
+                            ID: {a.id.slice(0, 12)}…
+                          </span>
+                        </div>
+                        <span className="font-semibold text-foreground tabular-nums shrink-0 ml-4">
+                          +{formatPrice(a.price)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Section>
+            </>
           )}
 
           <Separator />

@@ -52,6 +52,7 @@ export const TripService = {
           orderBy: { order: "asc" },
         },
         prices: true,
+        addons: true,
         medias: { orderBy: { order: "asc" } },
         organization: true,
       },
@@ -72,6 +73,7 @@ export const TripService = {
           orderBy: { order: "asc" },
         },
         prices: true,
+        addons: true,
         medias: { orderBy: { order: "asc" } },
         organization: true,
       },
@@ -92,6 +94,7 @@ export const TripService = {
           orderBy: { order: "asc" },
         },
         prices: true,
+        addons: true,
         medias: { orderBy: { order: "asc" } },
         organization: true,
       },
@@ -683,6 +686,7 @@ export const TripPreviewService = {
           select: { id: true, name: true, slug: true, logo: true },
         },
         prices: true,
+        addons: true,
         locations: {
           include: { location: true },
           orderBy: { order: "asc" },
@@ -718,5 +722,46 @@ export const TripPreviewService = {
         availablePlaces: cal.places,
       })),
     };
+  },
+};
+
+// ─── TripAddonService ─────────────────────────────────────────────────────────
+
+export type UpsertAddonInput = {
+  tripId: string;
+  id?: string;
+  label: string;
+  price: number;
+};
+
+export const TripAddonService = {
+  async getByTripId(tripId: string) {
+    return await prisma.tripAddon.findMany({
+      where: { tripId },
+      orderBy: { createdAt: "asc" },
+    });
+  },
+
+  async upsert(input: UpsertAddonInput, organizationId: string) {
+    await assertTripOwner(input.tripId, organizationId);
+    const { id, tripId, label, price } = input;
+    
+    return await prisma.tripAddon.upsert({
+      where: { id: id || "new" },
+      create: { tripId, label, price },
+      update: { label, price },
+    });
+  },
+
+  async delete(id: string, organizationId: string) {
+    const addon = await prisma.tripAddon.findUnique({
+      where: { id },
+      select: { tripId: true },
+    });
+    if (!addon) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Addon not found" });
+    }
+    await assertTripOwner(addon.tripId, organizationId);
+    return await prisma.tripAddon.delete({ where: { id } });
   },
 };

@@ -23,24 +23,27 @@ export function PricingForm({ initialData }: ITripForm) {
       : [{ id: "", name: "Adult", price: 0 }],
   );
 
+  const [addons, setAddons] = useState(
+    initialData?.addons?.length
+      ? initialData.addons.map((a) => ({
+          id: a.id,
+          label: a.label,
+          price: Number(a.price),
+        }))
+      : [],
+  );
+
   const [hasChanged, setHasChanged] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const upsertPricesMutation = useMutation(
-    trpc.trip.upsertPrices.mutationOptions({
-      onSuccess: async () => {
-        toast.success("Prices saved successfully");
-        if (initialData?.id) {
-          await queryClient.invalidateQueries(
-            trpc.trip.getByTripId.queryFilter({ id: initialData.id }),
-          );
-        }
-        setHasChanged(false);
-        stepper.next();
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
+    trpc.trip.upsertPrices.mutationOptions(),
+  );
+  const upsertAddonMutation = useMutation(
+    trpc.trip.upsertAddon.mutationOptions(),
+  );
+  const deleteAddonMutation = useMutation(
+    trpc.trip.deleteAddon.mutationOptions(),
   );
 
   const handleCreatePricing = () => {
@@ -65,7 +68,29 @@ export function PricingForm({ initialData }: ITripForm) {
     setHasChanged(true);
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleCreateAddon = () => {
+    setAddons([...addons, { id: "", label: "", price: 0 }]);
+    setHasChanged(true);
+  };
+
+  const handleAddonChange = (
+    index: number,
+    field: "label" | "price",
+    value: string | number,
+  ) => {
+    const updated = [...addons];
+    updated[index] = { ...updated[index], [field]: value as never };
+    setAddons(updated);
+    setHasChanged(true);
+  };
+
+  const handleRemoveAddon = (index: number) => {
+    const updated = addons.filter((_, i) => i !== index);
+    setAddons(updated);
+    setHasChanged(true);
+  };
+
+  const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!initialData?.id) return;
 
@@ -90,92 +115,218 @@ export function PricingForm({ initialData }: ITripForm) {
       }
     }
 
-    upsertPricesMutation.mutate({
-      tripId: initialData.id,
-      prices: prices.map((p) => ({
-        id: p.id || undefined,
-        name: p.name,
-        price: Number(p.price),
-      })),
-    });
+    for (const a of addons) {
+      if (!a.label.trim()) {
+        toast.error("Add-on labels cannot be empty");
+        return;
+      }
+      if (a.price < 0) {
+        toast.error("Add-on prices cannot be negative");
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      await upsertPricesMutation.mutateAsync({
+        tripId: initialData.id,
+        prices: prices.map((p) => ({
+          id: p.id || undefined,
+          name: p.name,
+          price: Number(p.price),
+        })),
+      });
+
+      const currentAddonIds = new Set(
+        initialData.addons?.map((a) => a.id) || [],
+      );
+      const newAddonIds = new Set(addons.filter((a) => a.id).map((a) => a.id));
+      const deletedIds = [...currentAddonIds].filter(
+        (id) => !newAddonIds.has(id),
+      );
+
+      if (deletedIds.length > 0) {
+        await Promise.all(
+          deletedIds.map((id) => deleteAddonMutation.mutateAsync({ id })),
+        );
+      }
+
+      if (addons.length > 0) {
+        await Promise.all(
+          addons.map((addon) =>
+            upsertAddonMutation.mutateAsync({
+              id: addon.id || undefined,
+              tripId: initialData.id,
+              label: addon.label,
+              price: Number(addon.price),
+            }),
+          ),
+        );
+      }
+
+      toast.success("Pricing and add-ons saved successfully");
+      await queryClient.invalidateQueries(
+        trpc.trip.getByTripId.queryFilter({ id: initialData.id }),
+      );
+      setHasChanged(false);
+      stepper.next();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save changes");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="rounded-md border p-1 bg-card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground text-xs bg-muted/30">
-              <th className="pb-2 pt-2 px-3 font-medium w-3/5">Tier Name</th>
-              <th className="pb-2 pt-2 px-3 font-medium">Price</th>
-              <th className="pb-2 pt-2 px-3 font-medium w-10"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {prices.map((tier, index) => (
-              <tr
-                key={index}
-                className="border-b last:border-0 group hover:bg-muted/30 transition-colors"
-              >
-                <td className="py-2 px-2">
-                  <Input
-                    placeholder="e.g. Adult"
-                    value={tier.name}
-                    onChange={(e) =>
-                      handleChange(index, "name", e.target.value)
-                    }
-                    className="h-8 border-transparent focus-visible:ring-1 bg-transparent"
-                  />
-                </td>
-                <td className="py-2 px-2">
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      value={tier.price}
-                      onChange={(e) =>
-                        handleChange(index, "price", e.target.value)
-                      }
-                      className="h-8 border-transparent focus-visible:ring-1 pr-10 bg-transparent"
-                    />
-                    <span className="absolute right-3 top-2 text-xs text-muted-foreground pointer-events-none">
-                      DZD
-                    </span>
-                  </div>
-                </td>
-                <td className="py-2 pr-2 text-right">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => handleRemove(index)}
-                  >
-                    <Trash className="h-4 w-4" />
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <form onSubmit={handleSubmit} className="space-y-10">
+      {/* Pricing Tiers */}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Pricing Tiers
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Set the base prices for each participant category.
+          </p>
+        </div>
 
-        <div className="p-2 border-t bg-muted/10">
+        <div className="space-y-2">
+          {prices.map((tier, index) => (
+            <div key={index} className="flex items-start gap-2 group">
+              <div className="flex-1">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Tier Name
+                </label>
+                <Input
+                  placeholder="e.g. Adult"
+                  value={tier.name}
+                  onChange={(e) => handleChange(index, "name", e.target.value)}
+                  className="h-9"
+                />
+              </div>
+              <div className="w-32">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Price
+                </label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    value={tier.price}
+                    onChange={(e) =>
+                      handleChange(index, "price", e.target.value)
+                    }
+                    className="h-9 pr-12"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
+                    DZD
+                  </span>
+                </div>
+              </div>
+              <div className="pt-6">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => handleRemove(index)}
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full border border-dashed rounded-lg text-muted-foreground hover:text-foreground h-9"
+            className="text-muted-foreground hover:text-foreground h-9 px-2"
             onClick={handleCreatePricing}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
             Add tier
           </Button>
         </div>
       </div>
 
+      {/* Add-ons */}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Optional Add-ons
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Extra fees for food, insurance, VIP seat, etc.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          {addons.map((addon, index) => (
+            <div key={index} className="flex items-start gap-2 group">
+              <div className="flex-1">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Add-on Label
+                </label>
+                <Input
+                  placeholder="e.g. VIP Seat"
+                  value={addon.label}
+                  onChange={(e) =>
+                    handleAddonChange(index, "label", e.target.value)
+                  }
+                  className="h-9"
+                />
+              </div>
+              <div className="w-32">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Price
+                </label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    value={addon.price}
+                    onChange={(e) =>
+                      handleAddonChange(index, "price", e.target.value)
+                    }
+                    className="h-9 pr-12"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
+                    DZD
+                  </span>
+                </div>
+              </div>
+              <div className="pt-6">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => handleRemoveAddon(index)}
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-foreground h-9 px-2"
+            onClick={handleCreateAddon}
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Add add-on
+          </Button>
+        </div>
+      </div>
+
       <StepperAction
-        pending={upsertPricesMutation.isPending}
+        pending={isSubmitting}
         changed={hasChanged}
         isNew={!initialData?.id}
       />
