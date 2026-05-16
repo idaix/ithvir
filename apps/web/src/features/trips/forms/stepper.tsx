@@ -1,5 +1,5 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, Step2, Step3, Step4, Step5, StepProgram, Step7 } from ".";
+import { Step1, Step2, Step3, Step4, Step5, StepProgram, Step7, Step8 } from ".";
 import StepperAction from "./stepper-action";
 import type { ITripForm } from "../type";
 import {
@@ -76,11 +76,7 @@ const { Stepper, useStepper } = defineStepper(
     title: "Publish",
     description: "Review and publish your trip",
     icon: <Rocket className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 8 form <StepperAction />
-      </div>
-    ),
+    panel: ({ initialData }: ITripForm) => <Step8 initialData={initialData} />,
   },
 );
 

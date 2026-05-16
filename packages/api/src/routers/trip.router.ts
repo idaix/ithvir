@@ -2,7 +2,7 @@ import { ItineraryType, MediaType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
-import { TripService } from "../services/trip.service";
+import { TripPreviewService, TripService } from "../services/trip.service";
 
 export const tripRouter = router({
   getAll: publicProcedure.query(async () => {
@@ -161,4 +161,72 @@ export const tripRouter = router({
       const organizationId = ctx.session.session.activeOrganizationId as string;
       return await TripService.upsertMedias(input, organizationId);
     }),
+
+  // ============================================
+  // PUBLISH PROCEDURES
+  // ============================================
+
+  checkPublishReadiness: organizationProcedure
+    .input(z.object({ tripId: z.string() }))
+    .query(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      await assertOrgId(organizationId);
+      return TripService.checkPublishReadiness(input.tripId);
+    }),
+
+  publish: organizationProcedure
+    .input(z.object({ tripId: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      await assertOrgId(organizationId);
+      return TripService.publish(input.tripId, organizationId);
+    }),
+
+  unpublish: organizationProcedure
+    .input(z.object({ tripId: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      await assertOrgId(organizationId);
+      return TripService.unpublish(input.tripId, organizationId);
+    }),
+
+  getPublished: publicProcedure
+    .input(
+      z.object({
+        organizationSlug: z.string(),
+        tripSlug: z.string(),
+      }),
+    )
+    .query(async ({ input }) => {
+      return TripService.getPublished(input.organizationSlug, input.tripSlug);
+    }),
+
+  generatePreviewToken: organizationProcedure
+    .input(z.object({ tripId: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      await assertOrgId(organizationId);
+      const token = await TripPreviewService.generateToken(
+        input.tripId,
+        organizationId,
+      );
+      return { token };
+    }),
+
+  getPreview: publicProcedure
+    .input(z.object({ token: z.string() }))
+    .query(async ({ input }) => {
+      return TripPreviewService.getPreview(input.token);
+    }),
 });
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function assertOrgId(organizationId: string | null | undefined): void {
+  if (!organizationId) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You must be part of an organization",
+    });
+  }
+}

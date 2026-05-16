@@ -19,6 +19,7 @@ import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/inde
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as protectedDashboardTripsIndexRouteImport } from './routes/(protected)/dashboard/trips/index'
 import { Route as protectedDashboardSettingsIndexRouteImport } from './routes/(protected)/dashboard/settings/index'
+import { Route as publicproductsProviderIdProductIdIndexRouteImport } from './routes/(public)/(products)/$providerId/$productId/index'
 import { Route as protectedDashboardTripsCreateTripIdRouteImport } from './routes/(protected)/dashboard/trips/create/$tripId'
 
 const WelcomeRoute = WelcomeRouteImport.update({
@@ -71,6 +72,12 @@ const protectedDashboardSettingsIndexRoute =
     path: '/settings/',
     getParentRoute: () => protectedDashboardRouteRoute,
   } as any)
+const publicproductsProviderIdProductIdIndexRoute =
+  publicproductsProviderIdProductIdIndexRouteImport.update({
+    id: '/(products)/$providerId/$productId/',
+    path: '/$providerId/$productId/',
+    getParentRoute: () => publicRouteRoute,
+  } as any)
 const protectedDashboardTripsCreateTripIdRoute =
   protectedDashboardTripsCreateTripIdRouteImport.update({
     id: '/trips/create/$tripId',
@@ -85,9 +92,10 @@ export interface FileRoutesByFullPath {
   '/': typeof publicIndexRoute
   '/dashboard/': typeof protectedDashboardIndexRoute
   '/auth/': typeof publicAuthIndexRoute
-  '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
-  '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
+  '/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
+  '/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
   '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
+  '/$providerId/$productId/': typeof publicproductsProviderIdProductIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
@@ -97,6 +105,7 @@ export interface FileRoutesByTo {
   '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
   '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
   '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
+  '/$providerId/$productId': typeof publicproductsProviderIdProductIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -111,6 +120,7 @@ export interface FileRoutesById {
   '/(protected)/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
   '/(protected)/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
   '/(protected)/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
+  '/(public)/(products)/$providerId/$productId/': typeof publicproductsProviderIdProductIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,9 +131,10 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/'
     | '/auth/'
-    | '/dashboard/settings'
-    | '/dashboard/trips'
+    | '/dashboard/settings/'
+    | '/dashboard/trips/'
     | '/dashboard/trips/create/$tripId'
+    | '/$providerId/$productId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/welcome'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/trips'
     | '/dashboard/trips/create/$tripId'
+    | '/$providerId/$productId'
   id:
     | '__root__'
     | '/(protected)'
@@ -146,6 +158,7 @@ export interface FileRouteTypes {
     | '/(protected)/dashboard/settings/'
     | '/(protected)/dashboard/trips/'
     | '/(protected)/dashboard/trips/create/$tripId'
+    | '/(public)/(products)/$providerId/$productId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -215,16 +228,23 @@ declare module '@tanstack/react-router' {
     '/(protected)/dashboard/trips/': {
       id: '/(protected)/dashboard/trips/'
       path: '/trips'
-      fullPath: '/dashboard/trips'
+      fullPath: '/dashboard/trips/'
       preLoaderRoute: typeof protectedDashboardTripsIndexRouteImport
       parentRoute: typeof protectedDashboardRouteRoute
     }
     '/(protected)/dashboard/settings/': {
       id: '/(protected)/dashboard/settings/'
       path: '/settings'
-      fullPath: '/dashboard/settings'
+      fullPath: '/dashboard/settings/'
       preLoaderRoute: typeof protectedDashboardSettingsIndexRouteImport
       parentRoute: typeof protectedDashboardRouteRoute
+    }
+    '/(public)/(products)/$providerId/$productId/': {
+      id: '/(public)/(products)/$providerId/$productId/'
+      path: '/$providerId/$productId'
+      fullPath: '/$providerId/$productId/'
+      preLoaderRoute: typeof publicproductsProviderIdProductIdIndexRouteImport
+      parentRoute: typeof publicRouteRoute
     }
     '/(protected)/dashboard/trips/create/$tripId': {
       id: '/(protected)/dashboard/trips/create/$tripId'
@@ -284,11 +304,14 @@ const publicAuthRouteRouteWithChildren = publicAuthRouteRoute._addFileChildren(
 interface publicRouteRouteChildren {
   publicAuthRouteRoute: typeof publicAuthRouteRouteWithChildren
   publicIndexRoute: typeof publicIndexRoute
+  publicproductsProviderIdProductIdIndexRoute: typeof publicproductsProviderIdProductIdIndexRoute
 }
 
 const publicRouteRouteChildren: publicRouteRouteChildren = {
   publicAuthRouteRoute: publicAuthRouteRouteWithChildren,
   publicIndexRoute: publicIndexRoute,
+  publicproductsProviderIdProductIdIndexRoute:
+    publicproductsProviderIdProductIdIndexRoute,
 }
 
 const publicRouteRouteWithChildren = publicRouteRoute._addFileChildren(

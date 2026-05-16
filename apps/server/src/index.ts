@@ -1,13 +1,16 @@
 import "dotenv/config";
 import fastifyCors from "@fastify/cors";
+// import { fastifySchedule } from "@fastify/schedule";
 import { createContext } from "@ithvir/api/context";
 import { type AppRouter, appRouter } from "@ithvir/api/routers/index";
+// import { TripService } from "@ithvir/api/services/trip.service";
 import { auth } from "@ithvir/auth";
 import {
   type FastifyTRPCPluginOptions,
   fastifyTRPCPlugin,
 } from "@trpc/server/adapters/fastify";
 import Fastify from "fastify";
+// import { AsyncTask, SimpleIntervalJob } from "toad-scheduler";
 
 const baseCorsConfig = {
   origin: process.env.CORS_ORIGIN || "",
@@ -76,3 +79,34 @@ fastify.listen({ port: 3000, host: "0.0.0.0" }, (err) => {
   }
   console.log("Server running on port 3000");
 });
+
+// // ─── CRON Jobs ────────────────────────────────────────────────────────────────
+
+// fastify.register(fastifySchedule);
+
+// fastify.ready().then(() => {
+//   const expiryTask = new AsyncTask(
+//     "trip-expiry-check",
+//     async () => {
+//       const result = await TripService.runExpiryCheck();
+//       if (result.archived.length > 0) {
+//         fastify.log.info(
+//           { archived: result.archived },
+//           `[CRON] Archived ${result.archived.length} expired trip(s)`,
+//         );
+//       }
+//     },
+//     (err) => {
+//       fastify.log.error({ err }, "[CRON] Trip expiry check failed");
+//     },
+//   );
+
+//   const expiryJob = new SimpleIntervalJob(
+//     { hours: 24, runImmediately: false },
+//     expiryTask,
+//     { id: "trip-expiry-check", preventOverrun: true },
+//   );
+
+//   fastify.scheduler.addSimpleIntervalJob(expiryJob);
+//   fastify.log.info("[CRON] Trip expiry check scheduled (every 24h)");
+// });

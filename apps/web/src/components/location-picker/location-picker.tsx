@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Map,
   MapControls,
   MapMarker,
   MarkerContent,
 } from "@/components/ui/map";
-import { MapPin, Search, Navigation, Map as MapIcon, X } from "lucide-react";
+import { MapPin, Search, Map as MapIcon, X } from "lucide-react";
 
 import { useReverseGeocode } from "./hooks/use-reverse-geocode";
 import { useForwardGeocode } from "./hooks/use-forward-geocode";
@@ -34,19 +34,35 @@ export function LocationPicker({ initialValue, onChange }: Props) {
   // saving search query
   const [query, setQuery] = useState("");
 
-  // use hooks / get location (coordinates city name, state... ) by query
+  // ✅ Store the latest onChange in a ref — stable across renders,
+  //    always up-to-date, never triggers effects
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
   const { data: searchResults, isFetching: searching } =
     useForwardGeocode(query);
-
-  // use hooks / get location (city name ) by coordinates
-  // thats what its called reverse, it reverse coordinates (lat, lng) into user friendly info
   const { data: resolvedLocation, isFetching: resolving } =
     useReverseGeocode(coords);
 
-  // emit resolved & cached location to parent
+  // // use hooks / get location (coordinates city name, state... ) by query
+  // const { data: searchResults, isFetching: searching } =
+  //   useForwardGeocode(query);
+
+  // // use hooks / get location (city name ) by coordinates
+  // // thats what its called reverse, it reverse coordinates (lat, lng) into user friendly info
+  // const { data: resolvedLocation, isFetching: resolving } =
+  //   useReverseGeocode(coords);
+
+  // // emit resolved & cached location to parent
+  // useEffect(() => {
+  //   if (resolvedLocation) onChange(resolvedLocation);
+  // }, [resolvedLocation, onChange]);
+
   useEffect(() => {
-    if (resolvedLocation) onChange(resolvedLocation);
-  }, [resolvedLocation, onChange]);
+    if (resolvedLocation) onChangeRef.current(resolvedLocation);
+  }, [resolvedLocation]);
 
   // Clear search handler
   const handleClearSearch = () => {
@@ -124,7 +140,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
       </Autocomplete>
       {/* Map Container */}
       <div className="relative group">
-        <div className="h-[320px] w-full rounded-lg overflow-hidden border border-border shadow-inner bg-muted">
+        <div className="h-80 w-full rounded-lg overflow-hidden border border-border shadow-inner bg-muted">
           <Map center={[coords.lng, coords.lat]} zoom={13}>
             <MapControls
               position="bottom-right"
