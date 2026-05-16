@@ -12,7 +12,7 @@ export function PublishForm({ initialData }: ITripForm) {
   const stepper = useStepper();
   const [publicUrl, setPublicUrl] = useState<string | null>(
     initialData?.status === "PUBLISHED"
-      ? `${window.location.origin}/${initialData?.organization?.slug}/trips/${initialData?.slug}`
+      ? `${window.location.origin}/${initialData?.organization?.slug}/${initialData?.slug}`
       : null,
   );
 
