@@ -53,6 +53,8 @@ export const tripRouter = router({
         title: z.string().optional(),
         description: z.string().optional(),
         numberOfDays: z.number().int().min(1).optional(),
+        included: z.string().nullable().optional(),
+        excluded: z.string().nullable().optional(),
       }),
     )
     .mutation(async ({ input, ctx }) => {

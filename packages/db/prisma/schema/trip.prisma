@@ -28,6 +28,8 @@ model Trip {
   organizationId String
   title          String
   description    String
+  included       String?
+  excluded       String?
   status         TripStatus  @default(DRAFT)
   pricingMode    PricingMode @default(BASIC)
   slug           String      @unique @db.VarChar(255)

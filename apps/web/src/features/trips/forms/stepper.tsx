@@ -1,5 +1,15 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, Step2, Step3, Step4, Step5, StepProgram, Step7, Step8 } from ".";
+import {
+  Step1,
+  Step2,
+  Step3,
+  Step4,
+  Step5,
+  StepProgram,
+  Step7,
+  Step8,
+  Inclusions,
+} from ".";
 import StepperAction from "./stepper-action";
 import type { ITripForm } from "../type";
 import {
@@ -11,6 +21,7 @@ import {
   CircleDollarSign,
   ImagePlay,
   Rocket,
+  CheckCheckIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +66,15 @@ const { Stepper, useStepper } = defineStepper(
     icon: <CalendarDays className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripForm) => (
       <StepProgram initialData={initialData} />
+    ),
+  },
+  {
+    id: "inclusions",
+    title: "Inclusions & exclusions",
+    description: "What is included and what is not included in the trip",
+    icon: <CheckCheckIcon className="size-5 sm:size-6" />,
+    panel: ({ initialData }: ITripForm) => (
+      <Inclusions initialData={initialData} />
     ),
   },
   {
