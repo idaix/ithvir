@@ -1,4 +1,9 @@
-import prisma, { CalendarStatus, ItineraryType, MediaType } from "@ithvir/db";
+import prisma, {
+  CalendarStatus,
+  ItineraryType,
+  MediaType,
+  Prisma,
+} from "@ithvir/db";
 import {
   assertTripOwner,
   assertTripPublished,
@@ -165,6 +170,95 @@ export const TripService = {
       });
     }
   },
+
+  // ─── TripService ──────────────────────────────────────────────────────────────
+
+  async archive(tripId: string, organizationId: string) {
+    await assertTripOwner(tripId, organizationId);
+
+    const trip = await prisma.trip.findUnique({
+      where: { id: tripId },
+      select: {
+        status: true,
+        // NOTE: When the Booking model is introduced, add:
+        // _count: { select: { bookings: true } }
+      },
+    });
+
+    if (!trip) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Trip not found" });
+    }
+
+    // Guard: must be unpublished (DRAFT) before archiving.
+    // PUBLISHED trips must go through unpublish() first.
+    // ARCHIVED trips are already archived — idempotent no-op could be allowed,
+    // but an explicit error is clearer for the client.
+    if (trip.status === "PUBLISHED") {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "Trip must be unpublished before archiving.",
+      });
+    }
+
+    if (trip.status === "ARCHIVED") {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "Trip is already archived.",
+      });
+    }
+
+    // Guard: block archiving if any booking exists.
+    // ─── BOOKING GUARD (wire in when Booking model is ready) ───────────────
+    // const bookingCount = trip._count.bookings;
+    // if (bookingCount > 0) {
+    //   throw new TRPCError({
+    //     code: "PRECONDITION_FAILED",
+    //     message: `Cannot archive a trip with ${bookingCount} existing booking(s).`,
+    //   });
+    // }
+    // ────────────────────────────────────────────────────────────────────────
+
+    try {
+      return await prisma.trip.update({
+        where: { id: tripId },
+        data: { status: "ARCHIVED" },
+        include: { organization: true },
+      });
+    } catch (error) {
+      // Record disappeared between the findUnique guard and the update
+      // (race condition — another request deleted it)
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2025") {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Trip no longer exists.",
+          });
+        }
+      }
+
+      // Database is unreachable / connection pool exhausted
+      if (
+        error instanceof Prisma.PrismaClientInitializationError ||
+        error instanceof Prisma.PrismaClientRustPanicError
+      ) {
+        // log.error("DB connection failure on archive", { tripId, error });
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Database unavailable. Please try again shortly.",
+        });
+      }
+
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Failed to archive trip.",
+      });
+    }
+  },
+
+  // NOTE (trip duplication): When duplication is built, clone the trip in DRAFT
+  // status with a new slug (generateSlug + suffix), deep-copy prices/medias/
+  // locations/programs/addons, and reset publishedAt/slugLocked/qrCodeUrl to
+  // null/false. Calendars should NOT be copied — they are time-specific.
 
   async upsertItinerary(input: UpsertItineraryInput, organizationId: string) {
     const {
@@ -745,7 +839,7 @@ export const TripAddonService = {
   async upsert(input: UpsertAddonInput, organizationId: string) {
     await assertTripOwner(input.tripId, organizationId);
     const { id, tripId, label, price } = input;
-    
+
     return await prisma.tripAddon.upsert({
       where: { id: id || "new" },
       create: { tripId, label, price },

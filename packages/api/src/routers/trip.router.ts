@@ -2,7 +2,11 @@ import { ItineraryType, MediaType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
 import { TRPCError } from "@trpc/server";
-import { TripPreviewService, TripService, TripAddonService } from "../services/trip.service";
+import {
+  TripPreviewService,
+  TripService,
+  TripAddonService,
+} from "../services/trip.service";
 
 export const tripRouter = router({
   getAll: publicProcedure.query(async () => {
@@ -189,6 +193,14 @@ export const tripRouter = router({
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId as string;
       return await TripService.upsertMedias(input, organizationId);
+    }),
+
+  archive: organizationProcedure
+    .input(z.object({ tripId: z.string() }))
+    .mutation(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId as string;
+      assertOrgId(organizationId);
+      return TripService.archive(input.tripId, organizationId);
     }),
 
   // ============================================

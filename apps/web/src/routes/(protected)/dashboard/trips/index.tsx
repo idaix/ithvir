@@ -8,6 +8,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon, MapIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDashboardHeader } from "../route";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/(protected)/dashboard/trips/")({
   component: RouteComponent,
@@ -22,10 +23,22 @@ function RouteComponent() {
   const [selectedTrip, setSelectedTrip] = useState<TripSummary | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // Wire up your actual delete mutation here
-  const deleteMutation = () => {
-    console.log("delete trip");
-  };
+  const deleteMutation = useMutation(
+    trpc.trip.archive.mutationOptions({
+      onSuccess: () => {
+        toast.success("Trip deleted");
+        queryClient.invalidateQueries(
+          trpc.trip.getByOrganization.queryOptions(),
+        );
+        setSelectedTrip(null);
+        setSheetOpen(false);
+      },
+
+      onError: (error) => {
+        toast.error(error.message);
+      },
+    }),
+  );
 
   useEffect(() => {
     setTitle("My Trips");
@@ -138,8 +151,8 @@ function RouteComponent() {
         trip={selectedTrip}
         open={sheetOpen}
         onOpenChange={handleSheetOpenChange}
-        onDelete={(id) => deleteMutation}
-        isDeleting={false}
+        onDelete={(tripId) => deleteMutation.mutate({ tripId })}
+        isDeleting={deleteMutation.isPending}
       />
     </DashboardContentLayout>
   );
