@@ -22,10 +22,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { TripSummary } from "../type";
+import { LocationCard } from "./location-card";
 import {
   CalendarDays,
   MapPin,
-  Building2,
   ImageIcon,
   Tag,
   ExternalLink,
@@ -46,7 +46,6 @@ import {
   Activity,
   Eye,
   Flag,
-  Fingerprint,
   Pin,
   Plus,
 } from "lucide-react";
@@ -115,11 +114,13 @@ const formatDecimal = (val: string | number) => {
 
 export const calculateTripTotal = (
   basePrice: string | number,
-  selectedAddons: { price: string | number }[] = []
+  selectedAddons: { price: string | number }[] = [],
 ) => {
-  const base = typeof basePrice === "string" ? parseFloat(basePrice) : basePrice;
+  const base =
+    typeof basePrice === "string" ? parseFloat(basePrice) : basePrice;
   const addonsTotal = selectedAddons.reduce((acc, addon) => {
-    const p = typeof addon.price === "string" ? parseFloat(addon.price) : addon.price;
+    const p =
+      typeof addon.price === "string" ? parseFloat(addon.price) : addon.price;
     return acc + (isNaN(p) ? 0 : p);
   }, 0);
   return (isNaN(base) ? 0 : base) + addonsTotal;
@@ -361,27 +362,19 @@ export const TripDetailSheet = ({
                       <Navigation className="h-3 w-3" />
                       Meeting Points ({trip.locations.MEETING_POINT.length})
                     </p>
-                    <div className="space-y-1.5">
-                      {trip.locations.MEETING_POINT.map((loc, i) => (
-                        <div
-                          key={i}
-                          className="flex items-start gap-2 p-2 rounded-md bg-muted/40 border border-border/50"
-                        >
-                          <MapPinned className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-foreground truncate">
-                              {[loc.location.city, loc.location.country]
-                                .filter(Boolean)
-                                .join(", ")}
-                            </p>
-                            {loc.location.address && (
-                              <p className="text-[11px] text-muted-foreground truncate">
-                                {loc.location.address}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+
+                    <div className="rounded-xl border bg-card">
+                      <div className="divide-y divide-border px-4">
+                        {trip.locations.MEETING_POINT.map((loc, i) => (
+                          <LocationCard
+                            key={i}
+                            icon={<MapPinned className="h-3.5 w-3.5" />}
+                            city={loc.location.city}
+                            country={loc.location.country}
+                            address={loc.location.address}
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -393,27 +386,19 @@ export const TripDetailSheet = ({
                       <Flag className="h-3 w-3" />
                       Destinations ({trip.locations.DESTINATION.length})
                     </p>
-                    <div className="space-y-1.5">
-                      {trip.locations.DESTINATION.map((loc, i) => (
-                        <div
-                          key={i}
-                          className="flex items-start gap-2 p-2 rounded-md bg-muted/40 border border-border/50"
-                        >
-                          <Pin className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-foreground truncate">
-                              {[loc.location.city, loc.location.country]
-                                .filter(Boolean)
-                                .join(", ")}
-                            </p>
-                            {loc.location.address && (
-                              <p className="text-[11px] text-muted-foreground truncate">
-                                {loc.location.address}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+
+                    <div className="rounded-xl border bg-card">
+                      <div className="divide-y divide-border px-4">
+                        {trip.locations.DESTINATION.map((loc, i) => (
+                          <LocationCard
+                            key={i}
+                            icon={<Pin className="h-3.5 w-3.5" />}
+                            city={loc.location.city}
+                            country={loc.location.country}
+                            address={loc.location.address}
+                          />
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -452,9 +437,6 @@ export const TripDetailSheet = ({
                         <span className="text-muted-foreground font-medium truncate block">
                           {p.name}
                         </span>
-                        <span className="text-[10px] font-mono text-muted-foreground/60">
-                          ID: {p.id.slice(0, 12)}…
-                        </span>
                       </div>
                       <span className="font-semibold text-foreground tabular-nums shrink-0 ml-4">
                         {formatPrice(p.price)}
@@ -477,7 +459,10 @@ export const TripDetailSheet = ({
           {trip.addons && trip.addons.length > 0 && (
             <>
               <Separator />
-              <Section icon={<Plus className="h-4 w-4" />} title="Optional Add-ons">
+              <Section
+                icon={<Plus className="h-4 w-4" />}
+                title="Optional Add-ons"
+              >
                 <div className="space-y-2">
                   <div className="rounded-xl border border-border overflow-hidden">
                     {trip.addons.map((a, i) => (
@@ -492,9 +477,6 @@ export const TripDetailSheet = ({
                         <div className="min-w-0 flex-1">
                           <span className="text-muted-foreground font-medium truncate block">
                             {a.label}
-                          </span>
-                          <span className="text-[10px] font-mono text-muted-foreground/60">
-                            ID: {a.id.slice(0, 12)}…
                           </span>
                         </div>
                         <span className="font-semibold text-foreground tabular-nums shrink-0 ml-4">
@@ -657,7 +639,7 @@ export const TripDetailSheet = ({
         </SheetPanel>
 
         {/* Footer actions */}
-        <SheetFooter className="px-6 py-4">
+        {/* <SheetFooter className="px-6 py-4">
           <AlertDialog>
             <AlertDialogTrigger
               render={
@@ -719,6 +701,78 @@ export const TripDetailSheet = ({
             <Pencil className="h-3.5 w-3.5" />
             Edit trip
           </SheetClose>
+        </SheetFooter> */}
+
+        {/* Footer actions — responsive icon-only on mobile */}
+        <SheetFooter className="px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center gap-2 w-full">
+            <AlertDialog>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10 h-9 w-9"
+                    disabled={isDeleting}
+                    title="Delete trip"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                }
+              />
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-destructive" />
+                    Delete trip?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    <span className="font-semibold text-foreground">
+                      "{trip.title}"
+                    </span>{" "}
+                    will be permanently deleted. This action cannot be undone.
+                    <div className="mt-3 p-2 rounded bg-muted font-mono text-xs">
+                      ID: {trip.id}
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogClose>Cancel</AlertDialogClose>
+                  <Button variant="destructive" onClick={handleDelete}>
+                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                    Delete trip
+                  </Button>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            <div className="flex-1" />
+
+            {isPublished && (
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-9 w-9"
+                onClick={handlePreview}
+                title="Preview"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </Button>
+            )}
+
+            <SheetClose
+              render={
+                <Button
+                  size="icon"
+                  className="h-9 w-9"
+                  onClick={handleEdit}
+                  title="Edit trip"
+                />
+              }
+            >
+              <Pencil className="h-4 w-4" />
+            </SheetClose>
+          </div>
         </SheetFooter>
       </SheetPopup>
     </Sheet>
