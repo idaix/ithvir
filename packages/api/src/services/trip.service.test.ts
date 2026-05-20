@@ -83,7 +83,7 @@ describe("TripService.getByOrganization", () => {
     const result = await TripService.getByOrganization(ORG_ID);
 
     // groupItineraries is mocked — we just verify the shape was transformed
-    expect(result[0]?.itineraries).toBeDefined();
+    expect(result[0]?.locations).toBeDefined();
   });
 });
 

@@ -64,10 +64,11 @@ export const TripService = {
     });
   },
 
-  async getByOrganization(organizationId: string) {
+  async getByOrganization(organizationId: string, includeArchived?: boolean) {
     const trips = await prisma.trip.findMany({
       where: {
         organizationId,
+        status: includeArchived ? undefined : { not: "ARCHIVED" },
       },
       orderBy: {
         createdAt: "desc",
@@ -435,6 +436,12 @@ export const TripService = {
     const hasItinerary = trip.programs.some((p) => p.itineraries.length > 0);
     if (!hasItinerary)
       missing.push("at least one program day with an itinerary");
+
+    const hasAvailableSchedule = trip.calendars.some(
+      (calendar) => calendar.startingDate > new Date(),
+    );
+
+    if (!hasAvailableSchedule) missing.push("at least one available schedule");
 
     return { ready: missing.length === 0, missing };
   },
