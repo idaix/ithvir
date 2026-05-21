@@ -52,6 +52,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { CollapsibleDescription } from "@/components/collapsible-description";
+import { DeleteTripDialog } from "./delete-trip-dialog";
 
 interface TripDetailSheetProps {
   trip: TripSummary | null;
@@ -638,113 +639,15 @@ export const TripDetailSheet = ({
           </Section>
         </SheetPanel>
 
-        {/* Footer actions */}
-        {/* <SheetFooter className="px-6 py-4">
-          <AlertDialog>
-            <AlertDialogTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  disabled={isDeleting}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-            />
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
-                  Delete trip?
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  <span className="font-semibold text-foreground">
-                    "{trip.title}"
-                  </span>{" "}
-                  will be permanently deleted. This action cannot be undone.
-                  <div className="mt-3 p-2 rounded bg-muted font-mono text-xs">
-                    ID: {trip.id}
-                  </div>
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogClose>Cancel</AlertDialogClose>
-                <Button variant="destructive" onClick={handleDelete}>
-                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                  Delete trip
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-
-          <div className="flex-1" />
-
-          {isPublished && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={handlePreview}
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Preview
-            </Button>
-          )}
-
-          <SheetClose
-            render={
-              <Button size="sm" className="gap-1.5" onClick={handleEdit} />
-            }
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            Edit trip
-          </SheetClose>
-        </SheetFooter> */}
-
         {/* Footer actions — responsive icon-only on mobile */}
         <SheetFooter className="px-4 sm:px-6 py-3 sm:py-4">
           <div className="flex items-center gap-2 w-full">
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10 h-9 w-9"
-                    disabled={isDeleting}
-                    title="Delete trip"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                }
-              />
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-destructive" />
-                    Delete trip?
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    <span className="font-semibold text-foreground">
-                      "{trip.title}"
-                    </span>{" "}
-                    will be permanently deleted. This action cannot be undone.
-                    <div className="mt-3 p-2 rounded bg-muted font-mono text-xs">
-                      ID: {trip.id}
-                    </div>
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogClose>Cancel</AlertDialogClose>
-                  <Button variant="destructive" onClick={handleDelete}>
-                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                    Delete trip
-                  </Button>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <DeleteTripDialog
+              tripId={trip.id}
+              tripTitle={trip.title}
+              onDelete={onDelete ?? (() => {})}
+              isDeleting={isDeleting}
+            />
 
             <div className="flex-1" />
 
