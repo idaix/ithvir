@@ -48,6 +48,7 @@ model Trip {
   calendars    TripCalendar[]
   programs     TripProgram[]
   addons       TripAddon[]
+  cancellationPolicies CancellationPolicy[]
 
   @@map("trip")
 }
@@ -129,6 +130,7 @@ model TripCalendar {
 
   // Relations
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  bookings Booking[]
 
   @@map("trip_calendar")
 }
@@ -164,3 +166,16 @@ model TripItinerary {
   @@unique([programId, order])
   @@map("trip_itinerary")
 }
+model CancellationPolicy {
+  id            String  @id @default(cuid())
+  tripId        String
+  daysBefore    Int     // Number of days prior to departure
+  refundPercent Decimal @db.Decimal(5, 2) // Refund percentage (e.g. 100.00 for full)
+
+  // Relations
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, daysBefore])
+  @@map("cancellation_policy")
+}
+

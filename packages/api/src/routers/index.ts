@@ -1,8 +1,8 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
 import { tripRouter } from "./trip.router";
-
 import { tripCalendarRouter } from "./trip-calendar.router";
 import { tripProgramRouter } from "./trip-program.router";
+import { bookingRouter } from "./booking.router";
 
 export const appRouter = router({
   healthCheck: publicProcedure.query(() => {
@@ -17,5 +17,6 @@ export const appRouter = router({
   trip: tripRouter,
   tripCalendar: tripCalendarRouter,
   tripProgram: tripProgramRouter,
+  booking: bookingRouter,
 });
 export type AppRouter = typeof appRouter;

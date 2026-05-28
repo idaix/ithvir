@@ -125,6 +125,7 @@ export async function assertTripPublished(
         select: { id: true, name: true, slug: true, logo: true },
       },
       prices: true,
+      addons: true,
       locations: {
         include: { location: true },
         orderBy: { order: "asc" },
@@ -133,6 +134,12 @@ export async function assertTripPublished(
       calendars: {
         where: { status: "ACTIVE" },
         orderBy: { startingDate: "asc" },
+        include: {
+          bookings: {
+            where: { status: "CONFIRMED" },
+            select: { totalParticipants: true },
+          },
+        },
       },
       programs: {
         orderBy: { dayNumber: "asc" },

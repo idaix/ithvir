@@ -73,7 +73,9 @@ describe("TripService.getByOrganization", () => {
     await TripService.getByOrganization(ORG_ID);
 
     expect(prismaMock.trip.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { organizationId: ORG_ID } }),
+      expect.objectContaining({
+        where: expect.objectContaining({ organizationId: ORG_ID }),
+      }),
     );
   });
 
@@ -205,7 +207,7 @@ describe("TripService.upsertItinerary", () => {
   };
 
   it("calculates next order for new itineraries (no id provided)", async () => {
-    prismaMock.tripItinerary.upsert.mockResolvedValue(mockItinerary as any);
+    prismaMock.tripLocation.upsert.mockResolvedValue(mockItinerary as any);
 
     await TripService.upsertItinerary(baseInput, ORG_ID);
 
@@ -213,7 +215,7 @@ describe("TripService.upsertItinerary", () => {
   });
 
   it("uses inputOrder for existing itineraries (id provided)", async () => {
-    prismaMock.tripItinerary.upsert.mockResolvedValue(mockItinerary as any);
+    prismaMock.tripLocation.upsert.mockResolvedValue(mockItinerary as any);
 
     await TripService.upsertItinerary(
       { ...baseInput, id: "itin-1", order: 3 },
@@ -221,7 +223,7 @@ describe("TripService.upsertItinerary", () => {
     );
 
     expect(calculateNextOrder).not.toHaveBeenCalled();
-    expect(prismaMock.tripItinerary.upsert).toHaveBeenCalledWith(
+    expect(prismaMock.tripLocation.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         update: expect.objectContaining({ order: 3 }),
       }),
@@ -229,7 +231,7 @@ describe("TripService.upsertItinerary", () => {
   });
 
   it("calls findOrCreateLocation with the location input", async () => {
-    prismaMock.tripItinerary.upsert.mockResolvedValue(mockItinerary as any);
+    prismaMock.tripLocation.upsert.mockResolvedValue(mockItinerary as any);
 
     await TripService.upsertItinerary(baseInput, ORG_ID);
 
@@ -247,7 +249,7 @@ describe("TripService.deleteItinerary", () => {
   };
 
   it("throws NOT_FOUND when the itinerary does not exist", async () => {
-    prismaMock.tripItinerary.findUnique.mockResolvedValue(null);
+    prismaMock.tripLocation.findUnique.mockResolvedValue(null);
 
     await expect(
       TripService.deleteItinerary("itin-missing", ORG_ID),
@@ -255,19 +257,19 @@ describe("TripService.deleteItinerary", () => {
   });
 
   it("shifts order of remaining itineraries downward after deletion", async () => {
-    prismaMock.tripItinerary.findUnique.mockResolvedValue(
+    prismaMock.tripLocation.findUnique.mockResolvedValue(
       mockItineraryRecord as any,
     );
-    prismaMock.tripItinerary.delete.mockResolvedValue({
+    prismaMock.tripLocation.delete.mockResolvedValue({
       ...mockItineraryRecord,
       id: "itin-1",
       location: {},
     } as any);
-    prismaMock.tripItinerary.updateMany.mockResolvedValue({ count: 1 } as any);
+    prismaMock.tripLocation.updateMany.mockResolvedValue({ count: 1 } as any);
 
     await TripService.deleteItinerary("itin-1", ORG_ID);
 
-    expect(prismaMock.tripItinerary.updateMany).toHaveBeenCalledWith({
+    expect(prismaMock.tripLocation.updateMany).toHaveBeenCalledWith({
       where: {
         tripId: TRIP_ID,
         type: "DESTINATION",

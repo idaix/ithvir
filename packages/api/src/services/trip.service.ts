@@ -181,8 +181,13 @@ export const TripService = {
       where: { id: tripId },
       select: {
         status: true,
-        // NOTE: When the Booking model is introduced, add:
-        // _count: { select: { bookings: true } }
+        calendars: {
+          select: {
+            _count: {
+              select: { bookings: true },
+            },
+          },
+        },
       },
     });
 
@@ -209,15 +214,13 @@ export const TripService = {
     }
 
     // Guard: block archiving if any booking exists.
-    // ─── BOOKING GUARD (wire in when Booking model is ready) ───────────────
-    // const bookingCount = trip._count.bookings;
-    // if (bookingCount > 0) {
-    //   throw new TRPCError({
-    //     code: "PRECONDITION_FAILED",
-    //     message: `Cannot archive a trip with ${bookingCount} existing booking(s).`,
-    //   });
-    // }
-    // ────────────────────────────────────────────────────────────────────────
+    const bookingCount = trip.calendars.reduce((sum, cal) => sum + cal._count.bookings, 0);
+    if (bookingCount > 0) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: `Cannot archive a trip with ${bookingCount} existing booking(s).`,
+      });
+    }
 
     try {
       return await prisma.trip.update({
@@ -486,11 +489,14 @@ export const TripService = {
     return {
       ...trip,
       publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
-      // availablePlaces is currently the raw calendar capacity — no booking model yet
-      calendars: trip.calendars.map((cal) => ({
-        ...cal,
-        availablePlaces: cal.places,
-      })),
+      calendars: trip.calendars.map((cal) => {
+        const confirmedSum = cal.bookings.reduce((sum, b) => sum + b.totalParticipants, 0);
+        const { bookings, ...rest } = cal;
+        return {
+          ...rest,
+          availablePlaces: Math.max(0, cal.places - confirmedSum),
+        };
+      }),
     };
   },
 
@@ -796,6 +802,12 @@ export const TripPreviewService = {
         calendars: {
           where: { status: "ACTIVE" },
           orderBy: { startingDate: "asc" },
+          include: {
+            bookings: {
+              where: { status: "CONFIRMED" },
+              select: { totalParticipants: true },
+            },
+          },
         },
         programs: {
           orderBy: { dayNumber: "asc" },
@@ -818,10 +830,14 @@ export const TripPreviewService = {
     return {
       ...trip,
       publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
-      calendars: trip.calendars.map((cal) => ({
-        ...cal,
-        availablePlaces: cal.places,
-      })),
+      calendars: trip.calendars.map((cal) => {
+        const confirmedSum = cal.bookings.reduce((sum, b) => sum + b.totalParticipants, 0);
+        const { bookings, ...rest } = cal;
+        return {
+          ...rest,
+          availablePlaces: Math.max(0, cal.places - confirmedSum),
+        };
+      }),
     };
   },
 };

@@ -1,0 +1,82 @@
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REJECTED
+}
+
+enum ActorType {
+  GUEST
+  ORG_MEMBER
+  SYSTEM
+}
+
+
+model Booking {
+  id                String         @id @default(cuid())
+  calendarId        String
+  fullName          String
+  phone             String
+  email             String?
+  status            BookingStatus  @default(PENDING)
+  totalParticipants Int
+  totalAmount       Decimal        @db.Decimal(10, 2)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  // Relations
+  calendar     TripCalendar         @relation(fields: [calendarId], references: [id], onDelete: Cascade)
+  participants BookingParticipant[]
+  addons       BookingAddon[]
+  events       BookingStatusEvent[]
+
+  @@map("booking")
+}
+
+model BookingParticipant {
+  id        String  @id @default(cuid())
+  bookingId String
+  priceId   String?
+  label     String
+  unitPrice Decimal @db.Decimal(10, 2)
+  quantity  Int
+  subtotal  Decimal @db.Decimal(10, 2)
+
+  // Relations
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("booking_participant")
+}
+
+model BookingAddon {
+  id        String  @id @default(cuid())
+  bookingId String
+  addonId   String?
+  label     String
+  unitPrice Decimal @db.Decimal(10, 2)
+  quantity  Int
+  subtotal  Decimal @db.Decimal(10, 2)
+
+  // Relations
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("booking_addon")
+}
+
+
+model BookingStatusEvent {
+  id         String         @id @default(cuid())
+  bookingId  String
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorType  ActorType
+  actorId    String?
+  reason     String?
+  metadata   String?
+  createdAt  DateTime       @default(now())
+
+  // Relations
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("booking_status_event")
+}

@@ -10,10 +10,11 @@ beforeEach(() => {
   mockReset(prismaMock);
 });
 
-// Tell Vitest: when any file imports '@ithvir/db', give them our mock instead
-vi.mock("@ithvir/db", () => ({
-  default: prismaMock,
-  ItineraryType: ["MEETING_POINT", "DROP_OFF_POINT", "DESTINATION"],
-  MediaType: { IMAGE: "IMAGE", VIDEO: "VIDEO" },
-  CalendarStatus: { ACTIVE: "ACTIVE", CANCELLED: "CANCELLED", FULL: "FULL" },
-}));
+// Tell Vitest: when any file imports '@ithvir/db', give them our mock client instead
+vi.mock("@ithvir/db", async (importOriginal) => {
+  const actual = await importOriginal() as any;
+  return {
+    ...actual,
+    default: prismaMock,
+  };
+});

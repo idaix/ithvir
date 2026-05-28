@@ -17,6 +17,14 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import BookingWizard from "@/components/booking-wizard";
 
 export const Route = createFileRoute(
   "/(public)/(products)/$providerId/$productId/",
@@ -53,10 +61,12 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const { data } = Route.useLoaderData();
   const [imageError, setImageError] = useState(false);
+  const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [selectedCalendarId, setSelectedCalendarId] = useState("");
 
   const heroMedia = data.medias?.find((m) => m.type === "IMAGE");
   const startingPrice = data.prices?.length
-    ? Math.min(...data.prices.map((p) => p.price))
+    ? Math.min(...data.prices.map((p) => Number(p.price)))
     : null;
 
   return (
@@ -220,33 +230,56 @@ function RouteComponent() {
               <CardContent>
                 {data.calendars && data.calendars.length > 0 ? (
                   <div className="space-y-4">
-                    {data.calendars.map((cal) => (
-                      <div
-                        key={cal.id}
-                        className="group flex flex-col p-5 rounded-xl border border-border/60 bg-muted/20 hover:border-primary/40 hover:bg-primary/5 transition-all cursor-pointer"
-                      >
-                        <div className="flex items-center gap-3 mb-3">
-                          <div className="p-2 bg-background rounded-lg border border-border/50 group-hover:border-primary/20 transition-colors">
-                            <Calendar className="w-5 h-5 text-foreground" />
-                          </div>
-                          <span className="font-semibold text-foreground">
-                            {format(new Date(cal.startingDate), "MMM d")} -{" "}
-                            {format(new Date(cal.endingDate), "MMM d, yyyy")}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between mt-1">
-                          <div className="flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5 text-primary" />
-                            <span className="text-sm font-medium text-primary">
-                              {cal.availablePlaces} spots left
+                    {data.calendars.map((cal) => {
+                      const isSoldOut = cal.availablePlaces <= 0 || cal.status === "FULL";
+                      const isCancelled = cal.status === "CANCELLED";
+
+                      return (
+                        <div
+                          key={cal.id}
+                          onClick={() => {
+                            if (!isSoldOut && !isCancelled) {
+                              setSelectedCalendarId(cal.id);
+                              setIsBookingOpen(true);
+                            }
+                          }}
+                          className={`group flex flex-col p-5 rounded-xl border border-border/60 bg-muted/20 hover:border-primary/40 hover:bg-primary/5 transition-all ${
+                            (isSoldOut || isCancelled)
+                              ? "opacity-50 cursor-not-allowed bg-muted/5 border-dashed"
+                              : "cursor-pointer"
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 mb-3">
+                            <div className="p-2 bg-background rounded-lg border border-border/50 group-hover:border-primary/20 transition-colors">
+                              <Calendar className="w-5 h-5 text-foreground" />
+                            </div>
+                            <span className="font-semibold text-foreground">
+                              {format(new Date(cal.startingDate), "MMM d")} -{" "}
+                              {format(new Date(cal.endingDate), "MMM d, yyyy")}
                             </span>
                           </div>
-                          <Button size="sm" className="rounded-xl shadow-sm">
-                            Book Now
-                          </Button>
+                          <div className="flex items-center justify-between mt-1">
+                            <div className="flex items-center gap-1.5">
+                              <Users className="w-3.5 h-3.5 text-primary" />
+                              <span className="text-sm font-medium text-primary">
+                                {isSoldOut
+                                  ? "Sold Out"
+                                  : isCancelled
+                                    ? "Cancelled"
+                                    : `${cal.availablePlaces} spots left`}
+                              </span>
+                            </div>
+                            <Button
+                              size="sm"
+                              className="rounded-xl shadow-sm cursor-pointer"
+                              disabled={isSoldOut || isCancelled}
+                            >
+                              Book Now
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="text-center p-8 bg-muted/30 rounded-xl border border-dashed border-border/60">
@@ -290,6 +323,29 @@ function RouteComponent() {
           </div>
         </div>
       </main>
+
+      {/* Booking Wizard Dialog Sheet */}
+      <Sheet open={isBookingOpen} onOpenChange={setIsBookingOpen}>
+        <SheetContent className="w-[calc(100%-(--spacing(12)))] max-w-md p-0 flex flex-col h-full bg-background border-l border-border shadow-xl">
+          <SheetHeader className="px-6 pt-6 pb-4 border-b border-border/60">
+            <SheetTitle className="text-xl font-bold tracking-tight text-foreground">
+              Book Your Trip
+            </SheetTitle>
+            <SheetDescription className="text-muted-foreground text-sm">
+              Complete the steps to request reservations for <strong className="text-foreground">{data.title}</strong>.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 min-h-0">
+            {isBookingOpen && (
+              <BookingWizard
+                trip={data}
+                initialCalendarId={selectedCalendarId}
+                onClose={() => setIsBookingOpen(false)}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
