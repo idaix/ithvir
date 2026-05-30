@@ -214,7 +214,10 @@ export const TripService = {
     }
 
     // Guard: block archiving if any booking exists.
-    const bookingCount = trip.calendars.reduce((sum, cal) => sum + cal._count.bookings, 0);
+    const bookingCount = trip.calendars.reduce(
+      (sum, cal) => sum + cal._count.bookings,
+      0,
+    );
     if (bookingCount > 0) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
@@ -485,12 +488,14 @@ export const TripService = {
 
   async getPublished(organizationSlug: string, tripSlug: string) {
     const trip = await assertTripPublished(organizationSlug, tripSlug);
-
-    return {
+    const results = {
       ...trip,
       publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
       calendars: trip.calendars.map((cal) => {
-        const confirmedSum = cal.bookings.reduce((sum, b) => sum + b.totalParticipants, 0);
+        const confirmedSum = cal.bookings.reduce(
+          (sum, b) => sum + b.totalParticipants,
+          0,
+        );
         const { bookings, ...rest } = cal;
         return {
           ...rest,
@@ -498,6 +503,7 @@ export const TripService = {
         };
       }),
     };
+    return results;
   },
 
   async unpublish(tripId: string, organizationId: string) {
@@ -831,7 +837,10 @@ export const TripPreviewService = {
       ...trip,
       publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
       calendars: trip.calendars.map((cal) => {
-        const confirmedSum = cal.bookings.reduce((sum, b) => sum + b.totalParticipants, 0);
+        const confirmedSum = cal.bookings.reduce(
+          (sum, b) => sum + b.totalParticipants,
+          0,
+        );
         const { bookings, ...rest } = cal;
         return {
           ...rest,
