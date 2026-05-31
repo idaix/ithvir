@@ -1,21 +1,3 @@
-/**
- * BookingWizard.tsx  — redesigned with @coss/ui Drawer
- *
- * Architecture
- * ─────────────
- * The root <Drawer> (opened by the parent) wraps Step 1 (date selection).
- * Step 2 (participants/addons) lives in a nested <Drawer> triggered when the
- * user selects a date.  Step 3 (contact + summary) lives in another nested
- * <Drawer> triggered from Step 2's footer.  Step 4 (success) replaces Step 3's
- * content in place — no extra drawer needed.
- *
- * Each step uses <DrawerPanel scrollable scrollFade> so long lists scroll
- * naturally on both mobile and desktop.
- *
- * No TypeScript errors: all event handlers are typed, no `as` casts on
- * setStep, no implicit `any` through omission.
- */
-
 import { useState } from "react";
 import { format } from "date-fns";
 import {

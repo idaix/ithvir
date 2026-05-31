@@ -42,7 +42,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import BookingWizard from "@/components/booking-wizard";
+import BookingWizard from "@/features/booking/booking-wizard";
 import ImageGallery from "@/components/gallery";
 
 export const Route = createFileRoute(
@@ -920,7 +920,7 @@ function RouteComponent() {
       </main>
 
       {/* Mobile Sticky Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border/60 p-4 lg:hidden z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+      <div className="rounded-t-lg fixed bottom-0 left-0 right-0 bg-background border-t border-border/60 p-4 lg:hidden z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             {startingPrice !== null && (
@@ -973,17 +973,6 @@ function RouteComponent() {
               : "flex flex-col max-h-[92dvh]" // cap height on mobile
           }
         >
-          {/* ── Header ──────────────────────────────────────────────────────── */}
-          <DrawerHeader className="px-6 pt-6 pb-4 border-b border-border/60 shrink-0">
-            <DrawerTitle className="text-xl font-bold tracking-tight text-foreground">
-              Book Your Trip
-            </DrawerTitle>
-            <DrawerDescription className="text-muted-foreground text-sm">
-              Complete the steps to request reservations for{" "}
-              <strong className="text-foreground">{data.title}</strong>.
-            </DrawerDescription>
-          </DrawerHeader>
-
           {/* ── Content — BookingWizard handles its own nested steps ─────────── */}
           <DrawerPanel scrollable scrollFade className="flex-1 min-h-0 p-0">
             {isBookingOpen && (
