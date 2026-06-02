@@ -14,6 +14,7 @@ import {
   TreePalmIcon,
   LayoutDashboardIcon,
   Pen,
+  TicketsIcon,
 } from "lucide-react";
 import SidebarUserMenu from "./sidebar-user-menu";
 import { Link } from "@tanstack/react-router";
@@ -36,6 +37,11 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
         title: "My Trips",
         url: "/dashboard/trips",
         icon: <TreePalmIcon />,
+      },
+      {
+        title: "Reservations",
+        url: "/dashboard",
+        icon: <TicketsIcon />,
       },
       {
         title: "Settings",

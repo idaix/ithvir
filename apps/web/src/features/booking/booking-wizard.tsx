@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { trpc } from "@/utils/trpc";
+import { PhoneInput } from "@/components/ui/phone-input";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -390,16 +391,11 @@ function Step3Contact({
 
       <div className="space-y-4 px-1">
         <div className="space-y-1.5">
-          <Label
-            htmlFor="fullName"
-            className="text-[10px] font-bold uppercase tracking-[0.32px] text-muted-foreground"
-          >
-            Full Name
-          </Label>
+          <Label htmlFor="fullName">Full Name</Label>
           <Input
             id="fullName"
             required
-            placeholder="Enter your full name"
+            placeholder="Dai Ithvir"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             size="lg"
@@ -407,17 +403,12 @@ function Step3Contact({
         </div>
 
         <div className="space-y-1.5">
-          <Label
-            htmlFor="email"
-            className="text-[10px] font-bold uppercase tracking-[0.32px] text-muted-foreground"
-          >
-            Email Address
-          </Label>
+          <Label htmlFor="email">Email Address</Label>
           <Input
             id="email"
             type="email"
             required
-            placeholder="e.g. lead@example.com"
+            placeholder="e.g. dai@ithvir.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             size="lg"
@@ -425,25 +416,18 @@ function Step3Contact({
         </div>
 
         <div className="space-y-1.5">
-          <Label
-            htmlFor="phone"
-            className="text-[10px] font-bold uppercase tracking-[0.32px] text-muted-foreground"
-          >
-            Phone Number
-          </Label>
-          <Input
-            id="phone"
-            type="tel"
+          <Label htmlFor="phone">Phone Number*</Label>
+          <PhoneInput
             required
-            placeholder="e.g. +33 6 12 34 56 78"
+            defaultCountry="DZ"
+            placeholder="0555 55 55 55"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            size="lg"
+            onChange={(value) => setPhone(value)}
           />
         </div>
       </div>
 
-      <Separator className="bg-[#ebebeb]" />
+      <Separator />
 
       {/* Booking Summary */}
       <div className="space-y-3">
