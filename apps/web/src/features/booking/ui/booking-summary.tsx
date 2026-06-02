@@ -1,0 +1,83 @@
+import { format } from "date-fns";
+import { motion } from "motion/react";
+import type { TripData, CalendarItem } from "../types";
+
+function toNum(v: unknown) {
+  return Number(v);
+}
+
+type BookingSummaryProps = {
+  trip: TripData;
+  calendar: CalendarItem;
+  participants: Record<string, number>;
+  addonQtys: Record<string, number>;
+  totalCost: number;
+};
+
+export function BookingSummary({
+  trip,
+  calendar,
+  participants,
+  addonQtys,
+  totalCost,
+}: BookingSummaryProps) {
+  return (
+    <div className="rounded-xl border bg-muted/30 divide-y overflow-hidden">
+      <div className="flex justify-between items-center px-4 py-2.5 text-sm">
+        <span className="text-muted-foreground">Dates</span>
+        <span className="font-medium text-right">
+          {format(new Date(calendar.startingDate), "MMM d")} –{" "}
+          {format(new Date(calendar.endingDate), "MMM d, yyyy")}
+        </span>
+      </div>
+
+      {trip.prices.map((p) => {
+        const qty = participants[p.id] ?? 0;
+        if (qty <= 0) return null;
+        return (
+          <div
+            key={p.id}
+            className="flex justify-between items-center px-4 py-2.5 text-sm"
+          >
+            <span className="text-muted-foreground">
+              {p.name} <span className="font-medium">×{qty}</span>
+            </span>
+            <span className="font-medium tabular-nums">
+              €{toNum(p.price) * qty}
+            </span>
+          </div>
+        );
+      })}
+
+      {trip.addons.map((a) => {
+        const qty = addonQtys[a.id] ?? 0;
+        if (qty <= 0) return null;
+        return (
+          <div
+            key={a.id}
+            className="flex justify-between items-center px-4 py-2.5 text-sm"
+          >
+            <span className="text-muted-foreground">
+              {a.label} <span className="font-medium">×{qty}</span>
+            </span>
+            <span className="font-medium tabular-nums">
+              €{toNum(a.price) * qty}
+            </span>
+          </div>
+        );
+      })}
+
+      <div className="flex justify-between items-center px-4 py-3 bg-muted">
+        <span className="font-semibold text-sm">Total</span>
+        <motion.span
+          key={totalCost}
+          initial={{ scale: 1.1 }}
+          animate={{ scale: 1 }}
+          className="text-base font-bold tabular-nums"
+        >
+          €{totalCost}
+        </motion.span>
+      </div>
+    </div>
+  );
+}

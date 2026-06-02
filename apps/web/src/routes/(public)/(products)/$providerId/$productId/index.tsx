@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/collapsible";
 import BookingWizard from "@/features/booking/booking-wizard";
 import ImageGallery from "@/components/gallery";
+import { formatCurrency } from "@/lib/utils";
 
 export const Route = createFileRoute(
   "/(public)/(products)/$providerId/$productId/",
@@ -159,7 +160,11 @@ function RouteComponent() {
               }
               disabled={!nextAvailableCalendar}
             >
-              €{startingPrice}
+              {formatCurrency({
+                amount: startingPrice,
+                locale: "fr-DZ",
+                currency: "DZD",
+              })}
             </Button>
           )}
         </div>
@@ -183,7 +188,11 @@ function RouteComponent() {
               <div className="text-right">
                 <span className="text-sm text-muted-foreground">From</span>
                 <span className="font-bold text-foreground ml-1">
-                  €{startingPrice}
+                  {formatCurrency({
+                    amount: startingPrice,
+                    locale: "fr-DZ",
+                    currency: "DZD",
+                  })}
                 </span>
               </div>
             )}
@@ -312,7 +321,11 @@ function RouteComponent() {
                   Starting from
                 </div>
                 <div className="text-3xl font-bold text-foreground">
-                  €{startingPrice}
+                  {formatCurrency({
+                    amount: startingPrice,
+                    locale: "fr-DZ",
+                    currency: "DZD",
+                  })}
                   <span className="text-base font-normal text-muted-foreground">
                     {" "}
                     / person
@@ -697,7 +710,13 @@ function RouteComponent() {
                                 new Date(nextAvailableCalendar.endingDate),
                                 new Date(nextAvailableCalendar.startingDate),
                               )}{" "}
-                              days · €{startingPrice} per person
+                              days ·{" "}
+                              {formatCurrency({
+                                amount: startingPrice ?? 0,
+                                locale: "fr-DZ",
+                                currency: "DZD",
+                              })}{" "}
+                              per person
                             </div>
                           </div>
                           <Button
@@ -926,7 +945,11 @@ function RouteComponent() {
             {startingPrice !== null && (
               <div>
                 <span className="text-xl font-bold text-foreground">
-                  €{startingPrice}
+                  {formatCurrency({
+                    amount: startingPrice,
+                    locale: "fr-DZ",
+                    currency: "DZD",
+                  })}
                 </span>
                 <span className="text-sm text-muted-foreground"> / person</span>
               </div>
