@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { motion } from "motion/react";
 import type { TripData, CalendarItem } from "../types";
+import { formatCurrency } from "@/lib/utils";
 
 function toNum(v: unknown) {
   return Number(v);
@@ -43,7 +44,11 @@ export function BookingSummary({
               {p.name} <span className="font-medium">×{qty}</span>
             </span>
             <span className="font-medium tabular-nums">
-              €{toNum(p.price) * qty}
+              {formatCurrency({
+                amount: toNum(p.price) * qty,
+                locale: "fr-DZ",
+                currency: "DZD",
+              })}
             </span>
           </div>
         );
@@ -61,7 +66,11 @@ export function BookingSummary({
               {a.label} <span className="font-medium">×{qty}</span>
             </span>
             <span className="font-medium tabular-nums">
-              €{toNum(a.price) * qty}
+              {formatCurrency({
+                amount: toNum(a.price) * qty,
+                locale: "fr-DZ",
+                currency: "DZD",
+              })}
             </span>
           </div>
         );
@@ -75,7 +84,11 @@ export function BookingSummary({
           animate={{ scale: 1 }}
           className="text-base font-bold tabular-nums"
         >
-          €{totalCost}
+          {formatCurrency({
+            amount: totalCost,
+            locale: "fr-DZ",
+            currency: "DZD",
+          })}
         </motion.span>
       </div>
     </div>

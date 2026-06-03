@@ -44,7 +44,7 @@ import {
 } from "@/components/ui/collapsible";
 import BookingWizard from "@/features/booking/booking-wizard";
 import ImageGallery from "@/components/gallery";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, pluralize } from "@/lib/utils";
 
 export const Route = createFileRoute(
   "/(public)/(products)/$providerId/$productId/",
@@ -333,7 +333,13 @@ function RouteComponent() {
                 </div>
                 {maxPrice && maxPrice !== startingPrice && (
                   <div className="text-sm text-muted-foreground mt-1">
-                    up to €{maxPrice} depending on options
+                    up to{" "}
+                    {formatCurrency({
+                      amount: maxPrice,
+                      locale: "fr-DZ",
+                      currency: "DZD",
+                    })}{" "}
+                    depending on options
                   </div>
                 )}
               </div>
@@ -677,7 +683,7 @@ function RouteComponent() {
         <div className="hidden lg:block lg:col-span-5">
           <div className="sticky top-24 space-y-4">
             {/* Booking Card */}
-            <Card className="border-border/60 shadow-sm overflow-hidden">
+            <Card className="border-border/60  overflow-hidden">
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg">Select your dates</CardTitle>
               </CardHeader>
@@ -695,22 +701,35 @@ function RouteComponent() {
                         <div className="flex items-center justify-between">
                           <div>
                             <div className="font-semibold text-foreground">
-                              {format(
-                                new Date(nextAvailableCalendar.startingDate),
-                                "MMM d",
-                              )}{" "}
-                              -{" "}
-                              {format(
-                                new Date(nextAvailableCalendar.endingDate),
-                                "MMM d, yyyy",
-                              )}
-                            </div>
-                            <div className="text-sm text-muted-foreground mt-0.5">
                               {differenceInDays(
                                 new Date(nextAvailableCalendar.endingDate),
                                 new Date(nextAvailableCalendar.startingDate),
-                              )}{" "}
-                              days ·{" "}
+                              ) === 0 ? (
+                                format(
+                                  new Date(nextAvailableCalendar.startingDate),
+                                  "MMM d",
+                                )
+                              ) : (
+                                <>
+                                  {format(
+                                    new Date(
+                                      nextAvailableCalendar.startingDate,
+                                    ),
+                                    "MMM d",
+                                  )}{" "}
+                                  -{" "}
+                                  {format(
+                                    new Date(nextAvailableCalendar.endingDate),
+                                    "MMM d, yyyy",
+                                  )}
+                                </>
+                              )}
+                            </div>
+
+                            <div className="text-sm text-muted-foreground mt-0.5">
+                              {data.numberOfDays}{" "}
+                              {pluralize(data.numberOfDays, "day", "days")}
+                              {" / "}
                               {formatCurrency({
                                 amount: startingPrice ?? 0,
                                 locale: "fr-DZ",
@@ -721,7 +740,7 @@ function RouteComponent() {
                           </div>
                           <Button
                             size="sm"
-                            className="rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
+                            className="rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 "
                             onClick={() =>
                               handleBookNow(nextAvailableCalendar.id)
                             }
@@ -837,7 +856,7 @@ function RouteComponent() {
 
             {/* Pricing Options */}
             {data.prices && data.prices.length > 0 && (
-              <Card className="border-border/60 shadow-sm">
+              <Card className="border-border/60 ">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg">Pricing</CardTitle>
                 </CardHeader>
@@ -867,7 +886,11 @@ function RouteComponent() {
                           </div>
                         </div>
                         <span className="font-bold text-foreground">
-                          €{Number(price.price)}
+                          {formatCurrency({
+                            amount: Number(price.price),
+                            locale: "fr-DZ",
+                            currency: "DZD",
+                          })}
                         </span>
                       </div>
                     ))}

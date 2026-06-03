@@ -1,5 +1,4 @@
 import { Separator } from "@/components/ui/separator";
-import type { AnyFieldApi } from "@tanstack/react-form";
 import type { CalendarItem, TripData } from "../types";
 import { BookingSummary } from "../ui/booking-summary";
 import type { BookingContactForm } from "../hooks/use-booking-form";
