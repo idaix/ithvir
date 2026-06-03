@@ -19,6 +19,7 @@ import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/inde
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as protectedDashboardTripsIndexRouteImport } from './routes/(protected)/dashboard/trips/index'
 import { Route as protectedDashboardSettingsIndexRouteImport } from './routes/(protected)/dashboard/settings/index'
+import { Route as protectedDashboardReservationsIndexRouteImport } from './routes/(protected)/dashboard/reservations/index'
 import { Route as publicproductsProviderIdProductIdIndexRouteImport } from './routes/(public)/(products)/$providerId/$productId/index'
 import { Route as protectedDashboardTripsCreateTripIdRouteImport } from './routes/(protected)/dashboard/trips/create/$tripId'
 
@@ -72,6 +73,12 @@ const protectedDashboardSettingsIndexRoute =
     path: '/settings/',
     getParentRoute: () => protectedDashboardRouteRoute,
   } as any)
+const protectedDashboardReservationsIndexRoute =
+  protectedDashboardReservationsIndexRouteImport.update({
+    id: '/reservations/',
+    path: '/reservations/',
+    getParentRoute: () => protectedDashboardRouteRoute,
+  } as any)
 const publicproductsProviderIdProductIdIndexRoute =
   publicproductsProviderIdProductIdIndexRouteImport.update({
     id: '/(products)/$providerId/$productId/',
@@ -92,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/': typeof publicIndexRoute
   '/dashboard/': typeof protectedDashboardIndexRoute
   '/auth/': typeof publicAuthIndexRoute
+  '/dashboard/reservations/': typeof protectedDashboardReservationsIndexRoute
   '/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
   '/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
   '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
@@ -102,6 +110,7 @@ export interface FileRoutesByTo {
   '/': typeof publicIndexRoute
   '/dashboard': typeof protectedDashboardIndexRoute
   '/auth': typeof publicAuthIndexRoute
+  '/dashboard/reservations': typeof protectedDashboardReservationsIndexRoute
   '/dashboard/settings': typeof protectedDashboardSettingsIndexRoute
   '/dashboard/trips': typeof protectedDashboardTripsIndexRoute
   '/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
@@ -117,6 +126,7 @@ export interface FileRoutesById {
   '/(public)/': typeof publicIndexRoute
   '/(protected)/dashboard/': typeof protectedDashboardIndexRoute
   '/(public)/auth/': typeof publicAuthIndexRoute
+  '/(protected)/dashboard/reservations/': typeof protectedDashboardReservationsIndexRoute
   '/(protected)/dashboard/settings/': typeof protectedDashboardSettingsIndexRoute
   '/(protected)/dashboard/trips/': typeof protectedDashboardTripsIndexRoute
   '/(protected)/dashboard/trips/create/$tripId': typeof protectedDashboardTripsCreateTripIdRoute
@@ -131,6 +141,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/'
     | '/auth/'
+    | '/dashboard/reservations/'
     | '/dashboard/settings/'
     | '/dashboard/trips/'
     | '/dashboard/trips/create/$tripId'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/auth'
+    | '/dashboard/reservations'
     | '/dashboard/settings'
     | '/dashboard/trips'
     | '/dashboard/trips/create/$tripId'
@@ -155,6 +167,7 @@ export interface FileRouteTypes {
     | '/(public)/'
     | '/(protected)/dashboard/'
     | '/(public)/auth/'
+    | '/(protected)/dashboard/reservations/'
     | '/(protected)/dashboard/settings/'
     | '/(protected)/dashboard/trips/'
     | '/(protected)/dashboard/trips/create/$tripId'
@@ -239,6 +252,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof protectedDashboardSettingsIndexRouteImport
       parentRoute: typeof protectedDashboardRouteRoute
     }
+    '/(protected)/dashboard/reservations/': {
+      id: '/(protected)/dashboard/reservations/'
+      path: '/reservations'
+      fullPath: '/dashboard/reservations/'
+      preLoaderRoute: typeof protectedDashboardReservationsIndexRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
+    }
     '/(public)/(products)/$providerId/$productId/': {
       id: '/(public)/(products)/$providerId/$productId/'
       path: '/$providerId/$productId'
@@ -258,6 +278,7 @@ declare module '@tanstack/react-router' {
 
 interface protectedDashboardRouteRouteChildren {
   protectedDashboardIndexRoute: typeof protectedDashboardIndexRoute
+  protectedDashboardReservationsIndexRoute: typeof protectedDashboardReservationsIndexRoute
   protectedDashboardSettingsIndexRoute: typeof protectedDashboardSettingsIndexRoute
   protectedDashboardTripsIndexRoute: typeof protectedDashboardTripsIndexRoute
   protectedDashboardTripsCreateTripIdRoute: typeof protectedDashboardTripsCreateTripIdRoute
@@ -266,6 +287,8 @@ interface protectedDashboardRouteRouteChildren {
 const protectedDashboardRouteRouteChildren: protectedDashboardRouteRouteChildren =
   {
     protectedDashboardIndexRoute: protectedDashboardIndexRoute,
+    protectedDashboardReservationsIndexRoute:
+      protectedDashboardReservationsIndexRoute,
     protectedDashboardSettingsIndexRoute: protectedDashboardSettingsIndexRoute,
     protectedDashboardTripsIndexRoute: protectedDashboardTripsIndexRoute,
     protectedDashboardTripsCreateTripIdRoute:

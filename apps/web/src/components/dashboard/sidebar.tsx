@@ -40,7 +40,7 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
       },
       {
         title: "Reservations",
-        url: "/dashboard",
+        url: "/dashboard/reservations",
         icon: <TicketsIcon />,
       },
       {
