@@ -52,7 +52,7 @@ function RootComponent() {
         <div className="grid grid-rows-[auto_1fr]">
           <Outlet />
         </div>
-        <Toaster richColors />
+        <Toaster position="top-right" />
       </ThemeProvider>
       {/* <TanStackRouterDevtools position="top-right" /> */}
       {/* <ReactQueryDevtools position="bottom" buttonPosition="bottom-right" /> */}

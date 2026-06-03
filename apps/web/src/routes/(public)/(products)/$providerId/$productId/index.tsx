@@ -45,6 +45,7 @@ import {
 import BookingWizard from "@/features/booking/booking-wizard";
 import ImageGallery from "@/components/gallery";
 import { formatCurrency, pluralize } from "@/lib/utils";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export const Route = createFileRoute(
   "/(public)/(products)/$providerId/$productId/",
@@ -224,6 +225,13 @@ function RouteComponent() {
 
       {/* Title & Meta - Mobile First */}
       <section className="px-4 pt-4 pb-2 lg:max-w-6xl lg:mx-auto lg:px-6 lg:pt-6">
+        <Alert variant="info" className="mb-4">
+          <AlertTitle>Booking Information</AlertTitle>
+          <AlertDescription>
+            Please note that your booking is subject to availability and terms
+            and conditions.
+          </AlertDescription>
+        </Alert>
         {/* Desktop breadcrumb / actions */}
         <div className="hidden lg:flex items-center justify-between mb-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
