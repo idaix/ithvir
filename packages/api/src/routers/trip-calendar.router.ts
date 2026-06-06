@@ -18,7 +18,7 @@ export const tripCalendarRouter = router({
         endingDate: z.coerce.date(),
         places: z.number().int().positive(),
         status: z.nativeEnum(CalendarStatus).optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId as string;
@@ -33,7 +33,7 @@ export const tripCalendarRouter = router({
         endingDate: z.coerce.date().optional(),
         places: z.number().int().positive().optional(),
         status: z.nativeEnum(CalendarStatus).optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId as string;
