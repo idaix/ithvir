@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Frame } from "@/components/ui/frame";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -52,7 +53,7 @@ export function ReservationsDataTable<TData, TValue>({
   });
 
   return (
-    <Card className="w-full">
+    <Frame className="w-full">
       <div className="flex items-center p-4">
         <Input
           placeholder="Filter by guest name..."
@@ -135,6 +136,6 @@ export function ReservationsDataTable<TData, TValue>({
           Next
         </Button>
       </div>
-    </Card>
+    </Frame>
   );
 }

@@ -6,6 +6,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogPopup,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -28,60 +29,56 @@ export const DeleteTripDialog = ({
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   return (
-    <>
-      <AlertDialog
-        onOpenChange={(o) => {
-          if (!o && !confirmOpen) {
-            // When trying to close, open confirmation if we haven't confirmed
-            setConfirmOpen(true);
-          } else {
-            setOpen(o);
-          }
-        }}
-        open={open}
+    <AlertDialog
+      onOpenChange={(o) => {
+        if (!o && !confirmOpen) {
+          // When trying to close, open confirmation if we haven't confirmed
+          setConfirmOpen(true);
+        } else {
+          setOpen(o);
+        }
+      }}
+      open={open}
+    >
+      <Button
+        variant="destructive-outline"
+        size="icon"
+        className="shrink-0"
+        disabled={isDeleting}
+        title="Delete trip"
+        onClick={() => setOpen(true)}
       >
-        <Button
-          variant="destructive-outline"
-          size="icon"
-          className="shrink-0"
-          disabled={isDeleting}
-          title="Delete trip"
-          onClick={() => setOpen(true)}
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <Trash2 className="h-4 w-4" />
+      </Button>
 
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              Delete trip?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <span className="font-semibold text-foreground">
-                "{tripTitle}"
-              </span>{" "}
-              will be permanently deleted. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="ghost" />}>
-              Cancel
-            </AlertDialogClose>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setOpen(false);
-                onDelete(tripId);
-              }}
-              disabled={isDeleting}
-            >
-              <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-              {isDeleting ? "Deleting..." : "Delete trip"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+      <AlertDialogPopup>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-destructive" />
+            Delete trip?
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            <span className="font-semibold text-foreground">"{tripTitle}"</span>{" "}
+            will be permanently deleted. This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogClose render={<Button variant="ghost" />}>
+            Cancel
+          </AlertDialogClose>
+          <Button
+            variant="destructive"
+            onClick={() => {
+              setOpen(false);
+              onDelete(tripId);
+            }}
+            disabled={isDeleting}
+          >
+            <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+            {isDeleting ? "Deleting..." : "Delete trip"}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogPopup>
+    </AlertDialog>
   );
 };

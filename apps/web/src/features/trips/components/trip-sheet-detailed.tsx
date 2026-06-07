@@ -11,16 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import type { TripSummary } from "../type";
 import { LocationCard } from "./location-card";
 import {
@@ -30,7 +20,6 @@ import {
   Tag,
   ExternalLink,
   Pencil,
-  Trash2,
   Layers,
   DollarSign,
   Navigation,
@@ -39,7 +28,6 @@ import {
   Image as ImageLucide,
   FileText,
   Database,
-  AlertTriangle,
   Copy,
   Check,
   MapPinned,

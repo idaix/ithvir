@@ -1,11 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import type { trpc } from "@/utils/trpc";
@@ -49,9 +47,7 @@ function RootComponent() {
         storageKey="vite-ui-theme"
       >
         {/* <div className="grid h-svh grid-rows-[auto_1fr]"> */}
-        <div className="grid grid-rows-[auto_1fr]">
-          <Outlet />
-        </div>
+        <Outlet />
         <Toaster position="top-right" />
       </ThemeProvider>
       {/* <TanStackRouterDevtools position="top-right" /> */}
