@@ -84,7 +84,14 @@ export const BookingService = {
           include: {
             trip: {
               select: {
+                organization: {
+                  select: {
+                    slug: true,
+                  },
+                },
                 title: true,
+                id: true,
+                slug: true,
               },
             },
           },

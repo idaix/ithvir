@@ -1,6 +1,6 @@
+import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,39 +11,30 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
 import { formatCurrency } from "@/lib/utils";
+import { STATUS_COLORS, STATUS_LABELS, type Reservation } from "./types";
+import { Link } from "@tanstack/react-router";
 
-export type Reservation = {
-  id: string;
-  fullName: string;
-  email: string | null;
-  status: "CONFIRMED" | "PENDING" | "CANCELLED" | "REJECTED";
-  totalParticipants: number;
-  totalAmount: string | number;
-  calendar: {
-    trip: {
-      title: string;
-    };
-  };
-  createdAt: string;
-  updatedAt: string;
-  calendarId: string;
-  phone: string;
-};
-
-const statusColors: Record<Reservation["status"], string> = {
-  CONFIRMED: "bg-emerald-500",
-  PENDING: "bg-amber-500",
-  CANCELLED: "bg-red-500",
-  REJECTED: "bg-slate-500",
-};
-
-export function createColumns(callbacks: {
+interface ColumnCallbacks {
   onConfirm: (reservation: Reservation) => void;
   onCancel: (reservation: Reservation) => void;
   onView: (reservation: Reservation) => void;
-}): ColumnDef<Reservation>[] {
+}
+
+/**
+ * Create table columns for reservations data table.
+ * Memoized to prevent unnecessary recalculations when callbacks change.
+ */
+export function useReservationColumns(callbacks: ColumnCallbacks) {
+  return useMemo(
+    () => createColumnsArray(callbacks),
+    [callbacks.onConfirm, callbacks.onCancel, callbacks.onView],
+  );
+}
+
+function createColumnsArray(
+  callbacks: ColumnCallbacks,
+): ColumnDef<Reservation>[] {
   return [
     {
       accessorKey: "fullName",
@@ -51,17 +42,20 @@ export function createColumns(callbacks: {
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          className="h-8"
         >
           Guest Name
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       ),
       cell: ({ row }) => (
-        <div>
+        <div className="space-y-1">
           <div className="font-medium">{row.getValue("fullName")}</div>
-          <div className="text-muted-foreground text-xs">
-            {row.original.email}
-          </div>
+          {row.original.email && (
+            <div className="text-muted-foreground text-xs">
+              {row.original.email}
+            </div>
+          )}
         </div>
       ),
     },
@@ -69,20 +63,36 @@ export function createColumns(callbacks: {
       id: "trip",
       accessorFn: (row) => row.calendar.trip.title,
       header: "Trip",
+      cell: ({ row }) => (
+        <Link
+          to="/$providerId/$productId"
+          params={{
+            providerId: row.original.calendar.trip.organization.slug,
+            productId: row.original.calendar.trip.slug,
+          }}
+        >
+          <Button variant="link" className="text-sm">
+            {row.original.calendar.trip.title}
+          </Button>
+        </Link>
+      ),
     },
     {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
         const status = row.getValue<Reservation["status"]>("status");
-
         return (
-          <Badge variant="outline" className="flex w-fit items-center gap-1.5">
+          <Badge
+            variant="outline"
+            className="flex w-fit items-center gap-1.5"
+            aria-label={`Status: ${STATUS_LABELS[status]}`}
+          >
             <span
               aria-hidden="true"
-              className={`size-1.5 rounded-full ${statusColors[status]}`}
+              className={`size-1.5 rounded-full ${STATUS_COLORS[status]}`}
             />
-            <span className="capitalize">{status.toLowerCase()}</span>
+            <span className="text-xs font-medium">{STATUS_LABELS[status]}</span>
           </Badge>
         );
       },
@@ -90,12 +100,17 @@ export function createColumns(callbacks: {
     {
       accessorKey: "totalParticipants",
       header: "Participants",
+      cell: ({ row }) => (
+        <span className="text-sm text-center block">
+          {row.getValue("totalParticipants")}
+        </span>
+      ),
     },
     {
       accessorKey: "totalAmount",
-      header: () => <div className="text-right">Total Amount</div>,
+      header: () => <div className="text-right text-sm font-medium">Total</div>,
       cell: ({ row }) => (
-        <div className="text-right">
+        <div className="text-right text-sm font-medium">
           {formatCurrency({
             amount: Number(row.getValue("totalAmount")),
             locale: "ar-DZ",
@@ -108,43 +123,69 @@ export function createColumns(callbacks: {
       id: "actions",
       enableSorting: false,
       enableHiding: false,
-      cell: ({ row }) => {
-        const reservation = row.original;
-
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-
-              <DropdownMenuItem onClick={() => callbacks.onView(reservation)}>
-                View reservation
-              </DropdownMenuItem>
-
-              <DropdownMenuSeparator />
-
-              <DropdownMenuItem
-                onClick={() => callbacks.onConfirm(reservation)}
-              >
-                Confirm
-              </DropdownMenuItem>
-
-              <DropdownMenuItem
-                className="text-destructive"
-                onClick={() => callbacks.onCancel(reservation)}
-              >
-                Cancel
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        );
-      },
+      header: () => <span className="sr-only">Actions</span>,
+      cell: ({ row }) => (
+        <ReservationActionMenu
+          reservation={row.original}
+          callbacks={callbacks}
+        />
+      ),
     },
   ];
+}
+
+/**
+ * Action menu for individual reservation row.
+ * Extracted to prevent re-rendering entire table on callback changes.
+ */
+function ReservationActionMenu({
+  reservation,
+  callbacks,
+}: {
+  reservation: Reservation;
+  callbacks: ColumnCallbacks;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 w-8 p-0"
+          aria-label={`Actions for ${reservation.fullName}`}
+        >
+          <span className="sr-only">Open menu</span>
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuLabel className="text-xs font-semibold">
+          Actions
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem onClick={() => callbacks.onView(reservation)}>
+          <span className="text-sm">View Details</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem
+          onClick={() => callbacks.onConfirm(reservation)}
+          disabled={reservation.status === "CONFIRMED"}
+        >
+          <span className="text-sm">Confirm Reservation</span>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem
+          onClick={() => callbacks.onCancel(reservation)}
+          disabled={reservation.status === "CANCELLED"}
+          className="text-destructive focus:text-destructive"
+        >
+          <span className="text-sm">Cancel Reservation</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
