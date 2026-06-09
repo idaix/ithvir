@@ -20,6 +20,7 @@ export type Reservation = {
       organization: {
         slug: string;
       };
+      medias: { url: string }[];
     };
   };
   createdAt: string;

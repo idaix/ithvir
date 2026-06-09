@@ -92,6 +92,11 @@ export const BookingService = {
                 title: true,
                 id: true,
                 slug: true,
+                medias: {
+                  select: {
+                    url: true,
+                  },
+                },
               },
             },
           },

@@ -14,6 +14,7 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { STATUS_COLORS, STATUS_LABELS, type Reservation } from "./types";
 import { Link } from "@tanstack/react-router";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface ColumnCallbacks {
   onConfirm: (reservation: Reservation) => void;
@@ -37,6 +38,46 @@ function createColumnsArray(
 ): ColumnDef<Reservation>[] {
   return [
     {
+      id: "trip",
+      accessorFn: (row) => row.calendar.trip.title,
+      header: "Activity",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-1">
+          <Link
+            to="/$providerId/$productId"
+            params={{
+              providerId: row.original.calendar.trip.organization.slug,
+              productId: row.original.calendar.trip.slug,
+            }}
+          >
+            <Avatar className="rounded-md">
+              <AvatarImage
+                src={row.original.calendar.trip.medias[0].url}
+                alt={row.original.calendar.trip.title}
+              />
+              <AvatarFallback>
+                {row.original.calendar.trip.title
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
+          <Link
+            to="/$providerId/$productId"
+            params={{
+              providerId: row.original.calendar.trip.organization.slug,
+              productId: row.original.calendar.trip.slug,
+            }}
+          >
+            <Button variant="link" className="text-sm">
+              {row.original.calendar.trip.title}
+            </Button>
+          </Link>
+        </div>
+      ),
+    },
+    {
       accessorKey: "fullName",
       header: ({ column }) => (
         <Button
@@ -57,24 +98,6 @@ function createColumnsArray(
             </div>
           )}
         </div>
-      ),
-    },
-    {
-      id: "trip",
-      accessorFn: (row) => row.calendar.trip.title,
-      header: "Trip",
-      cell: ({ row }) => (
-        <Link
-          to="/$providerId/$productId"
-          params={{
-            providerId: row.original.calendar.trip.organization.slug,
-            productId: row.original.calendar.trip.slug,
-          }}
-        >
-          <Button variant="link" className="text-sm">
-            {row.original.calendar.trip.title}
-          </Button>
-        </Link>
       ),
     },
     {
