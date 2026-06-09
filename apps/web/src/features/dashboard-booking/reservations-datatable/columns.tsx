@@ -16,6 +16,23 @@ import { STATUS_COLORS, STATUS_LABELS, type Reservation } from "./types";
 import { Link } from "@tanstack/react-router";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
+/**
+ * Returns a restriction reason string if the activity cannot be confirmed/cancelled,
+ * or null if the action is allowed.
+ */
+export function getActivityRestrictionReason(reservation: Reservation): string | null {
+  if (reservation.calendar.status === "CANCELLED") {
+    return "Activity date is cancelled";
+  }
+  if (reservation.calendar.trip.status === "DRAFT") {
+    return "Activity is still in draft";
+  }
+  if (new Date(reservation.calendar.startingDate) < new Date()) {
+    return "Activity has already started";
+  }
+  return null;
+}
+
 interface ColumnCallbacks {
   onConfirm: (reservation: Reservation) => void;
   onCancel: (reservation: Reservation) => void;
@@ -168,6 +185,9 @@ function ReservationActionMenu({
   reservation: Reservation;
   callbacks: ColumnCallbacks;
 }) {
+  const restrictionReason = getActivityRestrictionReason(reservation);
+  const isActivityRestricted = restrictionReason !== null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -196,14 +216,16 @@ function ReservationActionMenu({
 
         <DropdownMenuItem
           onClick={() => callbacks.onConfirm(reservation)}
-          disabled={reservation.status === "CONFIRMED"}
+          disabled={reservation.status === "CONFIRMED" || isActivityRestricted}
+          title={isActivityRestricted ? restrictionReason ?? undefined : undefined}
         >
           <span className="text-sm">Confirm Reservation</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
           onClick={() => callbacks.onCancel(reservation)}
-          disabled={reservation.status === "CANCELLED"}
+          disabled={reservation.status === "CANCELLED" || isActivityRestricted}
+          title={isActivityRestricted ? restrictionReason ?? undefined : undefined}
           className="text-destructive focus:text-destructive"
         >
           <span className="text-sm">Cancel Reservation</span>

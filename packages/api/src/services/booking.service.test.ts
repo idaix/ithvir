@@ -1,11 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { TRPCError } from "@trpc/server";
 
 import "../test/prisma-mock";
 import { prismaMock } from "../test/prisma-mock";
 
 import { BookingService } from "./booking.service";
-import { BookingStatus, ActorType, CalendarStatus, Prisma } from "@ithvir/db";
+import { BookingStatus, CalendarStatus, TripStatus, Prisma } from "@ithvir/db";
 
 const CALENDAR_ID = "cal-123";
 const BOOKING_ID = "book-456";
@@ -46,11 +45,13 @@ const mockBooking = {
     id: CALENDAR_ID,
     places: 10,
     startingDate: new Date(Date.now() + 24 * 60 * 60 * 1000 * 2),
+    status: CalendarStatus.ACTIVE,
     tripId: "trip-1",
     trip: {
       id: "trip-1",
       organizationId: ORG_ID,
       title: "Paris Trip",
+      status: TripStatus.PUBLISHED,
     },
   },
 };
@@ -240,6 +241,86 @@ describe("BookingService.updateStatus", () => {
     expect(prismaMock.tripCalendar.update).toHaveBeenCalledWith({
       where: { id: CALENDAR_ID },
       data: { status: CalendarStatus.ACTIVE },
+    });
+  });
+
+  it("throws BAD_REQUEST when trying to confirm/cancel a booking for a started activity", async () => {
+    prismaMock.$transaction.mockImplementation(async (fn: any) => fn(prismaMock));
+    prismaMock.booking.findUnique.mockResolvedValue({
+      ...mockBooking,
+      calendar: {
+        ...mockBooking.calendar,
+        startingDate: new Date(Date.now() - 10000), // past
+      },
+    } as any);
+
+    await expect(
+      BookingService.updateStatus({
+        bookingId: BOOKING_ID,
+        toStatus: BookingStatus.CONFIRMED,
+        actorId: "user-1",
+      })
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Cannot confirm or cancel a booking for an activity that has already started",
+    });
+
+    await expect(
+      BookingService.updateStatus({
+        bookingId: BOOKING_ID,
+        toStatus: BookingStatus.CANCELLED,
+        actorId: "user-1",
+      })
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Cannot confirm or cancel a booking for an activity that has already started",
+    });
+  });
+
+  it("throws BAD_REQUEST when trying to confirm/cancel a booking for a draft activity", async () => {
+    prismaMock.$transaction.mockImplementation(async (fn: any) => fn(prismaMock));
+    prismaMock.booking.findUnique.mockResolvedValue({
+      ...mockBooking,
+      calendar: {
+        ...mockBooking.calendar,
+        trip: {
+          ...mockBooking.calendar.trip,
+          status: TripStatus.DRAFT,
+        },
+      },
+    } as any);
+
+    await expect(
+      BookingService.updateStatus({
+        bookingId: BOOKING_ID,
+        toStatus: BookingStatus.CONFIRMED,
+        actorId: "user-1",
+      })
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Cannot confirm or cancel a booking for a draft activity",
+    });
+  });
+
+  it("throws BAD_REQUEST when trying to confirm/cancel a booking for a cancelled activity date", async () => {
+    prismaMock.$transaction.mockImplementation(async (fn: any) => fn(prismaMock));
+    prismaMock.booking.findUnique.mockResolvedValue({
+      ...mockBooking,
+      calendar: {
+        ...mockBooking.calendar,
+        status: CalendarStatus.CANCELLED,
+      },
+    } as any);
+
+    await expect(
+      BookingService.updateStatus({
+        bookingId: BOOKING_ID,
+        toStatus: BookingStatus.CONFIRMED,
+        actorId: "user-1",
+      })
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Cannot confirm or cancel a booking for a cancelled activity date",
     });
   });
 });

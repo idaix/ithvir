@@ -2,6 +2,7 @@ import prisma, {
   BookingStatus,
   ActorType,
   CalendarStatus,
+  TripStatus,
   Prisma,
 } from "@ithvir/db";
 import { TRPCError } from "@trpc/server";
@@ -92,6 +93,7 @@ export const BookingService = {
                 title: true,
                 id: true,
                 slug: true,
+                status: true,
                 medias: {
                   select: {
                     url: true,
@@ -271,11 +273,14 @@ export const BookingService = {
         where: { id: bookingId },
         include: {
           calendar: {
-            select: {
-              id: true,
-              places: true,
-              startingDate: true,
-              tripId: true,
+            include: {
+              trip: {
+                select: {
+                  id: true,
+                  status: true,
+                  organizationId: true,
+                },
+              },
             },
           },
         },
@@ -293,6 +298,32 @@ export const BookingService = {
       // Idempotent guard
       if (fromStatus === toStatus) {
         return booking;
+      }
+
+      // Check if activity is started / draft / cancelled for confirm/cancel actions
+      if (toStatus === BookingStatus.CONFIRMED || toStatus === BookingStatus.CANCELLED) {
+        const isStarted = booking.calendar.startingDate < new Date();
+        const isDraft = booking.calendar.trip.status === TripStatus.DRAFT;
+        const isCancelled = booking.calendar.status === CalendarStatus.CANCELLED;
+
+        if (isStarted) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Cannot confirm or cancel a booking for an activity that has already started",
+          });
+        }
+        if (isDraft) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Cannot confirm or cancel a booking for a draft activity",
+          });
+        }
+        if (isCancelled) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Cannot confirm or cancel a booking for a cancelled activity date",
+          });
+        }
       }
 
       const calendarId = booking.calendarId;

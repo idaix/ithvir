@@ -18,8 +18,10 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AlertTriangle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { STATUS_COLORS, STATUS_LABELS, type Reservation } from "./types";
+import { getActivityRestrictionReason } from "./columns";
 
 interface ReservationDetailsDialogProps {
   reservation: Reservation | null;
@@ -38,6 +40,9 @@ export function ReservationDetailsDialog({
 }: ReservationDetailsDialogProps) {
   if (!reservation) return null;
 
+  const restrictionReason = getActivityRestrictionReason(reservation);
+  const isActivityRestricted = restrictionReason !== null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -49,6 +54,14 @@ export function ReservationDetailsDialog({
         </DialogHeader>
 
         <DialogPanel className="space-y-4">
+          {isActivityRestricted && (
+            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+              <p className="text-xs font-medium">
+                Actions unavailable: {restrictionReason}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4 text-sm">
             {/* Guest Information */}
             <div>
@@ -136,13 +149,13 @@ export function ReservationDetailsDialog({
           <Button
             variant="outline"
             onClick={onCancelClick}
-            disabled={reservation.status === "CANCELLED"}
+            disabled={reservation.status === "CANCELLED" || isActivityRestricted}
           >
             Cancel Reservation
           </Button>
           <Button
             onClick={onConfirmClick}
-            disabled={reservation.status === "CONFIRMED"}
+            disabled={reservation.status === "CONFIRMED" || isActivityRestricted}
           >
             Confirm Reservation
           </Button>

@@ -13,10 +13,13 @@ export type Reservation = {
   totalParticipants: number;
   totalAmount: string | number;
   calendar: {
+    startingDate: string;
+    status: "ACTIVE" | "CANCELLED" | "FULL";
     trip: {
       title: string;
       id: string;
       slug: string;
+      status: "DRAFT" | "PUBLISHED" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED";
       organization: {
         slug: string;
       };
