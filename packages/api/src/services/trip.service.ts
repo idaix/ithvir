@@ -90,6 +90,35 @@ export const TripService = {
       locations: groupItineraries(trip.locations),
     }));
   },
+  async getByOrganizationBasic(
+    organizationId: string,
+    includeArchived?: boolean,
+  ) {
+    return prisma.trip.findMany({
+      where: {
+        organizationId,
+        status: includeArchived ? undefined : { not: "ARCHIVED" },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        medias: {
+          select: {
+            url: true,
+            alt: true,
+          },
+          orderBy: {
+            order: "asc",
+          },
+          take: 1,
+        },
+      },
+    });
+  },
 
   async getByTripId(tripId: string) {
     const trip = await prisma.trip.findUnique({

@@ -25,6 +25,18 @@ export const tripRouter = router({
 
     return await TripService.getByOrganization(organizationId);
   }),
+  getByOrganizationBasic: organizationProcedure.query(async ({ ctx }) => {
+    const organizationId = ctx.session.session.activeOrganizationId;
+
+    if (!organizationId) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "You must be part of an organization to view trips",
+      });
+    }
+
+    return await TripService.getByOrganizationBasic(organizationId);
+  }),
 
   getByTripId: publicProcedure
     .input(z.object({ id: z.string() }))

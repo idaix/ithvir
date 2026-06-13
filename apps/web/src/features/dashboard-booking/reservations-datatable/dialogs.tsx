@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -18,10 +19,12 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Mail, Phone } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { STATUS_COLORS, STATUS_LABELS, type Reservation } from "./types";
 import { getActivityRestrictionReason } from "./columns";
+import { formatPhoneNumberIntl } from "react-phone-number-input";
+import { Link } from "@tanstack/react-router";
 
 interface ReservationDetailsDialogProps {
   reservation: Reservation | null;
@@ -75,28 +78,57 @@ export function ReservationDetailsDialog({
               <span className="mb-1 block text-xs font-semibold text-muted-foreground">
                 Trip
               </span>
-              <span className="font-medium">
-                {reservation.calendar.trip.title}
-              </span>
+              <Link
+                to="/$providerId/$productId"
+                params={{
+                  providerId: reservation.calendar.trip.organization.slug,
+                  productId: reservation.calendar.trip.slug,
+                }}
+              >
+                <span className="font-medium line-clamp-1 underline-offset-4 hover:underline">
+                  {reservation.calendar.trip.title}
+                </span>
+              </Link>
             </div>
 
             {/* Contact Information */}
+
             <div>
               <span className="mb-1 block text-xs font-semibold text-muted-foreground">
                 Email
               </span>
-              <span className="font-medium text-xs">
-                {reservation.email || "—"}
-              </span>
+              <div className="flex items-start gap-2 ">
+                <span className="font-medium text-xs break-all">
+                  {reservation.email || "—"}
+                </span>
+                {reservation.email && (
+                  <a href={`mailto:${reservation.email}`} title="E-mail Client">
+                    {/* Replace with your icon library's Phone icon, e.g., Lucide Phone */}
+                    <Button variant="outline" size="icon-xs">
+                      <Mail className="size-3" />
+                    </Button>
+                  </a>
+                )}
+              </div>
             </div>
 
             <div>
               <span className="mb-1 block text-xs font-semibold text-muted-foreground">
                 Phone
               </span>
-              <span className="font-medium text-xs">
-                {reservation.phone || "—"}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-xs">
+                  {formatPhoneNumberIntl(reservation.phone) || "—"}
+                </span>
+                {reservation.phone && (
+                  <a href={`tel:${reservation.phone}`} title="E-mail Client">
+                    {/* Replace with your icon library's Phone icon, e.g., Lucide Phone */}
+                    <Button variant="outline" size="icon-xs">
+                      <Phone className="size-3" />
+                    </Button>
+                  </a>
+                )}
+              </div>
             </div>
 
             {/* Booking Details */}
@@ -145,20 +177,33 @@ export function ReservationDetailsDialog({
           </div>
         </DialogPanel>
 
-        <DialogFooter className="gap-2 sm:gap-0">
-          <Button
-            variant="outline"
-            onClick={onCancelClick}
-            disabled={reservation.status === "CANCELLED" || isActivityRestricted}
-          >
-            Cancel Reservation
-          </Button>
-          <Button
-            onClick={onConfirmClick}
-            disabled={reservation.status === "CONFIRMED" || isActivityRestricted}
-          >
-            Confirm Reservation
-          </Button>
+        <DialogFooter className="md:grid md:grid-cols-2">
+          <DialogClose
+            render={
+              <Button
+                variant="destructive-outline"
+                onClick={onCancelClick}
+                disabled={
+                  reservation.status === "CANCELLED" || isActivityRestricted
+                }
+              >
+                Cancel Reservation
+              </Button>
+            }
+          />
+          <DialogClose
+            render={
+              <Button
+                onClick={onConfirmClick}
+                variant="success"
+                disabled={
+                  reservation.status === "CONFIRMED" || isActivityRestricted
+                }
+              >
+                Confirm Reservation
+              </Button>
+            }
+          />
         </DialogFooter>
       </DialogContent>
     </Dialog>

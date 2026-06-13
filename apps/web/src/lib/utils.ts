@@ -42,3 +42,24 @@ export const pluralize = (
 ): string => {
   return count === 1 ? singular : plural;
 };
+
+export const formatPhoneNumber = (phoneString: string | null | undefined) => {
+  if (!phoneString) return "—";
+
+  // Clean the input to just numbers and +
+  const cleaned = phoneString.trim();
+
+  // Matches Algerian style (+213 followed by 9 digits)
+  if (cleaned.startsWith("+213") && cleaned.length === 13) {
+    const prefix = cleaned.slice(0, 4); // +213
+    const operator = cleaned.slice(4, 7); // 888
+    const part1 = cleaned.slice(7, 9); // 88
+    const part2 = cleaned.slice(9, 11); // 88
+    const part3 = cleaned.slice(11, 13); // 88
+
+    return `${prefix} (0) ${operator} ${part1} ${part2} ${part3}`;
+    // Output: +213 (0) 888 88 88 88
+  }
+
+  return cleaned; // Fallback if format is unexpected
+};
