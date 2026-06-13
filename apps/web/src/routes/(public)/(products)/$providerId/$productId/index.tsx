@@ -29,6 +29,8 @@ import {
   Award,
   CheckCircle2,
   XCircle,
+  CheckCheckIcon,
+  CheckCircleIcon,
 } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,7 @@ import BookingWizard from "@/features/booking/booking-wizard";
 import ImageGallery from "@/components/gallery";
 import { formatCurrency, pluralize } from "@/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import ShareDialog from "@/features/landing-page/components/share-dialog";
 
 export const Route = createFileRoute(
   "/(public)/(products)/$providerId/$productId/",
@@ -225,13 +228,6 @@ function RouteComponent() {
 
       {/* Title & Meta - Mobile First */}
       <section className="px-4 pt-4 pb-2 lg:max-w-6xl lg:mx-auto lg:px-6 lg:pt-6">
-        <Alert variant="info" className="mb-4">
-          <AlertTitle>Booking Information</AlertTitle>
-          <AlertDescription>
-            Please note that your booking is subject to availability and terms
-            and conditions.
-          </AlertDescription>
-        </Alert>
         {/* Desktop breadcrumb / actions */}
         <div className="hidden lg:flex items-center justify-between mb-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -251,21 +247,14 @@ function RouteComponent() {
               />
               <span>{isSaved ? "Saved" : "Save"}</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full gap-2 text-foreground hover:bg-muted"
-            >
-              <Share2 className="w-4 h-4" />
-              <span>Share</span>
-            </Button>
+            <ShareDialog title="Share" shareUrl={"x"} />
           </div>
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex-1 min-w-0">
             {/* Organizer */}
-            <div className="flex items-center gap-3 mb-3">
+            {/* <div className="flex items-center gap-3 mb-3">
               {data.organization.logo && (
                 <img
                   src={data.organization.logo}
@@ -278,11 +267,11 @@ function RouteComponent() {
                   {data.organization.name}
                 </span>
                 <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Shield className="w-3 h-3" />
-                  <span>Verified Organizer</span>
+                  <CheckCircleIcon className="w-3 h-3" />
+                  <span>Verified by Ithvir</span>
                 </div>
               </div>
-            </div>
+            </div> */}
 
             <h1 className="text-2xl font-bold text-foreground tracking-tight leading-tight mb-3 lg:text-4xl">
               {data.title}
