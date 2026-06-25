@@ -1,7 +1,7 @@
 import { CircleDotIcon, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import type { ExcursionLocation, MeetingPoint } from "../type";
+import type { MeetingPoint } from "../type";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ interface IParams {
 
 const PointCard = ({ point, onDelete, isDeleting }: IParams) => {
   return (
-    <div className="flex items-start gap-3 py-3 group md:max-w-[500px]">
+    <div className="flex items-start gap-3 py-3 group md:max-w-125">
       {/* Icon + Order */}
       <div className="flex flex-col items-center shrink-0 h-full">
         <CircleDotIcon className="h-4 w-4 text-blue-500" />

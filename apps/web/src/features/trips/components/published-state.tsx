@@ -22,7 +22,7 @@ export function PublishedState({
       <div className="flex-1 space-y-6 bg-card border rounded-xl p-6 flex flex-col justify-between">
         <div className="space-y-6">
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-8 w-8 text-green-500" />
+            <CheckCircle2 className="h-8 w-8 text-success" />
             <div>
               <h3 className="text-xl font-bold tracking-tight">
                 Trip Published!
@@ -39,7 +39,9 @@ export function PublishedState({
         {onUnpublish && (
           <div className="pt-6 mt-6 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <h4 className="text-sm font-semibold tracking-tight">Unpublish trip</h4>
+              <h4 className="text-sm font-semibold tracking-tight">
+                Unpublish trip
+              </h4>
               <p className="text-muted-foreground text-xs">
                 Take this trip offline so clients can no longer view or book it.
               </p>

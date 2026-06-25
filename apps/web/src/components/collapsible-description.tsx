@@ -19,7 +19,7 @@ export function CollapsibleDescription({
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <CollapsibleContent forceMount>
+      <CollapsibleContent>
         <p
           className={`whitespace-pre-line text-sm text-muted-foreground leading-relaxed ${
             isOpen ? "" : "line-clamp-4"
@@ -29,19 +29,21 @@ export function CollapsibleDescription({
         </p>
       </CollapsibleContent>
 
-      <CollapsibleTrigger asChild>
-        <Button variant="ghost" size="sm" className="mt-2 px-0">
-          {isOpen ? (
-            <>
-              Show less <ChevronUp className="ml-1 h-4 w-4" />
-            </>
-          ) : (
-            <>
-              Show more <ChevronDown className="ml-1 h-4 w-4" />
-            </>
-          )}
-        </Button>
-      </CollapsibleTrigger>
+      <CollapsibleTrigger
+        render={
+          <Button variant="ghost" size="sm" className="mt-2 px-0">
+            {isOpen ? (
+              <>
+                Show less <ChevronUp className="ml-1 h-4 w-4" />
+              </>
+            ) : (
+              <>
+                Show more <ChevronDown className="ml-1 h-4 w-4" />
+              </>
+            )}
+          </Button>
+        }
+      ></CollapsibleTrigger>
     </Collapsible>
   );
 }

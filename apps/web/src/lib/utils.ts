@@ -23,9 +23,14 @@ export const formatCurrency = ({
     (typeof window !== "undefined" ? window.navigator.language : "en-US");
 
   try {
+    // Check if amount has decimal places
+    const hasDecimals = amount % 1 !== 0;
+
     return new Intl.NumberFormat(targetLocale, {
       style: "currency",
       currency: currency,
+      minimumFractionDigits: hasDecimals ? 2 : 0,
+      maximumFractionDigits: 2, // optional: limits to 2 decimal places
     }).format(amount);
   } catch (error) {
     console.error("Failed to format currency:", error);

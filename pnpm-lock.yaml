@@ -188,7 +188,7 @@ importers:
         specifier: ^0.473.0
         version: 0.473.0(react@19.1.2)
       maplibre-gl:
-        specifier: ^5.16.0
+        specifier: ^5.24.0
         version: 5.24.0
       motion:
         specifier: ^12.23.26

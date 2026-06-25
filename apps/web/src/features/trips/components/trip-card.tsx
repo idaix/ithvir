@@ -1,5 +1,7 @@
-import { ImageOff } from "lucide-react";
+import { FileText, ImageOff, Globe, Activity, Check, Flag } from "lucide-react";
 import type { TripSummary } from "../type";
+import type { VariantProps } from "class-variance-authority";
+import { Badge, type badgeVariants } from "@/components/ui/badge";
 
 interface IParams {
   data: TripSummary;
@@ -7,27 +9,36 @@ interface IParams {
 
 const statusConfig: Record<
   TripSummary["status"],
-  { label: string; className: string }
+  {
+    label: string;
+    variant: VariantProps<typeof badgeVariants>["variant"];
+    icon: React.ReactNode;
+  }
 > = {
   DRAFT: {
     label: "Draft",
-    className: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    variant: "secondary",
+    icon: <FileText className="h-3 w-3" />,
   },
   PUBLISHED: {
     label: "Published",
-    className: "bg-emerald-950 text-emerald-400 border-emerald-800",
+    variant: "success",
+    icon: <Globe className="h-3 w-3" />,
   },
   IN_PROGRESS: {
     label: "In Progress",
-    className: "bg-amber-950 text-amber-400 border-amber-800",
+    variant: "warning",
+    icon: <Activity className="h-3 w-3" />,
   },
   COMPLETED: {
     label: "Completed",
-    className: "bg-emerald-950 text-emerald-400 border-emerald-800",
+    variant: "default",
+    icon: <Check className="h-3 w-3" />,
   },
   ARCHIVED: {
     label: "Archived",
-    className: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    variant: "secondary",
+    icon: <Flag className="h-3 w-3" />,
   },
 };
 
@@ -86,11 +97,12 @@ const TripCard = ({ data }: IParams) => {
 
         <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent" />
 
-        <span
-          className={`absolute top-3 right-3 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${status.className}`}
+        <Badge
+          variant={status.variant}
+          className="absolute top-3 right-3 bg-accent "
         >
-          {status.label}
-        </span>
+          {status.icon} {status.label}
+        </Badge>
 
         {lowestPrice !== null && (
           <div className="absolute bottom-3 left-3 text-white">

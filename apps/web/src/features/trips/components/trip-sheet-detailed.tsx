@@ -10,9 +10,11 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type badgeVariants } from "@/components/ui/badge";
 import type { TripSummary } from "../type";
 import { LocationCard } from "./location-card";
+import { type VariantProps } from "class-variance-authority";
+
 import {
   CalendarDays,
   MapPin,
@@ -52,31 +54,35 @@ interface TripDetailSheetProps {
 
 const statusConfig: Record<
   TripSummary["status"],
-  { label: string; className: string; icon: React.ReactNode }
+  {
+    label: string;
+    variant: VariantProps<typeof badgeVariants>["variant"];
+    icon: React.ReactNode;
+  }
 > = {
   DRAFT: {
     label: "Draft",
-    className: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    variant: "outline",
     icon: <FileText className="h-3 w-3" />,
   },
   PUBLISHED: {
     label: "Published",
-    className: "bg-emerald-950 text-emerald-400 border-emerald-800",
+    variant: "success",
     icon: <Globe className="h-3 w-3" />,
   },
   IN_PROGRESS: {
     label: "In Progress",
-    className: "bg-amber-950 text-amber-400 border-amber-800",
+    variant: "warning",
     icon: <Activity className="h-3 w-3" />,
   },
   COMPLETED: {
     label: "Completed",
-    className: "bg-emerald-950 text-emerald-400 border-emerald-800",
+    variant: "default",
     icon: <Check className="h-3 w-3" />,
   },
   ARCHIVED: {
     label: "Archived",
-    className: "bg-zinc-800 text-zinc-300 border-zinc-700",
+    variant: "secondary",
     icon: <Flag className="h-3 w-3" />,
   },
 };
@@ -161,7 +167,10 @@ export const TripDetailSheet = ({
   };
 
   const handlePreview = () => {
-    window.open(`/trips/${trip.slug}`, "_blank", "noopener,noreferrer");
+    navigate({
+      to: "/$providerId/$productId",
+      params: { productId: trip.slug, providerId: trip.organization.slug },
+    });
   };
 
   const handleDelete = () => {
@@ -207,15 +216,12 @@ export const TripDetailSheet = ({
           <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent" />
           <div className="absolute bottom-4 left-4 right-4">
             <div className="flex items-center gap-2 mb-2">
-              <Badge className={`border ${status.className} gap-1`}>
+              <Badge variant={status.variant} className="bg-background">
                 {status.icon}
                 {status.label}
               </Badge>
               {isPublished && (
-                <Badge
-                  variant="outline"
-                  className="bg-black/50 text-white border-white/20 gap-1"
-                >
+                <Badge variant="info" className="bg-background/30">
                   <Eye className="h-3 w-3" />
                   Live
                 </Badge>
@@ -224,11 +230,6 @@ export const TripDetailSheet = ({
             <SheetTitle className="text-white text-xl font-bold leading-snug line-clamp-2">
               {trip.title}
             </SheetTitle>
-            <div className="flex items-center gap-2 mt-1.5 text-white/70 text-xs">
-              <span className="font-mono">/{trip.slug}</span>
-              <span>•</span>
-              <span className="font-mono">{trip.id.slice(0, 8)}…</span>
-            </div>
           </div>
         </div>
 
@@ -243,17 +244,14 @@ export const TripDetailSheet = ({
                     {trip.numberOfDays} day{trip.numberOfDays !== 1 ? "s" : ""}
                   </span>
                 )}
-                <span className="flex items-center gap-1.5 text-muted-foreground">
-                  <Layers className="h-3.5 w-3.5" />
-                  {trip.pricingMode}
-                </span>
+
                 <span className="flex items-center gap-1.5 text-muted-foreground">
                   <ImageIcon className="h-3.5 w-3.5" />
                   {trip.medias.length} file{trip.medias.length !== 1 ? "s" : ""}
                 </span>
                 <span className="flex items-center gap-1.5 text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5" />
-                  {trip.locations?.DESTINATION.length ?? 0} location
+                  {trip.locations?.DESTINATION.length ?? 0} destination
                   {trip.locations?.DESTINATION.length !== 1 ? "s" : ""}
                 </span>
               </div>
@@ -263,48 +261,6 @@ export const TripDetailSheet = ({
 
         {/* Scrollable body */}
         <SheetPanel className="space-y-5 px-6 pb-6">
-          {/* Quick Actions Bar */}
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 border border-border/50">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 h-8 text-xs"
-              onClick={() => copyToClipboard(trip.id, "id")}
-            >
-              {copiedField === "id" ? (
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              Copy ID
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 h-8 text-xs"
-              onClick={() => copyToClipboard(trip.slug, "slug")}
-            >
-              {copiedField === "slug" ? (
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" />
-              )}
-              Copy Slug
-            </Button>
-            <div className="flex-1" />
-            {isPublished && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1.5 h-8 text-xs"
-                onClick={handlePreview}
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Open
-              </Button>
-            )}
-          </div>
-
           {trip.description && (
             <Section icon={<Tag className="h-4 w-4" />} title="Description">
               <CollapsibleDescription description={trip.description} />
@@ -544,10 +500,8 @@ export const TripDetailSheet = ({
             </Section>
           )}
 
-          <Separator />
-
           {/* Technical Timeline / Metadata */}
-          <Section
+          {/* <Section
             icon={<Database className="h-4 w-4" />}
             title="System Metadata"
           >
@@ -624,7 +578,7 @@ export const TripDetailSheet = ({
                 }
               />
             </div>
-          </Section>
+          </Section> */}
         </SheetPanel>
 
         {/* Footer actions — responsive icon-only on mobile */}
