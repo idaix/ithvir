@@ -8,20 +8,66 @@ import type { ITripForm } from "../../type";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Trash, Plus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PRICING_TIERS_CONFIG } from "@ithvir/api/constants/pricing";
+
+interface PricingStateItem {
+  id: string;
+  name: "Adult" | "Child" | "Infant";
+  price: number;
+  minAge: number | null;
+  maxAge: number | null;
+  enabled: boolean;
+}
 
 export function PricingForm({ initialData }: ITripForm) {
   const stepper = useStepper();
 
   // The state will hold the list of price tiers
-  const [prices, setPrices] = useState(
-    initialData?.prices?.length
-      ? initialData.prices.map((p) => ({
-          id: p.id,
-          name: p.name,
-          price: Number(p.price),
-        }))
-      : [{ id: "", name: "Adult", price: 0 }],
-  );
+  const [prices, setPrices] = useState<PricingStateItem[]>(() => {
+    const adultSaved = initialData?.prices?.find((p) => p.name === "Adult");
+    const childSaved = initialData?.prices?.find((p) => p.name === "Child");
+    const infantSaved = initialData?.prices?.find((p) => p.name === "Infant");
+
+    return [
+      {
+        id: adultSaved?.id || "",
+        name: "Adult" as const,
+        price: adultSaved ? Number(adultSaved.price) : 0,
+        minAge: adultSaved
+          ? (adultSaved.minAge ?? PRICING_TIERS_CONFIG.Adult.defaultMinAge)
+          : PRICING_TIERS_CONFIG.Adult.defaultMinAge,
+        maxAge: adultSaved !== undefined
+          ? adultSaved.maxAge
+          : PRICING_TIERS_CONFIG.Adult.defaultMaxAge,
+        enabled: true,
+      },
+      {
+        id: childSaved?.id || "",
+        name: "Child" as const,
+        price: childSaved ? Number(childSaved.price) : 0,
+        minAge: childSaved
+          ? (childSaved.minAge ?? PRICING_TIERS_CONFIG.Child.defaultMinAge)
+          : PRICING_TIERS_CONFIG.Child.defaultMinAge,
+        maxAge: childSaved !== undefined
+          ? childSaved.maxAge
+          : PRICING_TIERS_CONFIG.Child.defaultMaxAge,
+        enabled: !!childSaved,
+      },
+      {
+        id: infantSaved?.id || "",
+        name: "Infant" as const,
+        price: infantSaved ? Number(infantSaved.price) : 0,
+        minAge: infantSaved
+          ? (infantSaved.minAge ?? PRICING_TIERS_CONFIG.Infant.defaultMinAge)
+          : PRICING_TIERS_CONFIG.Infant.defaultMinAge,
+        maxAge: infantSaved !== undefined
+          ? infantSaved.maxAge
+          : PRICING_TIERS_CONFIG.Infant.defaultMaxAge,
+        enabled: !!infantSaved,
+      },
+    ];
+  });
 
   const [addons, setAddons] = useState(
     initialData?.addons?.length
@@ -46,24 +92,21 @@ export function PricingForm({ initialData }: ITripForm) {
     trpc.trip.deleteAddon.mutationOptions(),
   );
 
-  const handleCreatePricing = () => {
-    setPrices([...prices, { id: "", name: "", price: 0 }]);
-    setHasChanged(true);
-  };
-
   const handleChange = (
     index: number,
-    field: "name" | "price",
-    value: string | number,
+    field: "price" | "minAge" | "maxAge" | "enabled",
+    value: any,
   ) => {
     const updated = [...prices];
-    updated[index] = { ...updated[index], [field]: value as never };
-    setPrices(updated);
-    setHasChanged(true);
-  };
-
-  const handleRemove = (index: number) => {
-    const updated = prices.filter((_, i) => i !== index);
+    let typedValue = value;
+    if (field === "price" || field === "minAge" || field === "maxAge") {
+      if (value === "" || value === null || value === undefined) {
+        typedValue = null;
+      } else {
+        typedValue = Number(value);
+      }
+    }
+    updated[index] = { ...updated[index], [field]: typedValue } as any;
     setPrices(updated);
     setHasChanged(true);
   };
@@ -100,17 +143,27 @@ export function PricingForm({ initialData }: ITripForm) {
     }
 
     // Validate
-    if (prices.length === 0) {
-      toast.error("Add at least one price tier");
+    const activePrices = prices.filter((p) => p.enabled);
+    if (activePrices.length === 0) {
+      toast.error("At least one pricing tier must be enabled");
       return;
     }
-    for (const p of prices) {
-      if (!p.name.trim()) {
-        toast.error("Price names cannot be empty");
+
+    for (const p of activePrices) {
+      if (p.price < 0) {
+        toast.error(`${p.name} price cannot be negative`);
         return;
       }
-      if (p.price < 0) {
-        toast.error("Prices cannot be negative");
+      if (p.minAge !== null && p.minAge < 0) {
+        toast.error(`${p.name} minimum age cannot be negative`);
+        return;
+      }
+      if (p.maxAge !== null && p.maxAge < 0) {
+        toast.error(`${p.name} maximum age cannot be negative`);
+        return;
+      }
+      if (p.minAge !== null && p.maxAge !== null && p.minAge > p.maxAge) {
+        toast.error(`${p.name} minimum age cannot be greater than maximum age`);
         return;
       }
     }
@@ -130,10 +183,12 @@ export function PricingForm({ initialData }: ITripForm) {
     try {
       await upsertPricesMutation.mutateAsync({
         tripId: initialData.id,
-        prices: prices.map((p) => ({
+        prices: activePrices.map((p) => ({
           id: p.id || undefined,
           name: p.name,
           price: Number(p.price),
+          minAge: p.minAge,
+          maxAge: p.maxAge,
         })),
       });
 
@@ -186,25 +241,81 @@ export function PricingForm({ initialData }: ITripForm) {
             Pricing Tiers
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Set the base prices for each participant category.
+            Set the base prices and age limits for each participant category.
           </p>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-4">
           {prices.map((tier, index) => (
-            <div key={index} className="flex items-start gap-2 group">
-              <div className="flex-1">
+            <div key={index} className="flex items-start gap-3 py-2 border-b border-border last:border-b-0 pb-4">
+              {/* Enable Toggle (only for Child and Infant; Adult is checked and disabled) */}
+              <div className="flex items-center justify-center pt-7 h-9">
+                <Checkbox
+                  checked={tier.enabled}
+                  disabled={tier.name === "Adult"}
+                  onCheckedChange={(checked) =>
+                    handleChange(index, "enabled", !!checked)
+                  }
+                  id={`tier-enabled-${tier.name}`}
+                />
+              </div>
+
+              {/* Tier Name Label */}
+              <div className="w-20 shrink-0">
                 <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
-                  Tier Name
+                  Tier
+                </label>
+                <span className="font-semibold text-sm h-9 flex items-center">
+                  {tier.name}
+                </span>
+              </div>
+
+              {/* Min Age Input */}
+              <div className="w-20 shrink-0">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Min Age
                 </label>
                 <Input
-                  placeholder="e.g. Adult"
-                  value={tier.name}
-                  onChange={(e) => handleChange(index, "name", e.target.value)}
+                  type="number"
+                  min={0}
+                  placeholder="0"
+                  value={tier.minAge ?? ""}
+                  disabled={!tier.enabled}
+                  onChange={(e) =>
+                    handleChange(
+                      index,
+                      "minAge",
+                      e.target.value === "" ? "" : Number(e.target.value),
+                    )
+                  }
                   className="h-9"
                 />
               </div>
-              <div className="w-32">
+
+              {/* Max Age Input */}
+              <div className="w-20 shrink-0">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Max Age
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="No limit"
+                  value={tier.maxAge ?? ""}
+                  disabled={!tier.enabled}
+                  onChange={(e) =>
+                    handleChange(
+                      index,
+                      "maxAge",
+                      e.target.value === "" ? "" : Number(e.target.value),
+                    )
+                  }
+                  className="h-9"
+                />
+              </div>
+
+              {/* Price Input */}
+              <div className="flex-1 min-w-[120px]">
                 <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
                   Price
                 </label>
@@ -214,8 +325,13 @@ export function PricingForm({ initialData }: ITripForm) {
                     min={0}
                     placeholder="0"
                     value={tier.price}
+                    disabled={!tier.enabled}
                     onChange={(e) =>
-                      handleChange(index, "price", e.target.value)
+                      handleChange(
+                        index,
+                        "price",
+                        e.target.value === "" ? "" : Number(e.target.value),
+                      )
                     }
                     className="h-9 pr-12"
                   />
@@ -224,30 +340,8 @@ export function PricingForm({ initialData }: ITripForm) {
                   </span>
                 </div>
               </div>
-              <div className="pt-6">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={() => handleRemove(index)}
-                >
-                  <Trash className="h-4 w-4" />
-                </Button>
-              </div>
             </div>
           ))}
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground hover:text-foreground h-9 px-2"
-            onClick={handleCreatePricing}
-          >
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            Add tier
-          </Button>
         </div>
       </div>
 

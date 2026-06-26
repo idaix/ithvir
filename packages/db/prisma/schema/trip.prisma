@@ -58,6 +58,8 @@ model TripPrice {
   tripId String
   name   String
   price  Decimal @db.Decimal(10, 2)
+  minAge Int?
+  maxAge Int?
 
   // Relations
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)

@@ -1,4 +1,10 @@
-export type PriceItem = { id: string; name: string; price: unknown };
+export type PriceItem = {
+  id: string;
+  name: string;
+  price: unknown;
+  minAge?: number | null;
+  maxAge?: number | null;
+};
 export type AddonItem = { id: string; label: string; price: unknown };
 
 export type CalendarItem = {

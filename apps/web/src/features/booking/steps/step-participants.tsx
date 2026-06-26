@@ -77,6 +77,19 @@ function CounterRow({
   );
 }
 
+function formatAgeRange(minAge: number | null | undefined, maxAge: number | null | undefined) {
+  if (minAge !== null && minAge !== undefined && maxAge !== null && maxAge !== undefined) {
+    return `(${minAge}–${maxAge} years)`;
+  }
+  if (minAge !== null && minAge !== undefined) {
+    return `(${minAge}+ years)`;
+  }
+  if (maxAge !== null && maxAge !== undefined) {
+    return `(Up to ${maxAge} years)`;
+  }
+  return "";
+}
+
 export function StepParticipants({
   calendar,
   prices,
@@ -108,7 +121,7 @@ export function StepParticipants({
           {prices.map((p) => (
             <CounterRow
               key={p.id}
-              label={p.name}
+              label={`${p.name} ${formatAgeRange(p.minAge, p.maxAge)}`.trim()}
               price={toNum(p.price)}
               qty={participants[p.id] ?? 0}
               incDisabled={atCapacity}

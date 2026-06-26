@@ -289,7 +289,10 @@ describe("TripService.upsertPrices", () => {
     );
 
     await TripService.upsertPrices(
-      { tripId: TRIP_ID, prices: [{ name: "Adult", price: 50 }] },
+      {
+        tripId: TRIP_ID,
+        prices: [{ name: "Adult", price: 50, minAge: 18, maxAge: null }],
+      },
       ORG_ID,
     );
 
@@ -297,7 +300,7 @@ describe("TripService.upsertPrices", () => {
       where: { tripId: TRIP_ID },
     });
     expect(prismaMock.tripPrice.createMany).toHaveBeenCalledWith({
-      data: [{ tripId: TRIP_ID, name: "Adult", price: 50 }],
+      data: [{ tripId: TRIP_ID, name: "Adult", price: 50, minAge: 18, maxAge: null }],
     });
   });
 

@@ -87,6 +87,19 @@ const formatDate = (dateStr: string) =>
     minute: "2-digit",
   });
 
+const formatAgeRange = (minAge: number | null | undefined, maxAge: number | null | undefined) => {
+  if (minAge !== null && minAge !== undefined && maxAge !== null && maxAge !== undefined) {
+    return `(${minAge}–${maxAge} years)`;
+  }
+  if (minAge !== null && minAge !== undefined) {
+    return `(${minAge}+ years)`;
+  }
+  if (maxAge !== null && maxAge !== undefined) {
+    return `(Up to ${maxAge} years)`;
+  }
+  return "";
+};
+
 export const TripDetailSheet = ({
   trip,
   open,
@@ -248,7 +261,7 @@ export const TripDetailSheet = ({
                     }`}
                   >
                     <span className="text-muted-foreground font-medium truncate max-w-[60%]">
-                      {p.name}
+                      {`${p.name} ${formatAgeRange((p as any).minAge, (p as any).maxAge)}`.trim()}
                     </span>
                     <span className="font-semibold text-foreground tabular-nums">
                       {formatPrice(p.price)}

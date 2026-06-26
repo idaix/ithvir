@@ -37,7 +37,13 @@ export type UpsertItineraryInput = {
 
 export type UpsertPricesInput = {
   tripId: string;
-  prices: { id?: string; name: string; price: number }[];
+  prices: {
+    id?: string;
+    name: string;
+    price: number;
+    minAge?: number | null;
+    maxAge?: number | null;
+  }[];
 };
 
 export type UpsertMediasInput = {
@@ -385,6 +391,8 @@ export const TripService = {
             tripId,
             name: p.name,
             price: p.price,
+            minAge: p.minAge ?? null,
+            maxAge: p.maxAge ?? null,
           })),
         });
       }

@@ -92,7 +92,7 @@ export function DestinationMap({ destinationLocations }: DestinationMapProps) {
 
   return (
     <div className="h-125 w-full overflow-hidden rounded-md border">
-      <Map center={center} zoom={zoom}>
+      <Map center={center} zoom={zoom} minZoom={zoom}>
         {validLocations.map((place) => {
           const lng = parseFloat(place.location.longitude);
           const lat = parseFloat(place.location.latitude);

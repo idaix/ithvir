@@ -15,6 +15,19 @@ type BookingSummaryProps = {
   totalCost: number;
 };
 
+function formatAgeRange(minAge: number | null | undefined, maxAge: number | null | undefined) {
+  if (minAge !== null && minAge !== undefined && maxAge !== null && maxAge !== undefined) {
+    return `(${minAge}–${maxAge} years)`;
+  }
+  if (minAge !== null && minAge !== undefined) {
+    return `(${minAge}+ years)`;
+  }
+  if (maxAge !== null && maxAge !== undefined) {
+    return `(Up to ${maxAge} years)`;
+  }
+  return "";
+}
+
 export function BookingSummary({
   trip,
   calendar,
@@ -41,7 +54,8 @@ export function BookingSummary({
             className="flex justify-between items-center px-4 py-2.5 text-sm"
           >
             <span className="text-muted-foreground">
-              {p.name} <span className="font-medium">×{qty}</span>
+              {`${p.name} ${formatAgeRange(p.minAge, p.maxAge)}`.trim()}{" "}
+              <span className="font-medium">×{qty}</span>
             </span>
             <span className="font-medium tabular-nums">
               {formatCurrency({

@@ -102,6 +102,19 @@ const formatDate = (dateStr: string) =>
     minute: "2-digit",
   });
 
+const formatAgeRange = (minAge: number | null | undefined, maxAge: number | null | undefined) => {
+  if (minAge !== null && minAge !== undefined && maxAge !== null && maxAge !== undefined) {
+    return `(${minAge}–${maxAge} years)`;
+  }
+  if (minAge !== null && minAge !== undefined) {
+    return `(${minAge}+ years)`;
+  }
+  if (maxAge !== null && maxAge !== undefined) {
+    return `(Up to ${maxAge} years)`;
+  }
+  return "";
+};
+
 const formatDecimal = (val: string | number) => {
   const num = typeof val === "string" ? parseFloat(val) : val;
   return isNaN(num) ? val : num.toFixed(6);
@@ -380,7 +393,7 @@ export const TripDetailSheet = ({
                     >
                       <div className="min-w-0 flex-1">
                         <span className="text-muted-foreground font-medium truncate block">
-                          {p.name}
+                          {`${p.name} ${formatAgeRange((p as any).minAge, (p as any).maxAge)}`.trim()}
                         </span>
                       </div>
                       <span className="font-semibold text-foreground tabular-nums shrink-0 ml-4">

@@ -2,8 +2,8 @@ import { useMediaQuery } from "@/hooks/use-media-query"; // from coss ui
 import { Drawer, DrawerPopup, DrawerPanel } from "@/components/ui/drawer";
 import { queryClient, trpc } from "@/utils/trpc";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Clock, MapPin, Users, ChevronDown, Heart } from "lucide-react";
-import { format, differenceInDays } from "date-fns";
+import { Clock, MapPin, Users, Heart } from "lucide-react";
+import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useState, useMemo } from "react";
@@ -15,13 +15,14 @@ import {
 } from "@/components/ui/collapsible";
 import BookingWizard from "@/features/booking/booking-wizard";
 import ImageGallery from "@/components/gallery";
-import { cn, formatCurrency, pluralize } from "@/lib/utils";
+import { formatCurrency } from "@/lib/utils";
 import ShareDialog from "@/features/landing-page/components/share-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import PointCard from "@/features/landing-page/components/point-card";
 import { fr } from "date-fns/locale";
 import { TRPCClientError } from "@trpc/client";
 import { DestinationMap } from "@/features/landing-page/components/map";
+import Footer from "@/features/landing-page/components/footer";
 
 export const Route = createFileRoute(
   "/(provider)/(products)/$providerId/$productId/",
@@ -81,7 +82,6 @@ function RouteComponent() {
   const { data } = Route.useLoaderData();
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [selectedCalendarId, setSelectedCalendarId] = useState("");
-  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
   const [isSaved, setIsSaved] = useState(false);
 
   // All images from schema
@@ -92,10 +92,11 @@ function RouteComponent() {
 
   // Pricing
   const startingPrice = data.prices?.length
-    ? Math.min(...data.prices.map((p) => Number(p.price)))
-    : null;
-  const maxPrice = data.prices?.length
-    ? Math.max(...data.prices.map((p) => Number(p.price)))
+    ? Math.min(
+        ...data.prices
+          .filter((p) => p.name === "Adult")
+          .map((p) => Number(p.price)),
+      )
     : null;
 
   // Locations: primary destinations (not meeting/drop-off points)
@@ -111,22 +112,6 @@ function RouteComponent() {
       cal.status === "ACTIVE" &&
       new Date(cal.startingDate) > new Date(), // starting date must be in the future
   );
-
-  const toggleDay = (dayId: string) => {
-    setExpandedDays((prev) => {
-      const next = new Set(prev);
-      if (next.has(dayId)) next.delete(dayId);
-      else next.add(dayId);
-      return next;
-    });
-  };
-
-  const expandAllDays = () => {
-    const allIds = new Set(data.programs?.map((p) => p.id) || []);
-    setExpandedDays(allIds);
-  };
-
-  const collapseAllDays = () => setExpandedDays(new Set());
 
   const handleBookNow = (calendarId: string) => {
     setSelectedCalendarId(calendarId);
@@ -485,9 +470,8 @@ function RouteComponent() {
         </div>
       </div>
 
-      <footer className=" px-4 pt-20 pb-4 text-center text-sm text-muted-foreground">
-        Powered by ithvir
-      </footer>
+      <Footer />
+
       <Drawer
         open={isBookingOpen}
         onOpenChange={setIsBookingOpen}

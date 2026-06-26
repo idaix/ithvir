@@ -146,11 +146,14 @@ describe("tripRouter.upsertPrices", () => {
 
     await authedCaller.upsertPrices({
       tripId: TRIP_ID,
-      prices: [{ name: "Adult", price: 50 }],
+      prices: [{ name: "Adult", price: 50, minAge: 18, maxAge: null }],
     });
 
     expect(TripService.upsertPrices).toHaveBeenCalledWith(
-      { tripId: TRIP_ID, prices: [{ name: "Adult", price: 50 }] },
+      {
+        tripId: TRIP_ID,
+        prices: [{ name: "Adult", price: 50, minAge: 18, maxAge: null }],
+      },
       ORG_ID,
     );
   });

@@ -130,8 +130,10 @@ export const tripRouter = router({
         prices: z.array(
           z.object({
             id: z.string().optional(),
-            name: z.string().min(1),
+            name: z.enum(["Adult", "Child", "Infant"]),
             price: z.number().min(0),
+            minAge: z.number().int().min(0).nullable().optional(),
+            maxAge: z.number().int().min(0).nullable().optional(),
           }),
         ),
       }),

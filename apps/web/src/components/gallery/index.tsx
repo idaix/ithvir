@@ -44,7 +44,7 @@ function MasonryGallery({ items, onImageClick }: MasonryGalleryProps) {
   }, []);
 
   return (
-    <div className="columns-2 gap-2.5 md:columns-3">
+    <div className="columns-2 gap-2.5 md:columns-3 pb-20">
       {items.map((item, i) => (
         <div
           key={item.id}
