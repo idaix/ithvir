@@ -30,6 +30,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "typescript": "catalog:",
     "@biomejs/biome": "^2.2.0",
     "@types/node": "^24.1.0"
   },

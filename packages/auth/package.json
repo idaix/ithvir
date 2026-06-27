@@ -12,7 +12,7 @@
   "scripts": {},
   "devDependencies": {
     "@ithvir/config": "workspace:*",
-    "typescript": "^5"
+    "typescript": "catalog:"
   },
   "dependencies": {
     "better-auth": "catalog:",

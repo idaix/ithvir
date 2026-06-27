@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "@ithvir/config": "workspace:*",
-    "@vitest/coverage-v8": "^4.1.4",
-    "vitest": "^4.1.4",
+    "@vitest/coverage-v8": "^4.1.9",
+    "vitest": "^4.1.9",
     "vitest-mock-extended": "^4.0.0"
   },
   "dependencies": {

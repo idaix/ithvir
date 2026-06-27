@@ -21,7 +21,7 @@
     "prisma": "^7.0.1",
     "@types/pg": "^8.11.11",
     "@ithvir/config": "workspace:*",
-    "typescript": "^5"
+    "typescript": "catalog:"
   },
   "dependencies": {
     "@prisma/client": "catalog:",
