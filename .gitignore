@@ -51,3 +51,6 @@ temp
 
 # Garage – config contains secrets, only commit .example
 infra/garage/garage.toml
+
+
+MIGRATION_PLAYBOOK.md

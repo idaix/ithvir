@@ -20,10 +20,8 @@
     "vitest": "^4.1.4",
     "vitest-mock-extended": "^4.0.0"
   },
-  "peerDependencies": {
-    "typescript": "^5"
-  },
   "dependencies": {
+    "typescript": "^5",
     "@ithvir/auth": "workspace:*",
     "@ithvir/db": "workspace:*",
     "@ithvir/storage": "workspace:*",
@@ -32,6 +30,6 @@
     "@trpc/server": "catalog:",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
-    "zod": "^4.1.11"
+    "zod": "catalog:"
   }
 }

@@ -1,25 +1,23 @@
 {
-	"name": "@ithvir/auth",
-	"exports": {
-		".": {
-			"default": "./src/index.ts"
-		},
-		"./*": {
-			"default": "./src/*.ts"
-		}
-	},
-	"type": "module",
-	"scripts": {},
-	"devDependencies": {
-		"@ithvir/config": "workspace:*"
-	},
-	"peerDependencies": {
-		"typescript": "^5"
-	},
-	"dependencies": {
-		"better-auth": "catalog:",
-		"dotenv": "catalog:",
-		"zod": "^4.1.11",
-		"@ithvir/db": "workspace:*"
-	}
+  "name": "@ithvir/auth",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "type": "module",
+  "scripts": {},
+  "devDependencies": {
+    "@ithvir/config": "workspace:*",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "better-auth": "catalog:",
+    "dotenv": "catalog:",
+    "zod": "catalog:",
+    "@ithvir/db": "workspace:*"
+  }
 }
