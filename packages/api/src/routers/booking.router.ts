@@ -66,6 +66,29 @@ export const bookingRouter = router({
       });
     }),
 
+  listClients: organizationProcedure
+    .input(
+      z
+        .object({
+          search: z.string().trim().optional(),
+        })
+        .optional(),
+    )
+    .query(async ({ input, ctx }) => {
+      const organizationId = ctx.session.session.activeOrganizationId;
+
+      if (!organizationId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You must be part of an organization to view clients",
+        });
+      }
+
+      return await BookingService.listClients(organizationId, {
+        search: input?.search,
+      });
+    }),
+
   updateStatus: organizationProcedure
     .input(
       z.object({

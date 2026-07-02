@@ -301,15 +301,20 @@ export const BookingService = {
       }
 
       // Check if activity is started / draft / cancelled for confirm/cancel actions
-      if (toStatus === BookingStatus.CONFIRMED || toStatus === BookingStatus.CANCELLED) {
+      if (
+        toStatus === BookingStatus.CONFIRMED ||
+        toStatus === BookingStatus.CANCELLED
+      ) {
         const isStarted = booking.calendar.startingDate < new Date();
         const isDraft = booking.calendar.trip.status === TripStatus.DRAFT;
-        const isCancelled = booking.calendar.status === CalendarStatus.CANCELLED;
+        const isCancelled =
+          booking.calendar.status === CalendarStatus.CANCELLED;
 
         if (isStarted) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Cannot confirm or cancel a booking for an activity that has already started",
+            message:
+              "Cannot confirm or cancel a booking for an activity that has already started",
           });
         }
         if (isDraft) {
@@ -321,7 +326,8 @@ export const BookingService = {
         if (isCancelled) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Cannot confirm or cancel a booking for a cancelled activity date",
+            message:
+              "Cannot confirm or cancel a booking for a cancelled activity date",
           });
         }
       }
@@ -457,5 +463,101 @@ export const BookingService = {
 
       return updatedBooking;
     });
+  },
+
+  async listClients(
+    organizationId: string,
+    filters?: {
+      search?: string;
+    },
+  ) {
+    const bookings = await prisma.booking.findMany({
+      where: {
+        calendar: {
+          trip: {
+            organizationId,
+          },
+        },
+        ...(filters?.search && {
+          OR: [
+            {
+              fullName: {
+                contains: filters.search,
+                mode: "insensitive",
+              },
+            },
+            {
+              phone: {
+                contains: filters.search,
+              },
+            },
+            {
+              email: {
+                contains: filters.search,
+                mode: "insensitive",
+              },
+            },
+          ],
+        }),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        phone: true,
+        email: true,
+        createdAt: true,
+        status: true,
+        totalParticipants: true,
+        totalAmount: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    const clients = new Map<
+      string,
+      {
+        id: string;
+        fullName: string;
+        phone: string;
+        email: string | null;
+        bookingsCount: number;
+        totalSpent: Prisma.Decimal;
+        lastBookingAt: Date;
+      }
+    >();
+
+    for (const booking of bookings) {
+      const key = booking.phone;
+
+      const existing = clients.get(key);
+
+      if (!existing) {
+        clients.set(key, {
+          id: booking.id,
+          fullName: booking.fullName,
+          phone: booking.phone,
+          email: booking.email,
+          bookingsCount: 1,
+          totalSpent: booking.totalAmount,
+          lastBookingAt: booking.createdAt,
+        });
+      } else {
+        existing.bookingsCount++;
+        existing.totalSpent = existing.totalSpent.add(booking.totalAmount);
+
+        // keep latest name/email
+        if (booking.createdAt > existing.lastBookingAt) {
+          existing.fullName = booking.fullName;
+          existing.email = booking.email;
+          existing.lastBookingAt = booking.createdAt;
+        }
+      }
+    }
+
+    return [...clients.values()].sort(
+      (a, b) => b.lastBookingAt.getTime() - a.lastBookingAt.getTime(),
+    );
   },
 };
