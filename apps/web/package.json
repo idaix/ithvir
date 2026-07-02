@@ -64,6 +64,7 @@
     "@ithvir/config": "workspace:*",
     "@tanstack/react-query-devtools": "^5.101.2",
     "@tanstack/react-router-devtools": "^1.167.0",
+    "@tanstack/devtools-vite": "latest",
     "@tanstack/router-plugin": "^1.168.18",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^24.1.0",
