@@ -10,7 +10,6 @@ import {
   Step8,
   Inclusions,
 } from ".";
-import StepperAction from "./stepper-action";
 import type { ITripForm } from "../type";
 import {
   ClipboardList,
