@@ -16,6 +16,7 @@ import { Route as publicIndexRouteImport } from './routes/(public)/index'
 import { Route as publicAuthRouteRouteImport } from './routes/(public)/auth/route'
 import { Route as protectedDashboardRouteRouteImport } from './routes/(protected)/dashboard/route'
 import { Route as publicAuthIndexRouteImport } from './routes/(public)/auth/index'
+import { Route as providerProviderIdIndexRouteImport } from './routes/(provider)/$providerId/index'
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as protectedDashboardReservationsRouteRouteImport } from './routes/(protected)/dashboard/reservations/route'
 import { Route as protectedDashboardTripsIndexRouteImport } from './routes/(protected)/dashboard/trips/index'
@@ -57,6 +58,11 @@ const publicAuthIndexRoute = publicAuthIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => publicAuthRouteRoute,
+} as any)
+const providerProviderIdIndexRoute = providerProviderIdIndexRouteImport.update({
+  id: '/(provider)/$providerId/',
+  path: '/$providerId/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const protectedDashboardIndexRoute = protectedDashboardIndexRouteImport.update({
   id: '/',
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/': typeof publicIndexRoute
   '/dashboard/reservations': typeof protectedDashboardReservationsRouteRouteWithChildren
   '/dashboard/': typeof protectedDashboardIndexRoute
+  '/$providerId/': typeof providerProviderIdIndexRoute
   '/auth/': typeof publicAuthIndexRoute
   '/dashboard/reservations/clients': typeof protectedDashboardReservationsClientsRoute
   '/dashboard/reservations/': typeof protectedDashboardReservationsIndexRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/': typeof publicIndexRoute
   '/dashboard': typeof protectedDashboardIndexRoute
+  '/$providerId': typeof providerProviderIdIndexRoute
   '/auth': typeof publicAuthIndexRoute
   '/dashboard/reservations/clients': typeof protectedDashboardReservationsClientsRoute
   '/dashboard/reservations': typeof protectedDashboardReservationsIndexRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/(public)/': typeof publicIndexRoute
   '/(protected)/dashboard/reservations': typeof protectedDashboardReservationsRouteRouteWithChildren
   '/(protected)/dashboard/': typeof protectedDashboardIndexRoute
+  '/(provider)/$providerId/': typeof providerProviderIdIndexRoute
   '/(public)/auth/': typeof publicAuthIndexRoute
   '/(protected)/dashboard/reservations/clients': typeof protectedDashboardReservationsClientsRoute
   '/(protected)/dashboard/reservations/': typeof protectedDashboardReservationsIndexRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/reservations'
     | '/dashboard/'
+    | '/$providerId/'
     | '/auth/'
     | '/dashboard/reservations/clients'
     | '/dashboard/reservations/'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/'
     | '/dashboard'
+    | '/$providerId'
     | '/auth'
     | '/dashboard/reservations/clients'
     | '/dashboard/reservations'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/(public)/'
     | '/(protected)/dashboard/reservations'
     | '/(protected)/dashboard/'
+    | '/(provider)/$providerId/'
     | '/(public)/auth/'
     | '/(protected)/dashboard/reservations/clients'
     | '/(protected)/dashboard/reservations/'
@@ -202,6 +214,7 @@ export interface RootRouteChildren {
   protectedRouteRoute: typeof protectedRouteRouteWithChildren
   publicRouteRoute: typeof publicRouteRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
+  providerProviderIdIndexRoute: typeof providerProviderIdIndexRoute
   providerproductsProviderIdProductIdIndexRoute: typeof providerproductsProviderIdProductIdIndexRoute
 }
 
@@ -255,6 +268,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/'
       preLoaderRoute: typeof publicAuthIndexRouteImport
       parentRoute: typeof publicAuthRouteRoute
+    }
+    '/(provider)/$providerId/': {
+      id: '/(provider)/$providerId/'
+      path: '/$providerId'
+      fullPath: '/$providerId/'
+      preLoaderRoute: typeof providerProviderIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/(protected)/dashboard/': {
       id: '/(protected)/dashboard/'
@@ -399,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   protectedRouteRoute: protectedRouteRouteWithChildren,
   publicRouteRoute: publicRouteRouteWithChildren,
   WelcomeRoute: WelcomeRoute,
+  providerProviderIdIndexRoute: providerProviderIdIndexRoute,
   providerproductsProviderIdProductIdIndexRoute:
     providerproductsProviderIdProductIdIndexRoute,
 }
