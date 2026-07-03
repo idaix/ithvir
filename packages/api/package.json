@@ -21,7 +21,6 @@
     "vitest-mock-extended": "^4.0.0"
   },
   "dependencies": {
-    "typescript": "^5",
     "@ithvir/auth": "workspace:*",
     "@ithvir/db": "workspace:*",
     "@ithvir/storage": "workspace:*",
@@ -30,6 +29,8 @@
     "@trpc/server": "catalog:",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
+    "libphonenumber-js": "1.13.7",
+    "typescript": "^5",
     "zod": "catalog:"
   }
 }
