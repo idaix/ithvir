@@ -1,6 +1,12 @@
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowUpDown, MoreHorizontal } from "lucide-react";
+import {
+  ArrowUpDown,
+  MoreHorizontal,
+  PersonStandingIcon,
+  User,
+  User2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,10 +30,7 @@ interface ColumnCallbacks {
  * Memoized to prevent unnecessary recalculations when callbacks change.
  */
 export function useClientColumns(callbacks: ColumnCallbacks) {
-  return useMemo(
-    () => createColumnsArray(callbacks),
-    [callbacks.onView],
-  );
+  return useMemo(() => createColumnsArray(callbacks), [callbacks.onView]);
 }
 
 function createColumnsArray(callbacks: ColumnCallbacks): ColumnDef<Client>[] {
@@ -49,13 +52,9 @@ function createColumnsArray(callbacks: ColumnCallbacks): ColumnDef<Client>[] {
         const email = row.original.email;
         return (
           <div className="flex items-center gap-2">
-            <Avatar className="rounded-md size-8">
-              <AvatarFallback className="text-xs">
-                {fullName
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)}
+            <Avatar className="size-8">
+              <AvatarFallback>
+                <User2 className="size-4 text-muted-foreground" />
               </AvatarFallback>
             </Avatar>
             <div className="space-y-0.5">
@@ -95,7 +94,9 @@ function createColumnsArray(callbacks: ColumnCallbacks): ColumnDef<Client>[] {
     },
     {
       accessorKey: "totalSpent",
-      header: () => <div className="text-right text-sm font-medium">Total Spent</div>,
+      header: () => (
+        <div className="text-right text-sm font-medium">Total Spent</div>
+      ),
       cell: ({ row }) => (
         <div className="text-right text-sm font-medium">
           {formatCurrency({

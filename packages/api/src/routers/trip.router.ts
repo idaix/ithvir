@@ -256,6 +256,16 @@ export const tripRouter = router({
       return TripService.getPublished(input.organizationSlug, input.tripSlug);
     }),
 
+  getPublishedByOrganization: publicProcedure
+    .input(
+      z.object({
+        organizationSlug: z.string(),
+      }),
+    )
+    .query(async ({ input }) => {
+      return TripService.getPublishedByOrganization(input.organizationSlug);
+    }),
+
   generatePreviewToken: organizationProcedure
     .input(z.object({ tripId: z.string() }))
     .mutation(async ({ input, ctx }) => {

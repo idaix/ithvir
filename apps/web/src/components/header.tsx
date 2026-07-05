@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ModeToggle } from "./mode-toggle";
-import UserMenu from "./user-menu";
+import { UserButton } from "./auth/user/user-button";
 
 export default function Header() {
   const links = [
@@ -21,8 +21,7 @@ export default function Header() {
           })}
         </nav>
         <div className="flex items-center gap-2">
-          <ModeToggle />
-          <UserMenu />
+          <UserButton />
         </div>
       </div>
       <hr />

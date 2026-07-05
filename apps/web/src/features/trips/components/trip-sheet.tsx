@@ -13,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
-  AlertDialogClose,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -87,8 +87,16 @@ const formatDate = (dateStr: string) =>
     minute: "2-digit",
   });
 
-const formatAgeRange = (minAge: number | null | undefined, maxAge: number | null | undefined) => {
-  if (minAge !== null && minAge !== undefined && maxAge !== null && maxAge !== undefined) {
+const formatAgeRange = (
+  minAge: number | null | undefined,
+  maxAge: number | null | undefined,
+) => {
+  if (
+    minAge !== null &&
+    minAge !== undefined &&
+    maxAge !== null &&
+    maxAge !== undefined
+  ) {
     return `(${minAge}–${maxAge} years)`;
   }
   if (minAge !== null && minAge !== undefined) {
@@ -314,7 +322,7 @@ export const TripDetailSheet = ({
               <MetaRow
                 label="ID"
                 value={
-                  <span className="font-mono text-xs text-muted-foreground/70 truncate max-w-[180px]">
+                  <span className="font-mono text-xs text-muted-foreground/70 truncate max-w-45">
                     {trip.id}
                   </span>
                 }
@@ -349,7 +357,7 @@ export const TripDetailSheet = ({
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogClose>Cancel</AlertDialogClose>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <Button onClick={handleDelete}>Delete trip</Button>
               </AlertDialogFooter>
             </AlertDialogContent>

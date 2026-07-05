@@ -1,12 +1,11 @@
 import { useState } from "react";
 import {
   AlertDialog,
-  AlertDialogClose,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogPopup,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -51,7 +50,7 @@ export const DeleteTripDialog = ({
         <Trash2 className="h-4 w-4" />
       </Button>
 
-      <AlertDialogPopup>
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-destructive" />
@@ -63,9 +62,9 @@ export const DeleteTripDialog = ({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="ghost" />}>
+          <AlertDialogCancel render={<Button variant="ghost" />}>
             Cancel
-          </AlertDialogClose>
+          </AlertDialogCancel>
           <Button
             variant="destructive"
             onClick={() => {
@@ -78,7 +77,7 @@ export const DeleteTripDialog = ({
             {isDeleting ? "Deleting..." : "Delete trip"}
           </Button>
         </AlertDialogFooter>
-      </AlertDialogPopup>
+      </AlertDialogContent>
     </AlertDialog>
   );
 };

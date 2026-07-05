@@ -1,6 +1,7 @@
 import {
   AlertDialog,
-  AlertDialogClose,
+  AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -10,12 +11,12 @@ import {
 import {
   Dialog,
   DialogClose,
-  DialogContent,
+  DialogPopup,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogPanel,
   DialogTitle,
+  DialogPanel,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function ReservationDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogPopup className="max-w-md">
         <DialogHeader>
           <DialogTitle>Reservation Details</DialogTitle>
           <DialogDescription>
@@ -92,18 +93,16 @@ export function ReservationDetailsDialog({
             </div>
 
             {/* Contact Information */}
-
             <div>
               <span className="mb-1 block text-xs font-semibold text-muted-foreground">
                 Email
               </span>
-              <div className="flex items-start gap-2 ">
+              <div className="flex items-start gap-2">
                 <span className="font-medium text-xs break-all">
                   {reservation.email || "—"}
                 </span>
                 {reservation.email && (
-                  <a href={`mailto:${reservation.email}`} title="E-mail Client">
-                    {/* Replace with your icon library's Phone icon, e.g., Lucide Phone */}
+                  <a href={`mailto:${reservation.email}`} title="Send Email">
                     <Button variant="outline" size="icon-xs">
                       <Mail className="size-3" />
                     </Button>
@@ -121,8 +120,7 @@ export function ReservationDetailsDialog({
                   {formatPhoneNumberIntl(reservation.phone) || "—"}
                 </span>
                 {reservation.phone && (
-                  <a href={`tel:${reservation.phone}`} title="E-mail Client">
-                    {/* Replace with your icon library's Phone icon, e.g., Lucide Phone */}
+                  <a href={`tel:${reservation.phone}`} title="Call">
                     <Button variant="outline" size="icon-xs">
                       <Phone className="size-3" />
                     </Button>
@@ -190,7 +188,7 @@ export function ReservationDetailsDialog({
                 Cancel Reservation
               </Button>
             }
-          />
+          ></DialogClose>
           <DialogClose
             render={
               <Button
@@ -203,9 +201,9 @@ export function ReservationDetailsDialog({
                 Confirm Reservation
               </Button>
             }
-          />
+          ></DialogClose>
         </DialogFooter>
-      </DialogContent>
+      </DialogPopup>
     </Dialog>
   );
 }
@@ -244,18 +242,25 @@ export function ReservationActionConfirmDialog({
         </AlertDialogHeader>
 
         <AlertDialogFooter>
-          <AlertDialogClose
-            render={<Button variant="outline">Keep Current Status</Button>}
-          ></AlertDialogClose>
-
-          <Button
-            variant={isConfirming ? "default" : "destructive"}
-            onClick={onConfirm}
-            disabled={isLoading}
-            aria-busy={isLoading}
-          >
-            {isLoading ? "Processing..." : isConfirming ? "Confirm" : "Cancel"}
-          </Button>
+          <AlertDialogCancel variant="ghost">
+            Keep Current Status
+          </AlertDialogCancel>
+          <AlertDialogCancel
+            render={
+              <Button
+                variant={isConfirming ? "success" : "destructive"}
+                onClick={onConfirm}
+                disabled={isLoading}
+                aria-busy={isLoading}
+              >
+                {isLoading
+                  ? "Processing..."
+                  : isConfirming
+                    ? "Confirm Reservation"
+                    : "Cancel Reservation"}
+              </Button>
+            }
+          ></AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

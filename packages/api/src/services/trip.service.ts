@@ -553,6 +553,57 @@ export const TripService = {
     });
   },
 
+  async getPublishedByOrganization(organizationSlug: string) {
+    const trips = await prisma.trip.findMany({
+      where: {
+        organization: { slug: organizationSlug },
+        status: "PUBLISHED",
+      },
+      orderBy: {
+        publishedAt: "desc",
+      },
+      include: {
+        organization: {
+          select: { id: true, name: true, slug: true, logo: true },
+        },
+        prices: true,
+        locations: {
+          include: { location: true },
+          orderBy: { order: "asc" },
+        },
+        medias: { orderBy: { order: "asc" } },
+        calendars: {
+          where: { status: "ACTIVE" },
+          orderBy: { startingDate: "asc" },
+          include: {
+            bookings: {
+              where: { status: "CONFIRMED" },
+              select: { totalParticipants: true },
+            },
+          },
+        },
+      },
+    });
+
+    return trips.map((trip) => {
+      return {
+        ...trip,
+        publicUrl: buildPublicUrl(trip.organization.slug, trip.slug),
+        calendars: trip.calendars.map((cal) => {
+          const confirmedSum = cal.bookings.reduce(
+            (sum, b) => sum + b.totalParticipants,
+            0,
+          );
+          const { bookings, ...rest } = cal;
+          return {
+            ...rest,
+            availablePlaces: Math.max(0, cal.places - confirmedSum),
+          };
+        }),
+      };
+    });
+  },
+
   async runExpiryCheck(): Promise<{ archived: string[] }> {
     const publishedTrips = await prisma.trip.findMany({
       where: { status: "PUBLISHED" },
