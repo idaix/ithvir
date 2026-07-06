@@ -6,6 +6,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 // import { OrganizationDangerZone } from "./organization-danger-zone";
 import { OrganizationProfile } from "./organization-profile";
+import { OrganizationDangerZone } from "./organization-danger-zone";
 
 export type OrganizationSettingsProps = {
   className?: string;

@@ -96,10 +96,6 @@ function RouteComponent() {
     }),
   );
 
-  const { data: activeOrganization } = useActiveOrganization(
-    authClient as OrganizationAuthClient,
-  );
-
   const profile = freshData ?? data;
   const activeTrips = freshTrips ?? trips;
 
@@ -129,7 +125,7 @@ function RouteComponent() {
       >
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-2.5 px-4">
           <OrganizationLogo
-            organization={activeOrganization}
+            organization={data}
             className="shrink-0 rounded-md"
             size="md"
           />
@@ -146,7 +142,7 @@ function RouteComponent() {
           className="flex flex-col items-center text-center"
         >
           <OrganizationLogo
-            organization={activeOrganization}
+            organization={data}
             className="size-20 sm:size-24 "
           />
 
