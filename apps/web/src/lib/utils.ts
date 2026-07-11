@@ -68,3 +68,7 @@ export const formatPhoneNumber = (phoneString: string | null | undefined) => {
 
   return cleaned; // Fallback if format is unexpected
 };
+
+export function ensureHttps(url: string): string {
+  return url.startsWith("https://") ? url : `https://${url}`;
+}

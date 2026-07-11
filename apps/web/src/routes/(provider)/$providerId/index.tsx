@@ -3,16 +3,12 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { trpc, queryClient } from "@/utils/trpc";
 import { TRPCClientError } from "@trpc/client";
-import { MapPin } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { CONTACT_TYPES_CONFIG } from "@ithvir/api/constants/contacts";
 import type { ContactType } from "@ithvir/api/constants/contacts";
 import type { RouterOutputs } from "@/utils/trpc";
 import { OrganizationLogo } from "@/components/auth/organization/organization-logo";
-import {
-  useActiveOrganization,
-  type OrganizationAuthClient,
-} from "@better-auth-ui/react";
-import { authClient } from "@/lib/auth-client";
+
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { formatCurrency } from "@/lib/utils";
@@ -359,14 +355,18 @@ function ContactRow({ contact }: { contact: Contact }) {
         {contact.displayLabel}
       </span>
 
-      <span className="text-sm font-medium text-foreground group-hover:text-muted-foreground">
+      <span className="text-sm font-medium text-foreground group-hover:text-primary group-hover:underline flex items-end ">
         {contact.type === "MOBILE" || contact.type === "WHATSAPP"
           ? formatPhoneNumber(contact.value)
           : contact.value}
+
+        <ArrowUpRight className="opacity-0 group-hover:opacity-100 size-4" />
       </span>
     </a>
   );
 }
+
+import { SOCIAL_PROFILE_URLS } from "@ithvir/api/constants/contacts";
 
 function getContactHref(type: ContactType, value: string): string {
   switch (type) {
@@ -377,13 +377,11 @@ function getContactHref(type: ContactType, value: string): string {
     case "EMAIL":
       return `mailto:${value}`;
     case "WEBSITE":
-    case "INSTAGRAM":
-    case "FACEBOOK":
-    case "TIKTOK":
-    case "LINKEDIN":
       return value;
-    default:
-      return value;
+    default: {
+      const base = SOCIAL_PROFILE_URLS[type];
+      return base ? `${base}${value}` : value;
+    }
   }
 }
 
