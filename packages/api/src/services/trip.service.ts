@@ -88,6 +88,9 @@ export const TripService = {
         addons: true,
         medias: { orderBy: { order: "asc" } },
         organization: true,
+        calendars: {
+          orderBy: { startingDate: "asc" },
+        },
       },
     });
 

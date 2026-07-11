@@ -1,7 +1,17 @@
-import { FileText, ImageOff, Globe, Activity, Check, Flag } from "lucide-react";
+import {
+  FileText,
+  ImageOff,
+  Globe,
+  Activity,
+  Check,
+  Flag,
+  Calendar,
+} from "lucide-react";
 import type { TripSummary } from "../type";
 import type { VariantProps } from "class-variance-authority";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { format } from "date-fns";
 
 interface IParams {
   data: TripSummary;
@@ -45,7 +55,32 @@ const statusConfig: Record<
 const TripCard = ({ data }: IParams) => {
   if (!data) return null;
 
-  const status = statusConfig[data.status];
+  const now = new Date();
+
+  const activeCalendars = (data.calendars ?? []).filter(
+    (c) => c.status === "ACTIVE" || c.status === "FULL",
+  );
+
+  const startedCalendar = activeCalendars.find(
+    (c) => new Date(c.startingDate) <= now && new Date(c.endingDate) >= now,
+  );
+
+  const hasStarted = !!startedCalendar;
+
+  const allCompleted =
+    activeCalendars.length > 0 &&
+    activeCalendars.every((c) => new Date(c.endingDate) < now);
+
+  const lastEndDate = allCompleted
+    ? activeCalendars
+        .slice()
+        .sort((a, b) => new Date(b.endingDate).getTime() - new Date(a.endingDate).getTime())[0]
+        ?.endingDate
+    : null;
+
+  const nextCalendar = activeCalendars.find(
+    (c) => new Date(c.startingDate) > now,
+  );
 
   const coverImage =
     data.medias
@@ -79,7 +114,7 @@ const TripCard = ({ data }: IParams) => {
   const lowestPrice = getLowestPrice();
 
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/60 hover:shadow-xl hover:shadow-black/10 cursor-pointer">
+    <Card className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/60 hover:shadow-xl hover:shadow-black/10 cursor-pointer">
       {/* Cover image */}
       <div className="relative h-44 sm:h-48 overflow-hidden bg-muted">
         {coverImage ? (
@@ -98,10 +133,10 @@ const TripCard = ({ data }: IParams) => {
         <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent" />
 
         <Badge
-          variant={status.variant}
+          variant={statusConfig[data.status].variant}
           className="absolute top-3 right-3 bg-accent "
         >
-          {status.icon} {status.label}
+          {statusConfig[data.status].icon} {statusConfig[data.status].label}
         </Badge>
 
         {lowestPrice !== null && (
@@ -131,12 +166,31 @@ const TripCard = ({ data }: IParams) => {
             </span>
           )}
         </div>
-
         <p className="truncate text-xs font-medium text-muted-foreground">
           📍 {getDestinationSummary()}
         </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {allCompleted && lastEndDate && (
+            <span className="flex items-center gap-1">
+              <Check className="h-3 w-3" />
+              Completed {format(new Date(lastEndDate), "MMM d, yyyy")}
+            </span>
+          )}
+          {hasStarted && !allCompleted && (
+            <span className="flex items-center gap-1">
+              <Activity className="h-3 w-3" />
+              Started {format(new Date(startedCalendar.startingDate), "MMM d, yyyy")}
+            </span>
+          )}
+          {nextCalendar && (
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              Next {format(new Date(nextCalendar.startingDate), "MMM d, yyyy")}
+            </span>
+          )}
+        </div>
       </div>
-    </div>
+    </Card>
   );
 };
 

@@ -275,7 +275,7 @@ function TripRow({ trip }: { trip: Trip }) {
         )}
 
         {description && (
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground whitespace-pre-line">
             {description}
             {isLong && (
               <button
