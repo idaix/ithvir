@@ -22,15 +22,12 @@ import {
   Tag,
   ExternalLink,
   Pencil,
-  Layers,
   DollarSign,
   Navigation,
   Hash,
   Globe,
   Image as ImageLucide,
   FileText,
-  Database,
-  Copy,
   Check,
   MapPinned,
   Activity,
@@ -93,15 +90,6 @@ const formatPrice = (price: string, currency = "DZD") => {
   return num.toLocaleString("en-US", { style: "currency", currency });
 };
 
-const formatDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
 const formatAgeRange = (
   minAge: number | null | undefined,
   maxAge: number | null | undefined,
@@ -121,11 +109,6 @@ const formatAgeRange = (
     return `(Up to ${maxAge} years)`;
   }
   return "";
-};
-
-const formatDecimal = (val: string | number) => {
-  const num = typeof val === "string" ? parseFloat(val) : val;
-  return isNaN(num) ? val : num.toFixed(6);
 };
 
 export const calculateTripTotal = (
@@ -194,17 +177,6 @@ export const TripDetailSheet = ({
     });
   };
 
-  const handleDelete = () => {
-    onDelete?.(trip.id);
-  };
-
-  const copyToClipboard = (text: string, field: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
-
-  const totalMediaSize = trip.medias.length; // Placeholder if size not available
   const priceRange =
     trip.prices.length > 0
       ? {
@@ -213,12 +185,16 @@ export const TripDetailSheet = ({
         }
       : null;
 
+  const hasLocations =
+    (trip.locations.MEETING_POINT && trip.locations.MEETING_POINT.length > 0) ||
+    (trip.locations.DESTINATION && trip.locations.DESTINATION.length > 0);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPopup
         side="right"
         variant="inset"
-        className="sm:max-w-xl overflow-hidden"
+        className="w-full sm:max-w-xl overflow-hidden"
       >
         {/* Cover image */}
         <div className="relative h-52 shrink-0 bg-muted overflow-hidden">
@@ -278,44 +254,49 @@ export const TripDetailSheet = ({
 
         {/* Scrollable body */}
         <SheetPanel className="space-y-5 px-6 pb-6">
-          {trip.description && (
-            <Section icon={<Tag className="h-4 w-4" />} title="Description">
+          {/* Description Section */}
+          <Section icon={<Tag className="h-4 w-4" />} title="Description">
+            {trip.description ? (
               <CollapsibleDescription description={trip.description} />
-            </Section>
-          )}
+            ) : (
+              <EmptyState message="No description provided for this trip." />
+            )}
+          </Section>
 
-          {/* display trip included and excluded, both in a one section */}
-          {trip.included || trip.excluded ? (
-            <Section
-              icon={<Tag className="h-4 w-4" />}
-              title="Inclusions & Exclusions"
-            >
-              {trip.included && (
-                <div>
-                  <p className="text-xs font-semibold">Included</p>
-                  <p className="whitespace-pre-line text-xs text-muted-foreground">
-                    {trip.included}
-                  </p>
-                </div>
-              )}
-              {trip.excluded && (
-                <div>
-                  <p className="text-xs font-semibold">Excluded</p>
-                  <p className="whitespace-pre-line text-xs text-muted-foreground">
-                    {trip.excluded}
-                  </p>
-                </div>
-              )}
-            </Section>
-          ) : null}
+          {/* Inclusions & Exclusions Section */}
+          <Section
+            icon={<Tag className="h-4 w-4" />}
+            title="Inclusions & Exclusions"
+          >
+            {trip.included || trip.excluded ? (
+              <div className="space-y-3">
+                {trip.included && (
+                  <div>
+                    <p className="text-xs font-semibold">Included</p>
+                    <p className="whitespace-pre-line text-xs text-muted-foreground">
+                      {trip.included}
+                    </p>
+                  </div>
+                )}
+                {trip.excluded && (
+                  <div>
+                    <p className="text-xs font-semibold">Excluded</p>
+                    <p className="whitespace-pre-line text-xs text-muted-foreground">
+                      {trip.excluded}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <EmptyState message="No inclusions or exclusions specified." />
+            )}
+          </Section>
 
           <Separator />
 
           {/* Advanced Locations Section */}
-          {(departures?.length > 0 ||
-            destinations?.length > 0 ||
-            allLocations?.length > 0) && (
-            <Section icon={<MapPin className="h-4 w-4" />} title="Locations">
+          <Section icon={<MapPin className="h-4 w-4" />} title="Locations">
+            {hasLocations ? (
               <div className="space-y-3">
                 {/* Meeting Points */}
                 {trip.locations.MEETING_POINT?.length > 0 && (
@@ -365,14 +346,16 @@ export const TripDetailSheet = ({
                   </div>
                 )}
               </div>
-            </Section>
-          )}
+            ) : (
+              <EmptyState message="No meeting points or destinations added." />
+            )}
+          </Section>
 
           <Separator />
 
           {/* Advanced Pricing Section */}
-          {trip.prices.length > 0 && (
-            <Section icon={<DollarSign className="h-4 w-4" />} title="Pricing">
+          <Section icon={<DollarSign className="h-4 w-4" />} title="Pricing">
+            {trip.prices.length > 0 ? (
               <div className="space-y-2">
                 {priceRange && (
                   <div className="flex items-center justify-between p-2 rounded-md bg-muted/40 border border-border/50">
@@ -414,52 +397,52 @@ export const TripDetailSheet = ({
                   </span>
                 </div>
               </div>
-            </Section>
-          )}
+            ) : (
+              <EmptyState message="No pricing tiers configured." />
+            )}
+          </Section>
+
+          <Separator />
 
           {/* Add-ons Section */}
-          {trip.addons && trip.addons.length > 0 && (
-            <>
-              <Separator />
-              <Section
-                icon={<Plus className="h-4 w-4" />}
-                title="Optional Add-ons"
-              >
-                <div className="space-y-2">
-                  <div className="rounded-xl border border-border overflow-hidden">
-                    {trip.addons.map((a, i) => (
-                      <div
-                        key={a.id}
-                        className={`flex items-center justify-between px-3 py-2.5 text-sm ${
-                          i !== trip.addons.length - 1
-                            ? "border-b border-border"
-                            : ""
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="text-muted-foreground font-medium truncate block">
-                            {a.label}
-                          </span>
-                        </div>
-                        <span className="font-semibold text-foreground tabular-nums shrink-0 ml-4">
-                          +{formatPrice(a.price)}
+          <Section icon={<Plus className="h-4 w-4" />} title="Optional Add-ons">
+            {trip.addons && trip.addons.length > 0 ? (
+              <div className="space-y-2">
+                <div className="rounded-xl border border-border overflow-hidden">
+                  {trip.addons.map((a, i) => (
+                    <div
+                      key={a.id}
+                      className={`flex items-center justify-between px-3 py-2.5 text-sm ${
+                        i !== trip.addons.length - 1
+                          ? "border-b border-border"
+                          : ""
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="text-muted-foreground font-medium truncate block">
+                          {a.label}
                         </span>
                       </div>
-                    ))}
-                  </div>
+                      <span className="font-semibold text-foreground tabular-nums shrink-0 ml-4">
+                        +{formatPrice(a.price)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              </Section>
-            </>
-          )}
+              </div>
+            ) : (
+              <EmptyState message="No optional add-ons available." />
+            )}
+          </Section>
 
           <Separator />
 
           {/* Media Gallery Section */}
-          {trip.medias.length > 0 && (
-            <Section
-              icon={<ImageLucide className="h-4 w-4" />}
-              title="Media Assets"
-            >
+          <Section
+            icon={<ImageLucide className="h-4 w-4" />}
+            title="Media Assets"
+          >
+            {trip.medias.length > 0 ? (
               <div className="space-y-2">
                 <div className="grid grid-cols-4 gap-1.5">
                   {trip.medias
@@ -514,88 +497,10 @@ export const TripDetailSheet = ({
                   </span>
                 </div>
               </div>
-            </Section>
-          )}
-
-          {/* Technical Timeline / Metadata */}
-          {/* <Section
-            icon={<Database className="h-4 w-4" />}
-            title="System Metadata"
-          >
-            <div className="space-y-1.5">
-              <MetaRow
-                label="Trip ID"
-                value={
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs text-muted-foreground/70 truncate max-w-45">
-                      {trip.id}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-5 w-5 shrink-0"
-                      onClick={() => copyToClipboard(trip.id, "trip-id")}
-                    >
-                      {copiedField === "trip-id" ? (
-                        <Check className="h-3 w-3 text-emerald-500" />
-                      ) : (
-                        <Copy className="h-3 w-3 text-muted-foreground" />
-                      )}
-                    </Button>
-                  </div>
-                }
-              />
-              <MetaRow
-                label="Slug"
-                value={
-                  <div className="flex items-center gap-1.5 ">
-                    <span className="font-mono text-xs truncate max-w-45">
-                      /{trip.slug}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-5 w-5 shrink-0"
-                      onClick={() => copyToClipboard(trip.slug, "trip-slug")}
-                    >
-                      {copiedField === "trip-slug" ? (
-                        <Check className="h-3 w-3 text-emerald-500" />
-                      ) : (
-                        <Copy className="h-3 w-3 text-muted-foreground" />
-                      )}
-                    </Button>
-                  </div>
-                }
-              />
-              <MetaRow
-                label="Status"
-                value={
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] h-5 ${status.className}`}
-                  >
-                    {status.icon}
-                    {trip.status}
-                  </Badge>
-                }
-              />
-              <MetaRow label="Pricing Mode" value={trip.pricingMode} />
-              <MetaRow
-                label="Duration"
-                value={`${trip.numberOfDays} day${trip.numberOfDays !== 1 ? "s" : ""}`}
-              />
-              <MetaRow label="Created" value={formatDate(trip.createdAt)} />
-              <MetaRow label="Updated" value={formatDate(trip.updatedAt)} />
-              <MetaRow
-                label="Provider"
-                value={
-                  <span className="font-mono text-[11px] text-muted-foreground/70">
-                    {trip.organization.name}
-                  </span>
-                }
-              />
-            </div>
-          </Section> */}
+            ) : (
+              <EmptyState message="No media assets uploaded." />
+            )}
+          </Section>
         </SheetPanel>
 
         {/* Footer actions — responsive icon-only on mobile */}
@@ -643,6 +548,12 @@ export const TripDetailSheet = ({
 
 // ── Small helpers ──────────────────────────────────────────────────────────────
 
+const EmptyState = ({ message }: { message: string }) => (
+  <div className="flex items-center justify-center rounded-xl border border-dashed border-border/70 bg-muted/20 px-4 py-3 text-center">
+    <p className="text-xs text-muted-foreground/70">{message}</p>
+  </div>
+);
+
 const Section = ({
   icon,
   title,
@@ -658,28 +569,5 @@ const Section = ({
       {title}
     </h4>
     {children}
-  </div>
-);
-
-const Chip = ({ children }: { children: React.ReactNode }) => (
-  <span className="inline-flex items-center rounded-lg bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-    {children}
-  </span>
-);
-
-const MetaRow = ({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) => (
-  <div className="flex items-center justify-between gap-4 py-0.5">
-    <span className="text-xs text-muted-foreground shrink-0 flex items-center gap-1.5">
-      {label}
-    </span>
-    <span className="text-xs text-foreground font-medium text-right">
-      {value}
-    </span>
   </div>
 );
