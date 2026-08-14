@@ -98,18 +98,14 @@ export default function CreateDialog() {
             >
               Cancel
             </DialogClose>
-            <DialogClose
-              render={
-                <Button
-                  variant="default"
-                  size="lg"
-                  className="sm:flex-1"
-                  type="submit"
-                />
-              }
+            <Button
+              variant="default"
+              size="lg"
+              className="sm:flex-1"
+              type="submit"
             >
               Create ✨
-            </DialogClose>
+            </Button>
           </DialogFooter>
         </form>
       </DialogPopup>
