@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import StepperAction from "../stepper-action";
 import { useStore } from "@tanstack/react-form";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { useForm } from "./hooks/use-form";
 import { useFormMutation } from "./hooks/use-mutation";
 import { useStepper } from "../stepper";
 
-export function TitleForm({ initialData }: ITripForm) {
-  if (!initialData) return null;
+export function TitleForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
 
   const { update, isPending } = useFormMutation(initialData.id, {
@@ -16,9 +15,9 @@ export function TitleForm({ initialData }: ITripForm) {
 
   const { form } = useForm({
     tripId: initialData.id,
-    title: initialData?.title,
-    description: initialData?.description,
-    numberOfDays: initialData?.numberOfDays,
+    title: initialData.title,
+    description: initialData.description,
+    numberOfDays: initialData.numberOfDays,
     update,
     onSuccess: () => stepper.next(),
   });
@@ -28,16 +27,16 @@ export function TitleForm({ initialData }: ITripForm) {
   // isDefaultValue becomes true → StepperAction shows "Continue" instead of "Save".
   useEffect(() => {
     form.reset({
-      title: initialData?.title ?? "",
-      description: initialData?.description ?? "",
-      isMultiDay: (initialData?.numberOfDays ?? 1) > 1,
-      numberOfDays: initialData?.numberOfDays ?? 1,
+      title: initialData.title ?? "",
+      description: initialData.description ?? "",
+      isMultiDay: (initialData.numberOfDays ?? 1) > 1,
+      numberOfDays: initialData.numberOfDays ?? 1,
     });
   }, [
-    initialData?.title,
-    initialData?.description,
-    initialData?.numberOfDays,
-    initialData?.id,
+    initialData.title,
+    initialData.description,
+    initialData.numberOfDays,
+    initialData.id,
   ]);
 
   const [isDefaultValue, isMultiDay] = useStore(form.store, (state) => [
@@ -104,7 +103,7 @@ export function TitleForm({ initialData }: ITripForm) {
       <StepperAction
         pending={isPending}
         changed={!isDefaultValue}
-        isNew={!initialData?.id}
+        isNew={!initialData.id}
       />
     </form>
   );

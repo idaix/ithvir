@@ -6,6 +6,10 @@ export interface ITripForm {
   initialData: Trip | null;
 }
 
+export interface ITripInitialData {
+  initialData: Trip;
+}
+
 export type Location = {
   id?: string;
   city: string | null;

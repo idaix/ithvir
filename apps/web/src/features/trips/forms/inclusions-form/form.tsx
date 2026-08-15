@@ -1,13 +1,12 @@
 import { useEffect } from "react";
 import StepperAction from "../stepper-action";
 import { useStore } from "@tanstack/react-form";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { useForm } from "./hooks/use-form";
 import { useFormMutation } from "./hooks/use-mutation";
 import { useStepper } from "../stepper";
 
-export function InclusionsForm({ initialData }: ITripForm) {
-  if (!initialData) return null;
+export function InclusionsForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
 
   const { update, isPending } = useFormMutation(initialData.id, {

@@ -4,7 +4,7 @@ import { useStepper } from "../stepper";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import StepperAction from "../stepper-action";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Trash, Plus } from "lucide-react";
@@ -20,7 +20,7 @@ interface PricingStateItem {
   enabled: boolean;
 }
 
-export function PricingForm({ initialData }: ITripForm) {
+export function PricingForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
 
   // The state will hold the list of price tiers
@@ -37,9 +37,10 @@ export function PricingForm({ initialData }: ITripForm) {
         minAge: adultSaved
           ? (adultSaved.minAge ?? PRICING_TIERS_CONFIG.Adult.defaultMinAge)
           : PRICING_TIERS_CONFIG.Adult.defaultMinAge,
-        maxAge: adultSaved !== undefined
-          ? adultSaved.maxAge
-          : PRICING_TIERS_CONFIG.Adult.defaultMaxAge,
+        maxAge:
+          adultSaved !== undefined
+            ? adultSaved.maxAge
+            : PRICING_TIERS_CONFIG.Adult.defaultMaxAge,
         enabled: true,
       },
       {
@@ -49,9 +50,10 @@ export function PricingForm({ initialData }: ITripForm) {
         minAge: childSaved
           ? (childSaved.minAge ?? PRICING_TIERS_CONFIG.Child.defaultMinAge)
           : PRICING_TIERS_CONFIG.Child.defaultMinAge,
-        maxAge: childSaved !== undefined
-          ? childSaved.maxAge
-          : PRICING_TIERS_CONFIG.Child.defaultMaxAge,
+        maxAge:
+          childSaved !== undefined
+            ? childSaved.maxAge
+            : PRICING_TIERS_CONFIG.Child.defaultMaxAge,
         enabled: !!childSaved,
       },
       {
@@ -61,9 +63,10 @@ export function PricingForm({ initialData }: ITripForm) {
         minAge: infantSaved
           ? (infantSaved.minAge ?? PRICING_TIERS_CONFIG.Infant.defaultMinAge)
           : PRICING_TIERS_CONFIG.Infant.defaultMinAge,
-        maxAge: infantSaved !== undefined
-          ? infantSaved.maxAge
-          : PRICING_TIERS_CONFIG.Infant.defaultMaxAge,
+        maxAge:
+          infantSaved !== undefined
+            ? infantSaved.maxAge
+            : PRICING_TIERS_CONFIG.Infant.defaultMaxAge,
         enabled: !!infantSaved,
       },
     ];
@@ -247,7 +250,10 @@ export function PricingForm({ initialData }: ITripForm) {
 
         <div className="space-y-4">
           {prices.map((tier, index) => (
-            <div key={index} className="flex items-start gap-3 py-2 border-b border-border last:border-b-0 pb-4">
+            <div
+              key={index}
+              className="flex items-start gap-3 py-2 border-b border-border last:border-b-0 pb-4"
+            >
               {/* Enable Toggle (only for Child and Infant; Adult is checked and disabled) */}
               <div className="flex items-center justify-center pt-7 h-9">
                 <Checkbox
@@ -315,7 +321,7 @@ export function PricingForm({ initialData }: ITripForm) {
               </div>
 
               {/* Price Input */}
-              <div className="flex-1 min-w-[120px]">
+              <div className="flex-1 min-w-30">
                 <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
                   Price
                 </label>

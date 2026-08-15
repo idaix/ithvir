@@ -10,7 +10,7 @@ import {
   Step8,
   Inclusions,
 } from ".";
-import type { ITripForm } from "../type";
+import type { ITripForm, ITripInitialData } from "../type";
 import {
   ClipboardList,
   CalendarClock,
@@ -30,21 +30,25 @@ const { Stepper, useStepper } = defineStepper(
     title: "General info",
     description: "Basic information about the trip",
     icon: <ClipboardList className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <Step1 initialData={initialData} />
+    ),
   },
   {
     id: "step2",
     title: "Planning",
     description: "Set your departure dates, duration, and availability",
     icon: <CalendarClock className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step2 initialData={initialData} />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <Step2 initialData={initialData} />
+    ),
   },
   {
     id: "step3",
     title: "Meeting & pickup",
     description: "The meeting and pickup points of the trip",
     icon: <MapPin className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
+    panel: ({ initialData }: ITripInitialData) => (
       <Step3 initialData={initialData} type="MEETING_POINT" />
     ),
   },
@@ -54,7 +58,7 @@ const { Stepper, useStepper } = defineStepper(
     description:
       "List all the major cities, sites, and attractions that your customers will visit during your experience.",
     icon: <Map className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
+    panel: ({ initialData }: ITripInitialData) => (
       <Step4 initialData={initialData} type="DESTINATION" />
     ),
   },
@@ -63,7 +67,7 @@ const { Stepper, useStepper } = defineStepper(
     title: "Trip program",
     description: "The daily program of the trip",
     icon: <CalendarDays className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
+    panel: ({ initialData }: ITripInitialData) => (
       <StepProgram initialData={initialData} />
     ),
   },
@@ -72,7 +76,7 @@ const { Stepper, useStepper } = defineStepper(
     title: "Inclusions & exclusions",
     description: "What is included and what is not included in the trip",
     icon: <CheckCheckIcon className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
+    panel: ({ initialData }: ITripInitialData) => (
       <Inclusions initialData={initialData} />
     ),
   },
@@ -81,21 +85,27 @@ const { Stepper, useStepper } = defineStepper(
     title: "Pricing",
     description: "Set trip price and options",
     icon: <CircleDollarSign className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step5 initialData={initialData} />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <Step5 initialData={initialData} />
+    ),
   },
   {
     id: "step6",
     title: "Media",
     description: "Photos and videos for your trip listing",
     icon: <ImagePlay className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step7 initialData={initialData} />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <Step7 initialData={initialData} />
+    ),
   },
   {
     id: "step7",
     title: "Publish",
     description: "Review and publish your trip",
     icon: <Rocket className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step8 initialData={initialData} />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <Step8 initialData={initialData} />
+    ),
   },
 );
 
@@ -143,10 +153,16 @@ export function TripFormStepper({ initialData }: ITripForm) {
                 </button>
 
                 {/* ── Panel content ── */}
-                {isActive && (
-                  <div className="p-3 pl-4 sm:pl-14">
-                    <Stepper.Panel>{step.panel({ initialData })}</Stepper.Panel>
-                  </div>
+                {initialData && (
+                  <>
+                    {isActive && (
+                      <div className="p-3 pl-4 sm:pl-14">
+                        <Stepper.Panel>
+                          {step.panel({ initialData })}
+                        </Stepper.Panel>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             );

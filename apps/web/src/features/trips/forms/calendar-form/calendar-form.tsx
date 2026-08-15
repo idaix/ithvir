@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useStore } from "@tanstack/react-form";
 import { startOfDay } from "date-fns";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { queryClient, trpc } from "@/utils/trpc";
 import { toast } from "sonner";
 import { useAppForm } from "../use-trip-form";
@@ -14,9 +14,7 @@ import { FormDialog } from "@/components/form-dialog";
 import { useState } from "react";
 import CalendarItem from "../../components/calendar-item";
 
-export function CalendarForm({ initialData }: ITripForm) {
-  if (!initialData) return null;
-
+export function CalendarForm({ initialData }: ITripInitialData) {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const { data: calendars, isLoading } = useQuery(

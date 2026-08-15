@@ -1,4 +1,5 @@
 import * as React from "react";
+import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
   Children,
   cloneElement,
@@ -6,25 +7,31 @@ import {
   isValidElement,
   useCallback,
   useContext,
-  useLayoutEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from "react";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import type {
+  DragCancelEvent,
+  DragEndEvent,
+  DragStartEvent,
+  DropAnimation,
+  Modifiers,
+  UniqueIdentifier,
+} from "@dnd-kit/core";
 import {
   defaultDropAnimationSideEffects,
   DndContext,
   DragOverlay,
   KeyboardSensor,
   MeasuringStrategy,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
-  type DragEndEvent,
   type DraggableSyntheticListeners,
-  type DragStartEvent,
-  type DropAnimation,
-  type Modifiers,
-  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
   arrayMove,
@@ -37,7 +44,6 @@ import {
   type AnimateLayoutChanges,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Slot } from "radix-ui";
 import { createPortal } from "react-dom";
 
 import { cn } from "@/lib/utils";
@@ -76,25 +82,66 @@ const dropAnimationConfig: DropAnimation = {
   }),
 };
 
+/**
+ * Client-mount gate for the `createPortal` calls below, which need
+ * `document.body` and so must not run on the server or during hydration.
+ *
+ * A never-notifying subscription makes `useSyncExternalStore` return the server
+ * snapshot (`false`) while rendering on the server and while hydrating, then the
+ * client snapshot (`true`) once mounted - the same gate the previous
+ * `useLayoutEffect(() => setMounted(true), [])` provided, minus the extra render
+ * pass that `react-hooks/set-state-in-effect` flags. All three functions are
+ * module-scoped so their identities stay stable; an inline `getSnapshot` is the
+ * classic cause of an infinite re-subscribe loop.
+ */
+const subscribeToNothing = () => () => {};
+const getIsMounted = () => true;
+const getIsMountedOnServer = () => false;
+
+const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 10 } };
+const TOUCH_SENSOR_OPTIONS = {
+  activationConstraint: { delay: 250, tolerance: 5 },
+};
+const KEYBOARD_SENSOR_OPTIONS = {
+  coordinateGetter: sortableKeyboardCoordinates,
+};
+const MEASURING_CONFIG = {
+  droppable: { strategy: MeasuringStrategy.Always },
+};
+const STRATEGY_MAP = {
+  horizontal: rectSortingStrategy,
+  grid: rectSortingStrategy,
+  vertical: verticalListSortingStrategy,
+} as const;
+
 // Multipurpose Sortable Component
+export interface SortableCommitMeta<T> {
+  event: DragEndEvent;
+  activeIndex: number;
+  overIndex: number;
+  previousValue: T[];
+}
+
 export interface SortableRootProps<T> extends Omit<
-  React.HTMLAttributes<HTMLDivElement>,
-  "onDragStart" | "onDragEnd"
+  useRender.ComponentProps<"div">,
+  "onDragStart" | "onDragEnd" | "children"
 > {
   value: T[];
   onValueChange: (value: T[]) => void;
   getItemValue: (item: T) => string;
-  children: React.ReactNode;
+  children: ReactNode;
   onMove?: (event: {
     event: DragEndEvent;
     activeIndex: number;
     overIndex: number;
   }) => void;
+  onValueCommit?: (value: T[], meta: SortableCommitMeta<T>) => void;
   strategy?: "horizontal" | "vertical" | "grid";
   onDragStart?: (event: DragStartEvent) => void;
   onDragEnd?: (event: DragEndEvent) => void;
+  onDragCancel?: (event: DragCancelEvent) => void;
+  accessibility?: React.ComponentProps<typeof DndContext>["accessibility"];
   modifiers?: Modifiers;
-  asChild?: boolean;
 }
 
 function Sortable<T>({
@@ -102,29 +149,29 @@ function Sortable<T>({
   onValueChange,
   getItemValue,
   className,
-  asChild = false,
+  render,
   onMove,
+  onValueCommit,
   strategy = "vertical",
   onDragStart,
   onDragEnd,
+  onDragCancel,
+  accessibility,
   modifiers,
   children,
   ...props
 }: SortableRootProps<T>) {
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useLayoutEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    subscribeToNothing,
+    getIsMounted,
+    getIsMountedOnServer,
+  );
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 10,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS),
+    useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
   );
 
   const handleDragStart = useCallback(
@@ -151,81 +198,98 @@ function Sortable<T>({
         (item: T) => getItemValue(item) === over.id,
       );
 
+      if (activeIndex === -1 || overIndex === -1) return;
+
       if (activeIndex !== overIndex) {
         if (onMove) {
           onMove({ event, activeIndex, overIndex });
         } else {
           const newValue = arrayMove(value, activeIndex, overIndex);
           onValueChange(newValue);
+          onValueCommit?.(newValue, {
+            event,
+            activeIndex,
+            overIndex,
+            previousValue: value,
+          });
         }
       }
     },
-    [value, getItemValue, onValueChange, onMove, onDragEnd],
+    [value, getItemValue, onValueChange, onMove, onDragEnd, onValueCommit],
   );
 
-  const handleDragCancel = useCallback(() => {
-    setActiveId(null);
-  }, []);
+  const handleDragCancel = useCallback(
+    (event: DragCancelEvent) => {
+      setActiveId(null);
+      onDragCancel?.(event);
+    },
+    [onDragCancel],
+  );
 
-  const getStrategy = () => {
-    switch (strategy) {
-      case "horizontal":
-        return rectSortingStrategy;
-      case "grid":
-        return rectSortingStrategy;
-      case "vertical":
-      default:
-        return verticalListSortingStrategy;
+  const itemIds = useMemo(() => {
+    const ids = value.map(getItemValue);
+    if (process.env.NODE_ENV !== "production") {
+      const seen = new Set<string>();
+      for (const id of ids) {
+        if (seen.has(id)) {
+          console.warn(
+            `[Sortable] Duplicate item id "${id}". Item ids must be unique, or drag and drop will misbehave.`,
+          );
+          break;
+        }
+        seen.add(id);
+      }
     }
-  };
-
-  const itemIds = useMemo(() => value.map(getItemValue), [value, getItemValue]);
+    return ids;
+  }, [value, getItemValue]);
 
   const contextValue = useMemo(
     () => ({ activeId, modifiers }),
     [activeId, modifiers],
   );
 
+  const defaultProps = {
+    "data-slot": "sortable",
+    "data-dragging": activeId !== null,
+    className: cn(activeId !== null && "cursor-grabbing!", className),
+    children,
+  };
+
   // Find the active child for the overlay
   const overlayContent = useMemo(() => {
     if (!activeId) return null;
-    let result: React.ReactNode = null;
+    let result: ReactNode = null;
     Children.forEach(children, (child) => {
       if (isValidElement(child) && (child.props as any).value === activeId) {
-        result = cloneElement(child as React.ReactElement<any>, {
+        result = cloneElement(child as ReactElement<any>, {
           ...(child.props as any),
-          className: cn((child.props as any).className, "z-50 shadow-lg"),
+          className: cn((child.props as any).className, "z-50"),
         });
       }
     });
     return result;
   }, [activeId, children]);
 
-  const Comp = asChild ? Slot.Root : "div";
-
   return (
     <SortableInternalContext.Provider value={contextValue}>
       <DndContext
         sensors={sensors}
         modifiers={modifiers}
-        measuring={{
-          droppable: {
-            strategy: MeasuringStrategy.Always,
-          },
-        }}
+        accessibility={accessibility}
+        measuring={MEASURING_CONFIG}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
-        <SortableContext items={itemIds} strategy={getStrategy()}>
-          <Comp
-            data-slot="sortable"
-            data-dragging={activeId !== null}
-            className={cn(activeId !== null && "cursor-grabbing!", className)}
-            {...props}
-          >
-            {children}
-          </Comp>
+        <SortableContext
+          items={itemIds}
+          strategy={STRATEGY_MAP[strategy] ?? verticalListSortingStrategy}
+        >
+          {useRender({
+            defaultTagName: "div",
+            render,
+            props: mergeProps<"div">(defaultProps, props),
+          })}
         </SortableContext>
         {mounted &&
           createPortal(
@@ -245,41 +309,19 @@ function Sortable<T>({
   );
 }
 
-export interface SortableItemProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface SortableItemProps extends useRender.ComponentProps<"div"> {
   value: string;
   disabled?: boolean;
-  asChild?: boolean;
 }
 
 function SortableItem({
   value,
   className,
-  asChild = false,
+  render,
   disabled,
-  children,
   ...props
 }: SortableItemProps) {
   const isOverlay = useContext(IsOverlayContext);
-
-  if (isOverlay) {
-    const Comp = asChild ? Slot.Root : "div";
-
-    return (
-      <SortableItemContext.Provider
-        value={{ listeners: undefined, isDragging: true, disabled: false }}
-      >
-        <Comp
-          data-slot="sortable-item"
-          data-value={value}
-          data-dragging={true}
-          className={cn(className)}
-          {...props}
-        >
-          {children}
-        </Comp>
-      </SortableItemContext.Provider>
-    );
-  }
 
   const {
     setNodeRef,
@@ -290,82 +332,92 @@ function SortableItem({
     isDragging: isSortableDragging,
   } = useSortable({
     id: value,
-    disabled,
+    disabled: disabled || isOverlay,
     animateLayoutChanges,
   });
 
   const style = {
     transition,
     transform: CSS.Transform.toString(transform),
-  } as React.CSSProperties;
+  } as CSSProperties;
 
-  const Comp = asChild ? Slot.Root : "div";
+  const defaultProps = isOverlay
+    ? {
+        "data-slot": "sortable-item",
+        "data-value": value,
+        "data-dragging": true,
+        className: cn(className),
+        children: props.children,
+      }
+    : {
+        "data-slot": "sortable-item",
+        "data-value": value,
+        "data-dragging": isSortableDragging,
+        "data-disabled": disabled,
+        ref: setNodeRef,
+        style,
+        ...attributes,
+        className: cn(
+          isSortableDragging && "opacity-50 z-50",
+          disabled && "opacity-50",
+          className,
+        ),
+        children: props.children,
+      };
 
   return (
     <SortableItemContext.Provider
-      value={{ listeners, isDragging: isSortableDragging, disabled }}
+      value={
+        isOverlay
+          ? { listeners: undefined, isDragging: true, disabled: false }
+          : { listeners, isDragging: isSortableDragging, disabled }
+      }
     >
-      <Comp
-        data-slot="sortable-item"
-        data-value={value}
-        data-dragging={isSortableDragging}
-        data-disabled={disabled}
-        ref={setNodeRef}
-        style={style}
-        {...attributes}
-        className={cn(
-          isSortableDragging && "z-50 opacity-50",
-          disabled && "opacity-50",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-      </Comp>
+      {useRender({
+        defaultTagName: "div",
+        render,
+        props: mergeProps<"div">(defaultProps, props),
+      })}
     </SortableItemContext.Provider>
   );
 }
 
-export interface SortableItemHandleProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface SortableItemHandleProps extends useRender.ComponentProps<"div"> {
   cursor?: boolean;
-  asChild?: boolean;
 }
 
 function SortableItemHandle({
   className,
-  asChild = false,
+  render,
   cursor = true,
-  children,
   ...props
 }: SortableItemHandleProps) {
   const { listeners, isDragging, disabled } = useContext(SortableItemContext);
 
-  const Comp = asChild ? Slot.Root : "div";
+  const defaultProps = {
+    "data-slot": "sortable-item-handle",
+    "data-dragging": isDragging,
+    "data-disabled": disabled,
+    ...listeners,
+    className: cn(
+      cursor && (isDragging ? "cursor-grabbing!" : "cursor-grab!"),
+      className,
+    ),
+    children: props.children,
+  };
 
-  return (
-    <Comp
-      data-slot="sortable-item-handle"
-      data-dragging={isDragging}
-      data-disabled={disabled}
-      {...listeners}
-      className={cn(
-        cursor && (isDragging ? "cursor-grabbing!" : "cursor-grab!"),
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </Comp>
-  );
+  return useRender({
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">(defaultProps, props),
+  });
 }
 
 export interface SortableOverlayProps extends Omit<
   React.ComponentProps<typeof DragOverlay>,
   "children"
 > {
-  children?:
-    | React.ReactNode
-    | ((params: { value: UniqueIdentifier }) => React.ReactNode);
+  children?: ReactNode | ((params: { value: UniqueIdentifier }) => ReactNode);
 }
 
 function SortableOverlay({
@@ -374,9 +426,11 @@ function SortableOverlay({
   ...props
 }: SortableOverlayProps) {
   const { activeId, modifiers } = useContext(SortableInternalContext);
-  const [mounted, setMounted] = useState(false);
-
-  useLayoutEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    subscribeToNothing,
+    getIsMounted,
+    getIsMountedOnServer,
+  );
 
   const content =
     activeId && children

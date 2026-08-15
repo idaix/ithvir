@@ -2,18 +2,18 @@ import { trpc, queryClient } from "@/utils/trpc";
 import { useStepper } from "../stepper";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { Button } from "@/components/ui/button";
 import { UnpublishedState } from "../../components/unpublished-state";
 import { PublishedState } from "../../components/published-state";
 
-export function PublishForm({ initialData }: ITripForm) {
+export function PublishForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
 
   const publishMutation = useMutation(
     trpc.trip.publish.mutationOptions({
       onSuccess: async () => {
-        toast.success("Trip published successfully!");
+        toast.success("Trip is live! Booking link is ready to share.");
         unpublishMutation.reset();
         if (initialData?.id) {
           await queryClient.invalidateQueries({
@@ -30,7 +30,9 @@ export function PublishForm({ initialData }: ITripForm) {
   const unpublishMutation = useMutation(
     trpc.trip.unpublish.mutationOptions({
       onSuccess: async () => {
-        toast.success("Trip unpublished successfully!");
+        toast.success(
+          "Trip taken offline. It is no longer visible to clients.",
+        );
         publishMutation.reset();
         if (initialData?.id) {
           await queryClient.invalidateQueries({
@@ -62,8 +64,8 @@ export function PublishForm({ initialData }: ITripForm) {
     ? publishMutation.isSuccess && publishMutation.data?.publicUrl
       ? `${window.location.origin}${publishMutation.data.publicUrl}`
       : initialData?.organization?.slug && initialData?.slug
-      ? `${window.location.origin}/${initialData.organization.slug}/${initialData.slug}`
-      : null
+        ? `${window.location.origin}/${initialData.organization.slug}/${initialData.slug}`
+        : null
     : null;
 
   return (
