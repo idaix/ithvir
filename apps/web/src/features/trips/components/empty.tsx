@@ -54,7 +54,7 @@ export function EmptyTrip() {
             }
           >
             <PlusIcon className="size-4" />
-            Create Trip
+            Create your first ✨trip✨
           </Button>
         </EmptyContent>
       </EmptyHeader>

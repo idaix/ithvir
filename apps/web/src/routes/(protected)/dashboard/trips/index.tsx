@@ -5,7 +5,7 @@ import type { TripSummary } from "@/features/trips/type";
 import { trpc } from "@/utils/trpc";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PlusIcon, MapIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDashboardHeader } from "../route";
 import { toast } from "sonner";
