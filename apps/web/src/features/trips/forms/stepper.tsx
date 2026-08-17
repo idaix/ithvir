@@ -8,7 +8,6 @@ import {
   StepProgram,
   Step7,
   Step8,
-  Inclusions,
 } from ".";
 import type { ITripForm, ITripInitialData } from "../type";
 import {
@@ -69,15 +68,6 @@ const { Stepper, useStepper } = defineStepper(
     icon: <CalendarDays className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
       <StepProgram initialData={initialData} />
-    ),
-  },
-  {
-    id: "inclusions",
-    title: "Inclusions & exclusions",
-    description: "What is included and what is not included in the trip",
-    icon: <CheckCheckIcon className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripInitialData) => (
-      <Inclusions initialData={initialData} />
     ),
   },
   {

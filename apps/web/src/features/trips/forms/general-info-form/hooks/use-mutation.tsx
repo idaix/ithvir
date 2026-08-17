@@ -36,12 +36,16 @@ export function useFormMutation(
       title: string;
       description: string;
       numberOfDays?: number;
+      included: string | null;
+      excluded: string | null;
     }) =>
       updateMutation.mutate({
         id: args.tripId,
         title: args.title,
         description: args.description,
         numberOfDays: args.numberOfDays,
+        included: args.included,
+        excluded: args.excluded,
       }),
     isPending: updateMutation.isPending,
   };
