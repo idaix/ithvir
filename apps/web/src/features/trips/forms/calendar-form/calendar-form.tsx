@@ -6,13 +6,14 @@ import { queryClient, trpc } from "@/utils/trpc";
 import { toast } from "sonner";
 import { useAppForm } from "../use-trip-form";
 import z from "zod";
-import { CalendarDays, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import StepperAction from "../stepper-action";
 import { FormDialog } from "@/components/form-dialog";
 import { useState } from "react";
 import CalendarItem from "../../components/calendar-item";
+import EmptyCalendar from "./empty-state";
 
 export function CalendarForm({ initialData }: ITripInitialData) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -121,17 +122,7 @@ export function CalendarForm({ initialData }: ITripInitialData) {
           ))}
         </div>
 
-        {!isLoading && !hasEntries && (
-          <div className="bg-card p-8 text-center">
-            <CalendarDays className="mx-auto h-8 w-8 text-muted-foreground/50 mb-3" />
-            <p className="text-sm font-medium text-muted-foreground">
-              No calendar entries yet
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Add your first available dates to get started
-            </p>
-          </div>
-        )}
+        {!isLoading && !hasEntries && <EmptyCalendar />}
 
         <div className="w-full flex items-center justify-center mb-5">
           <Button
@@ -192,9 +183,9 @@ export function CalendarForm({ initialData }: ITripInitialData) {
             children={(field) => (
               <field.NumberField
                 style="normal"
-                label="Maximum group size"
+                label="Maximum group size*"
                 type="number"
-                description="What's the maximum total of people in your activity for each time slot? This includes those who don't book on Ithvir."
+                description="What's the maximum total of people in your activity? This includes those who don't book on Ithvir."
               />
             )}
           />
