@@ -125,8 +125,10 @@ model TripCalendar {
   tripId       String
   startingDate DateTime
   endingDate   DateTime
-  places       Int
-  status       CalendarStatus @default(ACTIVE)
+  places            Int
+  activityStartTime DateTime?
+  activityEndTime   DateTime?
+  status            CalendarStatus @default(ACTIVE)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 

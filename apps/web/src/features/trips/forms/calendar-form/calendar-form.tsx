@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useStore } from "@tanstack/react-form";
 import { startOfDay } from "date-fns";
 import type { ITripInitialData } from "../../type";
 import { queryClient, trpc } from "@/utils/trpc";
@@ -14,6 +13,8 @@ import { FormDialog } from "@/components/form-dialog";
 import { useState } from "react";
 import CalendarItem from "../../components/calendar-item";
 import EmptyCalendar from "./empty-state";
+
+const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function CalendarForm({ initialData }: ITripInitialData) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -51,24 +52,38 @@ export function CalendarForm({ initialData }: ITripInitialData) {
   const form = useAppForm({
     defaultValues: {
       startingDate: undefined as Date | undefined,
-      endingDate: undefined as Date | undefined,
       places: 20,
+      activityStartTime: "",
+      activityEndTime: "",
     },
     validators: {
       onSubmit: z
         .object({
           startingDate: z.date("Select a starting date"),
-          endingDate: z.date("Select an ending date"),
           places: z.number().min(1, "Must offer at least 1 place"),
+          activityStartTime: z
+            .string()
+            .refine(
+              (v) => v === "" || timeRegex.test(v),
+              "Invalid time format",
+            ),
+          activityEndTime: z
+            .string()
+            .refine(
+              (v) => v === "" || timeRegex.test(v),
+              "Invalid time format",
+            ),
         })
         .refine(
-          (data) =>
-            !data.startingDate ||
-            !data.endingDate ||
-            data.endingDate >= data.startingDate,
+          (data) => {
+            if (data.activityStartTime && data.activityEndTime) {
+              return data.activityEndTime > data.activityStartTime;
+            }
+            return true;
+          },
           {
-            message: "Ending date must be on or after the starting date",
-            path: ["endingDate"],
+            message: "End time must be after start time",
+            path: ["activityEndTime"],
           },
         ),
     },
@@ -76,16 +91,13 @@ export function CalendarForm({ initialData }: ITripInitialData) {
       await createMutation.mutateAsync({
         tripId: initialData.id,
         startingDate: value.startingDate,
-        endingDate: value.endingDate,
         places: value.places,
+        activityStartTime: value.activityStartTime || undefined,
+        activityEndTime: value.activityEndTime || undefined,
       });
     },
   });
 
-  const startingDate = useStore(
-    form.store,
-    (state) => state.values.startingDate,
-  );
   const today = startOfDay(new Date());
 
   const sortedCalendars = calendars
@@ -158,25 +170,35 @@ export function CalendarForm({ initialData }: ITripInitialData) {
             name="startingDate"
             children={(field) => (
               <field.DateField
-                label="What’s the starting date of your activity?"
+                label="What's the starting date of your activity?"
                 disabled={{ before: today }}
               />
             )}
           />
-          <form.AppField
-            name="endingDate"
-            children={(field) => (
-              <field.DateField
-                label="What’s the ending date of your activity?"
-                disabled={[
-                  { before: today },
-                  ...(startingDate
-                    ? [{ before: startOfDay(startingDate) }]
-                    : []),
-                ]}
-              />
-            )}
-          />
+
+          <div className="grid grid-cols-2 gap-2">
+            <form.AppField
+              name="activityStartTime"
+              children={(field) => (
+                <field.TimeField
+                  style="normal"
+                  label="Activity start time"
+                  description="What time does the activity start? (optional)"
+                />
+              )}
+            />
+
+            <form.AppField
+              name="activityEndTime"
+              children={(field) => (
+                <field.TimeField
+                  style="normal"
+                  label="Activity end time"
+                  description="What time does the activity end? (optional)"
+                />
+              )}
+            />
+          </div>
 
           <form.AppField
             name="places"

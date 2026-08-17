@@ -5,13 +5,14 @@ import { NumberField } from "./fields/number-field";
 import { RichTextField } from "./fields/rich-text-field";
 import { DateField } from "./fields/date-field";
 import { CheckboxField } from "./fields/checkbox-field";
+import { TimeField } from "./fields/time-field";
 
 
 export const { fieldContext, useFieldContext, formContext, useFormContext } =
   createFormHookContexts();
 
 export const { useAppForm } = createFormHook({
-  fieldComponents: { TextField, NumberField, DateRangeField, RichTextField, DateField, CheckboxField },
+  fieldComponents: { TextField, NumberField, DateRangeField, RichTextField, DateField, CheckboxField, TimeField },
 
   formComponents: {},
   fieldContext,

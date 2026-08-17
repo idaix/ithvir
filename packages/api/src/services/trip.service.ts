@@ -645,8 +645,9 @@ export const TripService = {
 export type CreateCalendarInput = {
   tripId: string;
   startingDate: Date;
-  endingDate: Date;
   places: number;
+  activityStartTime?: string; // "HH:mm"
+  activityEndTime?: string; // "HH:mm"
   status?: CalendarStatus;
 };
 
@@ -655,8 +656,20 @@ export type UpdateCalendarInput = {
   startingDate?: Date;
   endingDate?: Date;
   places?: number;
+  activityStartTime?: string | null;
+  activityEndTime?: string | null;
   status?: CalendarStatus;
 };
+
+/**
+ * Combines a date with an "HH:mm" time string to produce a full DateTime.
+ */
+function combineDateAndTime(date: Date, time: string): Date {
+  const [hours, minutes] = time.split(":").map(Number);
+  const combined = new Date(date);
+  combined.setHours(hours as number, minutes, 0, 0);
+  return combined;
+}
 
 export const TripCalendarService = {
   async getByTripId(tripId: string) {
@@ -668,12 +681,31 @@ export const TripCalendarService = {
 
   async create(input: CreateCalendarInput, organizationId: string) {
     await assertTripOwner(input.tripId, organizationId);
+
+    // Look up the trip to auto-compute endingDate
+    const trip = await prisma.trip.findUnique({
+      where: { id: input.tripId },
+      select: { numberOfDays: true },
+    });
+    if (!trip) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Trip not found" });
+    }
+
+    const endingDate = new Date(input.startingDate);
+    endingDate.setDate(endingDate.getDate() + (trip.numberOfDays - 1));
+
     return await prisma.tripCalendar.create({
       data: {
         tripId: input.tripId,
         startingDate: input.startingDate,
-        endingDate: input.endingDate,
+        endingDate,
         places: input.places,
+        activityStartTime: input.activityStartTime
+          ? combineDateAndTime(input.startingDate, input.activityStartTime)
+          : null,
+        activityEndTime: input.activityEndTime
+          ? combineDateAndTime(endingDate, input.activityEndTime)
+          : null,
         status: input.status ?? "ACTIVE",
       },
     });
@@ -682,13 +714,33 @@ export const TripCalendarService = {
   async update(input: UpdateCalendarInput, organizationId: string) {
     const calendar = await prisma.tripCalendar.findUnique({
       where: { id: input.id },
-      select: { tripId: true },
+      select: { tripId: true, startingDate: true, endingDate: true },
     });
     if (!calendar) {
       throw new TRPCError({ code: "NOT_FOUND", message: "Calendar not found" });
     }
     await assertTripOwner(calendar.tripId, organizationId);
-    const { id, ...data } = input;
+    const { id, activityStartTime, activityEndTime, ...rest } = input;
+
+    const data: Record<string, unknown> = { ...rest };
+
+    if (activityStartTime !== undefined) {
+      data.activityStartTime = activityStartTime
+        ? combineDateAndTime(
+            rest.startingDate ?? calendar.startingDate,
+            activityStartTime,
+          )
+        : null;
+    }
+    if (activityEndTime !== undefined) {
+      data.activityEndTime = activityEndTime
+        ? combineDateAndTime(
+            rest.endingDate ?? calendar.endingDate,
+            activityEndTime,
+          )
+        : null;
+    }
+
     return await prisma.tripCalendar.update({ where: { id }, data });
   },
 
