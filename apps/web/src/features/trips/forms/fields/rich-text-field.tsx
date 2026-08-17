@@ -29,9 +29,9 @@ export const RichTextField = ({
     return (
       <Field
         data-invalid={isInvalid}
-        className="lg:flex lg:flex-row lg:items-center lg:space-y-0 gap-5"
+        className="lg:flex lg:flex-row lg:items-start lg:space-y-0 gap-5"
       >
-        <div className="lg:max-w-[350px]">
+        <div className="lg:max-w-87.5">
           <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
           <FieldDescription className="hidden lg:block">
             {description}
@@ -45,7 +45,7 @@ export const RichTextField = ({
           aria-invalid={isInvalid}
           placeholder={placeholder}
           autoComplete="off"
-          className="lg:max-w-[500px]"
+          className="lg:max-w-125 resize-none overflow-y-scroll max-h-80"
         />
         {isInvalid && <FieldError errors={field.state.meta.errors} />}
       </Field>
@@ -54,7 +54,10 @@ export const RichTextField = ({
     return (
       <Field data-invalid={isInvalid} className="gap-1.5 focus-within:ring-0">
         <div className="flex flex-col gap-1">
-          <FieldLabel htmlFor={field.name} className="text-sm font-semibold tracking-tight">
+          <FieldLabel
+            htmlFor={field.name}
+            className="text-sm font-semibold tracking-tight"
+          >
             {label}
           </FieldLabel>
           {description && (
@@ -72,7 +75,7 @@ export const RichTextField = ({
             aria-invalid={isInvalid}
             placeholder={placeholder}
             autoComplete="off"
-            className="w-full transition-all duration-200 focus-visible:ring-offset-1"
+            className="w-full transition-all duration-200 focus-visible:ring-offset-1 resize-none overflow-y-scroll max-h-40"
           />
           {isInvalid && <FieldError errors={field.state.meta.errors} />}
         </FieldContent>
