@@ -1,14 +1,5 @@
 import { defineStepper } from "@/components/ui/stepper";
-import {
-  Step1,
-  Step2,
-  Step3,
-  Step4,
-  Step5,
-  StepProgram,
-  Step7,
-  Step8,
-} from ".";
+
 import type { ITripForm, ITripInitialData } from "../type";
 import {
   ClipboardList,
@@ -19,9 +10,17 @@ import {
   CircleDollarSign,
   ImagePlay,
   Rocket,
-  CheckCheckIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  GeneralInfo,
+  CalendarForm,
+  LocationsForm,
+  MediaForm,
+  PricingForm,
+  ProgramForm,
+  PublishForm,
+} from ".";
 
 const { Stepper, useStepper } = defineStepper(
   {
@@ -30,71 +29,72 @@ const { Stepper, useStepper } = defineStepper(
     description: "Basic information about the trip",
     icon: <ClipboardList className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <Step1 initialData={initialData} />
+      <GeneralInfo initialData={initialData} />
     ),
   },
   {
-    id: "step2",
-    title: "Planning",
-    description: "Set your departure dates, duration, and availability",
+    id: "media",
+    title: "Add photos to showcase your listing",
+    description:
+      "Photos help customers visualize what you offer and decide more easily. Make sure to include clear, relevant, and representative images.",
+    icon: <ImagePlay className="size-5 sm:size-6" />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <MediaForm initialData={initialData} />
+    ),
+  },
+  {
+    id: "planning",
+    title: "Whene?",
+    description: "Set your schedule and availability",
     icon: <CalendarClock className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <Step2 initialData={initialData} />
+      <CalendarForm initialData={initialData} />
     ),
   },
   {
-    id: "step3",
+    id: "meeting",
     title: "Meeting & pickup",
     description: "The meeting and pickup points of the trip",
     icon: <MapPin className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <Step3 initialData={initialData} type="MEETING_POINT" />
+      <LocationsForm initialData={initialData} type="MEETING_POINT" />
     ),
   },
   {
-    id: "step4",
+    id: "locations",
     title: "Locations",
     description:
       "List all the major cities, sites, and attractions that your customers will visit during your experience.",
     icon: <Map className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <Step4 initialData={initialData} type="DESTINATION" />
-    ),
-  },
-  {
-    id: "step-program",
-    title: "Trip program",
-    description: "The daily program of the trip",
-    icon: <CalendarDays className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripInitialData) => (
-      <StepProgram initialData={initialData} />
+      <LocationsForm initialData={initialData} type="DESTINATION" />
     ),
   },
   {
     id: "step5",
+    title: "Trip program",
+    description: "The daily program of the trip",
+    icon: <CalendarDays className="size-5 sm:size-6" />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <ProgramForm initialData={initialData} />
+    ),
+  },
+  {
+    id: "pricing",
     title: "Pricing",
     description: "Set trip price and options",
     icon: <CircleDollarSign className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <Step5 initialData={initialData} />
+      <PricingForm initialData={initialData} />
     ),
   },
   {
-    id: "step6",
-    title: "Media",
-    description: "Photos and videos for your trip listing",
-    icon: <ImagePlay className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripInitialData) => (
-      <Step7 initialData={initialData} />
-    ),
-  },
-  {
-    id: "step7",
+    id: "publish",
     title: "Publish",
     description: "Review and publish your trip",
     icon: <Rocket className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <Step8 initialData={initialData} />
+      <PublishForm initialData={initialData} />
     ),
   },
 );
