@@ -6,7 +6,7 @@ import { queryClient, trpc } from "@/utils/trpc";
 import { toast } from "sonner";
 import { useAppForm } from "../use-trip-form";
 import z from "zod";
-import { CalendarDays, Plus, Trash } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import StepperAction from "../stepper-action";
@@ -107,17 +107,19 @@ export function CalendarForm({ initialData }: ITripInitialData) {
           </div>
         )}
 
-        {sortedCalendars?.map((cal) => (
-          <CalendarItem
-            key={cal.id}
-            cal={cal}
-            deleteMutation={{
-              mutate: async ({ id }) =>
-                await deleteMutation.mutateAsync({ id }),
-              isPending: deleteMutation.isPending,
-            }}
-          />
-        ))}
+        <div className="flex flex-wrap gap-2">
+          {sortedCalendars?.map((cal) => (
+            <CalendarItem
+              key={cal.id}
+              cal={cal}
+              deleteMutation={{
+                mutate: async ({ id }) =>
+                  await deleteMutation.mutateAsync({ id }),
+                isPending: deleteMutation.isPending,
+              }}
+            />
+          ))}
+        </div>
 
         {!isLoading && !hasEntries && (
           <div className="bg-card p-8 text-center">
@@ -192,7 +194,7 @@ export function CalendarForm({ initialData }: ITripInitialData) {
                 style="normal"
                 label="Maximum group size"
                 type="number"
-                description="What's the maximum total of people in your activity for each time slot? This includes those who don't book on GetYourGuide."
+                description="What's the maximum total of people in your activity for each time slot? This includes those who don't book on Ithvir."
               />
             )}
           />
