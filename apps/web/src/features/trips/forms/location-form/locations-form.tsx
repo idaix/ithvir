@@ -12,7 +12,7 @@ import type { ITripInitialData, PointType } from "../../type";
 import { FormDialog } from "@/components/form-dialog";
 import { useQuery } from "@tanstack/react-query";
 
-export function LocationsForm({
+export function Form({
   initialData,
   type = "MEETING_POINT",
 }: ITripInitialData & { type?: PointType }) {
@@ -134,8 +134,6 @@ export function LocationsForm({
           )}
         </form>
       </FormDialog>
-
-      <StepperAction pending={isPending} changed={false} isNew={false} />
     </Dialog>
   );
 }

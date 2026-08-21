@@ -52,22 +52,13 @@ const { Stepper, useStepper } = defineStepper(
     ),
   },
   {
-    id: "meeting",
-    title: "Meeting & pickup",
-    description: "The meeting and pickup points of the trip",
-    icon: <MapPin className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripInitialData) => (
-      <LocationsForm initialData={initialData} type="MEETING_POINT" />
-    ),
-  },
-  {
     id: "locations",
-    title: "Locations",
+    title: "Set the location of your activity",
     description:
       "List all the major cities, sites, and attractions that your customers will visit during your experience.",
     icon: <Map className="size-5 sm:size-6" />,
     panel: ({ initialData }: ITripInitialData) => (
-      <LocationsForm initialData={initialData} type="DESTINATION" />
+      <LocationsForm initialData={initialData} />
     ),
   },
   {
