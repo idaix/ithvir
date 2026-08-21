@@ -21,17 +21,19 @@ function RouteComponent() {
   }, [setTitle, session.data?.user?.name]);
 
   const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
-  const isEmpty = !trips.data?.length;
+
+  // Only consider it empty if the fetch is done AND there's no data
+  const isEmpty = !trips.isPending && !trips.data?.length;
 
   return (
     <DashboardContentLayout>
       {isEmpty && (
         <Card className="overflow-hidden">
           <DotPattern glow={true} className="w-[98%] h-[98%] mx-auto my-auto" />
-
           <EmptyTrip />
         </Card>
       )}
+
       <div className="grid auto-rows-min gap-4 md:grid-cols-3">
         <Card className="aspect-video" />
         <Card className="aspect-video" />
