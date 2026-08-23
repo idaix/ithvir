@@ -41,7 +41,7 @@ export const DeleteTripDialog = ({
     >
       <Button
         variant="destructive-outline"
-        className="shrink-0 flex-1"
+        className="shrink-0"
         disabled={isDeleting}
         title="Delete trip"
         onClick={() => setOpen(true)}

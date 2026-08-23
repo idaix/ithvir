@@ -505,7 +505,7 @@ export const TripDetailSheet = ({
 
         {/* Footer actions — responsive icon-only on mobile */}
         <SheetFooter className="px-4 sm:px-6 py-3 sm:py-4">
-          <div className="flex items-center justify-around gap-2 w-full">
+          <div className="flex items-center flex-wrap *:grow *:flex-b-50 gap-2 w-full">
             <DeleteTripDialog
               tripId={trip.id}
               tripTitle={trip.title}
@@ -513,31 +513,25 @@ export const TripDetailSheet = ({
               isDeleting={isDeleting}
             />
 
-            {isPublished && (
-              <Button
-                variant="outline"
-                onClick={handlePreview}
-                title="Preview"
-                className="flex-1"
-              >
-                <ExternalLink className="h-3 w-3 " />
-                Visit
-              </Button>
-            )}
-
             <SheetClose
               render={
                 <Button
                   onClick={handleEdit}
                   variant="outline"
                   title="Edit trip"
-                  className="flex-1"
                 />
               }
             >
               <Pencil className="h-3 w-3 mr-2" />
               Edit
             </SheetClose>
+
+            {isPublished && (
+              <Button onClick={handlePreview} title="Preview">
+                <ExternalLink className="h-3 w-3 " />
+                Visit
+              </Button>
+            )}
           </div>
         </SheetFooter>
       </SheetPopup>
