@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 
-import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "./user-avatar";
 import { UserView } from "./user-view";
+import { buttonVariants } from "@/components/ui/button";
 
 /** Auth states a `UserButton` link can be visible in. */
 export type UserButtonLinkVisibility =

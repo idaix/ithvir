@@ -74,8 +74,10 @@ const TripCard = ({ data }: IParams) => {
   const lastEndDate = allCompleted
     ? activeCalendars
         .slice()
-        .sort((a, b) => new Date(b.endingDate).getTime() - new Date(a.endingDate).getTime())[0]
-        ?.endingDate
+        .sort(
+          (a, b) =>
+            new Date(b.endingDate).getTime() - new Date(a.endingDate).getTime(),
+        )[0]?.endingDate
     : null;
 
   const nextCalendar = activeCalendars.find(
@@ -179,7 +181,8 @@ const TripCard = ({ data }: IParams) => {
           {hasStarted && !allCompleted && (
             <span className="flex items-center gap-1">
               <Activity className="h-3 w-3" />
-              Started {format(new Date(startedCalendar.startingDate), "MMM d, yyyy")}
+              Started{" "}
+              {format(new Date(startedCalendar.startingDate), "MMM d, yyyy")}
             </span>
           )}
           {nextCalendar && (

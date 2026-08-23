@@ -12,9 +12,9 @@ import {
 import {
   Settings2Icon,
   LayoutDashboardIcon,
-  Pen,
   TicketsIcon,
   HomeIcon,
+  PlusCircleIcon,
 } from "lucide-react";
 import SidebarUserMenu from "./sidebar-user-menu";
 import { Link } from "@tanstack/react-router";
@@ -31,7 +31,7 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
       {
         title: "Create Trip",
         url: "/dashboard/trips/create/new",
-        icon: <Pen />,
+        icon: <PlusCircleIcon />,
       },
       {
         title: "My Trips",
