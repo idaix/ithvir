@@ -5,7 +5,7 @@ interface ILogo {
 }
 
 const Logo = ({ className }: ILogo) => {
-  return <img src="logo.svg" alt="Ithvir logo" className={cn(className)} />;
+  return <img src="/logo.svg" alt="Ithvir logo" className={cn(className)} />;
 };
 
 export default Logo;

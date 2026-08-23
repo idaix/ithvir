@@ -8,16 +8,14 @@ import { useDeleteMeetingPoint } from "./hooks/use-delete-meeting-point";
 import { useUpsertMeetingPoint } from "./hooks/use-upsert-meeting-point";
 import { useForm } from "./hooks/use-form";
 import { MeetingPointList } from "./components/meeting-point-list";
-import type { ITripForm, PointType } from "../../type";
+import type { ITripInitialData, PointType } from "../../type";
 import { FormDialog } from "@/components/form-dialog";
 import { useQuery } from "@tanstack/react-query";
 
-export function LocationsForm({
+export function Form({
   initialData,
   type = "MEETING_POINT",
-}: ITripForm & { type?: PointType }) {
-  if (!initialData) return null;
-
+}: ITripInitialData & { type?: PointType }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const { upsertPoint, isPending } = useUpsertMeetingPoint(
     initialData.id,
@@ -136,8 +134,6 @@ export function LocationsForm({
           )}
         </form>
       </FormDialog>
-
-      <StepperAction pending={isPending} changed={false} isNew={false} />
     </Dialog>
   );
 }

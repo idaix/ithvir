@@ -9,7 +9,8 @@ export const Route = createFileRoute("/(protected)")({
 
     if (!session.data) {
       redirect({
-        to: "/auth",
+        to: "/auth/$path",
+        params: { path: "sign-in" },
         throw: true,
       });
     }

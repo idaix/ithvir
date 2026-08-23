@@ -88,9 +88,25 @@ model Organization {
   location   Location? @relation(fields: [locationId], references: [id])
 
   trips Trip[]
+  contacts OrganizationContact[]
 
   @@unique([slug])
   @@map("organization")
+}
+
+model OrganizationContact {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  type           String
+  value          String
+  order          Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, type, order])
+  @@index([organizationId, type])
+  @@map("organization_contact")
 }
 
 model Member {

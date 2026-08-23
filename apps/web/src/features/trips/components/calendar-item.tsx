@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { CalendarDays, Trash, ArrowRight } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { CalendarDays, Clock, Trash } from "lucide-react";
 
 type CalendarItemProps = {
   cal: {
@@ -7,12 +8,23 @@ type CalendarItemProps = {
     startingDate: string;
     endingDate: string;
     places: number;
+    activityStartTime?: string | null;
+    activityEndTime?: string | null;
   };
   deleteMutation: {
     mutate: (args: { id: string }) => void;
     isPending: boolean;
   };
 };
+
+function formatTime(dateStr: string): string {
+  const date = new Date(dateStr);
+  return date.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
 
 const CalendarItem = ({ cal, deleteMutation }: CalendarItemProps) => {
   const start = new Date(cal.startingDate);
@@ -22,71 +34,57 @@ const CalendarItem = ({ cal, deleteMutation }: CalendarItemProps) => {
     start.getMonth() === end.getMonth() &&
     start.getFullYear() === end.getFullYear();
 
+  const startStr = start.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+
+  const endStr = end.toLocaleDateString(undefined, {
+    month: isSameMonth ? undefined : "short",
+    day: "numeric",
+  });
+
+  const hasTime = cal.activityStartTime || cal.activityEndTime;
+
   return (
-    <div className="group relative flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm transition-all hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      {/* Main content */}
-      <div className="flex items-start gap-3 sm:items-center">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 sm:h-10 sm:w-10">
-          <CalendarDays className="h-4 w-4 text-primary sm:h-5 sm:w-5" />
-        </div>
-
-        <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 sm:gap-x-6 sm:gap-y-2">
-          {/* Date range - merged display for mobile when same month */}
-          <div className="flex items-center gap-2">
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                From
-              </p>
-              <p className="text-sm font-semibold tabular-nums">
-                {start.toLocaleDateString(undefined, {
-                  month: "short",
-                  day: "numeric",
-                  ...(isSameMonth ? {} : { year: "numeric" }),
-                })}
-              </p>
-            </div>
-
-            <ArrowRight className="mt-3 h-3.5 w-3.5 text-muted-foreground/60" />
-
-            <div>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                To
-              </p>
-              <p className="text-sm font-semibold tabular-nums">
-                {end.toLocaleDateString(undefined, {
-                  month: isSameMonth ? undefined : "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </p>
-            </div>
+    <Card className="w-fit">
+      <CardContent className="flex items-center justify-between p-3.5 gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-muted border">
+            <CalendarDays className="h-4 w-4 text-muted-foreground" />
           </div>
 
-          <div className="hidden h-8 w-px bg-border sm:block" />
-
-          <div className="min-w-[60px]">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Places
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <p className="text-sm font-medium tabular-nums truncate">
+              {startStr} — {endStr}, {end.getFullYear()}
             </p>
-            <p className="text-sm font-semibold tabular-nums">{cal.places}</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs text-muted-foreground">
+                {cal.places} {cal.places === 1 ? "place" : "places"}
+              </p>
+              {hasTime && (
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {cal.activityStartTime && formatTime(cal.activityStartTime)}
+                  {cal.activityStartTime && cal.activityEndTime && " – "}
+                  {cal.activityEndTime && formatTime(cal.activityEndTime)}
+                </p>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Delete action - full width on mobile, subtle on desktop */}
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-10 w-full gap-2 rounded-lg text-sm font-medium text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive active:bg-destructive/20 sm:h-9 sm:w-auto sm:rounded-md sm:px-3 sm:opacity-0 sm:group-hover:opacity-100"
-        onClick={() => deleteMutation.mutate({ id: cal.id })}
-        disabled={deleteMutation.isPending}
-      >
-        <Trash className="h-4 w-4" />
-        <span className="sm:sr-only">Remove</span>
-        <span className="hidden sm:inline">Remove</span>
-      </Button>
-    </div>
+        <Button
+          type="button"
+          variant="destructive-outline"
+          size="icon"
+          onClick={() => deleteMutation.mutate({ id: cal.id })}
+          disabled={deleteMutation.isPending}
+        >
+          <Trash />
+        </Button>
+      </CardContent>
+    </Card>
   );
 };
 

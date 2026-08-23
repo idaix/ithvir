@@ -18,18 +18,16 @@
     "db:format": "prisma format"
   },
   "devDependencies": {
-    "prisma": "^7.0.1",
+    "@ithvir/config": "workspace:*",
     "@types/pg": "^8.11.11",
-    "@ithvir/config": "workspace:*"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
+    "prisma": "^7.8.0",
+    "typescript": "catalog:"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "catalog:",
-    "@prisma/adapter-pg": "^7.0.1",
-    "pg": "^8.14.1",
     "dotenv": "catalog:",
-    "zod": "^4.1.11"
+    "pg": "^8.14.1",
+    "zod": "catalog:"
   }
 }

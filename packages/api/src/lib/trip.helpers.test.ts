@@ -154,7 +154,7 @@ describe("assertTripOwner", () => {
 
 describe("calculateNextOrder", () => {
   it("returns 0 when no itineraries exist yet", async () => {
-    prismaMock.tripItinerary.aggregate.mockResolvedValue({
+    prismaMock.tripLocation.aggregate.mockResolvedValue({
       _max: { order: null },
     } as any);
 
@@ -163,7 +163,7 @@ describe("calculateNextOrder", () => {
   });
 
   it("returns max + 1 when itineraries exist", async () => {
-    prismaMock.tripItinerary.aggregate.mockResolvedValue({
+    prismaMock.tripLocation.aggregate.mockResolvedValue({
       _max: { order: 4 },
     } as any);
 
@@ -172,13 +172,13 @@ describe("calculateNextOrder", () => {
   });
 
   it("filters the aggregate by both tripId and type", async () => {
-    prismaMock.tripItinerary.aggregate.mockResolvedValue({
+    prismaMock.tripLocation.aggregate.mockResolvedValue({
       _max: { order: 0 },
     } as any);
 
     await calculateNextOrder("trip-1", "MEETING_POINT");
 
-    expect(prismaMock.tripItinerary.aggregate).toHaveBeenCalledWith({
+    expect(prismaMock.tripLocation.aggregate).toHaveBeenCalledWith({
       where: { tripId: "trip-1", type: "MEETING_POINT" },
       _max: { order: true },
     });

@@ -5,10 +5,10 @@ import { useStepper } from "../stepper";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import StepperAction from "../stepper-action";
-import type { ITripForm } from "../../type";
-import { Pattern } from "@/components/media-uploader/media-uploader";
+import type { ITripInitialData } from "../../type";
+import { MediaUploader } from "@/components/media-uploader/media-uploader";
 import type { SortableImage } from "@/components/media-uploader/media-uploader";
-export function MediaForm({ initialData }: ITripForm) {
+export function MediaForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
   const [images, setImages] = useState<SortableImage[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -117,7 +117,7 @@ export function MediaForm({ initialData }: ITripForm) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <Pattern
+      <MediaUploader
         defaultImages={defaultImages}
         onImagesChange={(newImages, uploading) => {
           console.log("newImages", newImages);

@@ -11,9 +11,10 @@ import {
 } from "@/components/ui/sidebar";
 import {
   Settings2Icon,
-  TreePalmIcon,
   LayoutDashboardIcon,
-  Pen,
+  TicketsIcon,
+  HomeIcon,
+  PlusCircleIcon,
 } from "lucide-react";
 import SidebarUserMenu from "./sidebar-user-menu";
 import { Link } from "@tanstack/react-router";
@@ -23,19 +24,24 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
   const data = {
     navMain: [
       {
-        title: "Dashboard",
+        title: "Home",
         url: "/dashboard",
-        icon: <LayoutDashboardIcon />,
+        icon: <HomeIcon />,
       },
       {
         title: "Create Trip",
         url: "/dashboard/trips/create/new",
-        icon: <Pen />,
+        icon: <PlusCircleIcon />,
       },
       {
         title: "My Trips",
         url: "/dashboard/trips",
-        icon: <TreePalmIcon />,
+        icon: <LayoutDashboardIcon />,
+      },
+      {
+        title: "Reservations",
+        url: "/dashboard/reservations",
+        icon: <TicketsIcon />,
       },
       {
         title: "Settings",
@@ -72,8 +78,8 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
-            {data.navMain.map((item) => (
-              <SidebarMenuItem>
+            {data.navMain.map((item, i) => (
+              <SidebarMenuItem key={i}>
                 <SidebarMenuButton asChild tooltip={item.title}>
                   <Link to={item.url}>
                     {item.icon}

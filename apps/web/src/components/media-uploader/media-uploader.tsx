@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Sortable,
@@ -9,14 +9,10 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import {
   CircleAlertIcon,
-  CircleXIcon,
   CloudUploadIcon,
   GripVerticalIcon,
-  ImageIcon,
   XIcon,
 } from "lucide-react";
 
@@ -46,12 +42,15 @@ export interface ImageUploadProps {
   className?: string;
   defaultImages?: SortableImage[];
   onImagesChange?: (images: SortableImage[], isUploading: boolean) => void;
-  uploadFn?: (file: File, onProgress: (progress: number) => void) => Promise<{ key: string; url: string }>;
+  uploadFn?: (
+    file: File,
+    onProgress: (progress: number) => void,
+  ) => Promise<{ key: string; url: string }>;
 }
 
-export function Pattern({
+export function MediaUploader({
   maxFiles = 5,
-  maxSize = 3 * 1024 * 1024,
+  maxSize = 10 * 1024 * 1024,
   accept = "image/*",
   className,
   defaultImages = [],
@@ -62,6 +61,12 @@ export function Pattern({
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [allImages, setAllImages] = useState<SortableImage[]>(defaultImages);
+
+  // Fast lookup of upload state (progress / status) by image id
+  const uploadState = useMemo(
+    () => new Map(images.map((img) => [img.id, img])),
+    [images],
+  );
 
   const createSortableImage = useCallback(
     (imageFile: ImageFile): SortableImage => ({
@@ -151,11 +156,23 @@ export function Pattern({
           clearInterval(interval);
           setImages((prev) =>
             prev.map((img) =>
-              img.id === imageFile.id ? { ...img, progress: 100, status: "completed" as const, key: "mock-key", url: img.preview } : img
-            )
+              img.id === imageFile.id
+                ? {
+                    ...img,
+                    progress: 100,
+                    status: "completed" as const,
+                    key: "mock-key",
+                    url: img.preview,
+                  }
+                : img,
+            ),
           );
         } else {
-          setImages((prev) => prev.map((img) => img.id === imageFile.id ? { ...img, progress } : img));
+          setImages((prev) =>
+            prev.map((img) =>
+              img.id === imageFile.id ? { ...img, progress } : img,
+            ),
+          );
         }
       }, 100);
       return;
@@ -163,26 +180,43 @@ export function Pattern({
 
     try {
       const { key, url } = await uploadFn(imageFile.file, (progress) => {
-        setImages((prev) => prev.map((img) => img.id === imageFile.id ? { ...img, progress } : img));
+        setImages((prev) =>
+          prev.map((img) =>
+            img.id === imageFile.id ? { ...img, progress } : img,
+          ),
+        );
       });
-      
+
       setImages((prev) =>
         prev.map((img) =>
-          img.id === imageFile.id ? { ...img, progress: 100, status: "completed" as const, key, url } : img
-        )
+          img.id === imageFile.id
+            ? { ...img, progress: 100, status: "completed" as const, key, url }
+            : img,
+        ),
       );
 
       // update allImages with actual URL and key once done
       setAllImages((prev) =>
-        prev.map((img) => (img.id === imageFile.id ? { ...img, src: url, key: key } : img))
+        prev.map((img) =>
+          img.id === imageFile.id ? { ...img, src: url, key: key } : img,
+        ),
       );
     } catch (err: any) {
       setImages((prev) =>
         prev.map((img) =>
-          img.id === imageFile.id ? { ...img, status: "error" as const, error: err.message || "Upload failed" } : img
-        )
+          img.id === imageFile.id
+            ? {
+                ...img,
+                status: "error" as const,
+                error: err.message || "Upload failed",
+              }
+            : img,
+        ),
       );
-      setErrors((prev) => [...prev, `${imageFile.file.name}: ${err.message || "Upload failed"}`]);
+      setErrors((prev) => [
+        ...prev,
+        `${imageFile.file.name}: ${err.message || "Upload failed"}`,
+      ]);
     }
   };
 
@@ -254,167 +288,173 @@ export function Pattern({
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
   };
 
+  const isUploadingAny = images.some((img) => img.status === "uploading");
+
   return (
-    <div className={cn("w-full max-w-4xl", className)}>
-      {/* Image Grid with Sortable */}
-      <div className="mb-6">
-        {/* Combined Images Sortable */}
-        <Sortable
-          value={allImages.map((item) => item.id)}
-          onValueChange={(newItemIds) => {
-            // Reconstruct the allImages array based on the new order
-            const newAllImages = newItemIds
-              .map((itemId) => {
-                // First try to find in allImages (default images)
-                const existingImage = allImages.find(
-                  (img) => img.id === itemId,
-                );
-                if (existingImage) return existingImage;
-
-                // If not found, it's a newly uploaded image
-                const uploadedImage = images.find((img) => img.id === itemId);
-                if (uploadedImage) {
-                  return createSortableImage(uploadedImage);
-                }
-                return null;
-              })
-              .filter((item): item is SortableImage => item !== null);
-
-            setAllImages(newAllImages);
-
-            toast.success("Images reordered successfully!", {
-              duration: 3000,
-            });
-          }}
-          getItemValue={(item) => item}
-          strategy="grid"
-          className="grid auto-rows-fr grid-cols-5 gap-2.5"
+    <div className={cn("w-full", className)}>
+      <div className="grid sm:grid-cols-2 gap-4">
+        {/* Upload Area */}
+        <div
+          className={cn(
+            "rounded-lg border border-dashed transition-colors",
+            isDragging
+              ? "border-primary bg-primary/5"
+              : "border-muted-foreground/25 hover:border-muted-foreground/50",
+          )}
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
         >
-          {allImages.map((item) => (
-            <SortableItem key={item.id} value={item.id}>
-              <div className="bg-accent/50 group/item border-border hover:bg-accent/70 rounded-md relative flex shrink-0 items-center justify-center border shadow-none transition-all duration-200 hover:z-10 data-[dragging=true]:z-50">
-                <img
-                  src={item.src}
-                  className="rounded-md pointer-events-none h-[120px] w-full object-cover"
-                  alt={item.alt}
-                />
-
-                {/* Drag Handle */}
-                <SortableItemHandle className="absolute start-2 top-2 cursor-grab opacity-0 group-hover/item:opacity-100 active:cursor-grabbing">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="size-6 rounded-full dark:bg-zinc-800 hover:dark:bg-zinc-700"
-                  >
-                    <GripVerticalIcon className="size-3.5" />
-                  </Button>
-                </SortableItemHandle>
-
-                {/* Remove Button Overlay */}
-                <Button
-                  onClick={() => removeImage(item.id)}
-                  variant="outline"
-                  size="icon"
-                  className="absolute end-2 top-2 size-6 rounded-full opacity-0 shadow-sm group-hover/item:opacity-100 dark:bg-zinc-800 hover:dark:bg-zinc-700"
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              </div>
-            </SortableItem>
-          ))}
-        </Sortable>
-      </div>
-
-      {/* Upload Area */}
-      <Card
-        className={cn(
-          "rounded-md border-dashed shadow-none transition-colors",
-          isDragging
-            ? "border-primary bg-primary/5"
-            : "border-muted-foreground/25 hover:border-muted-foreground/50",
-        )}
-        onDragEnter={handleDragEnter}
-        onDragLeave={handleDragLeave}
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-      >
-        <CardContent className="text-center">
-          <div className="border-border mx-auto mb-3 flex size-[32px] items-center justify-center rounded-full border">
-            <CloudUploadIcon className="size-4" />
+          <div className="flex flex-col items-center px-4 py-8 text-center">
+            <CloudUploadIcon className="text-muted-foreground mb-3 size-5" />
+            <h3 className="text-foreground mb-0.5 text-sm font-medium">
+              Choose a file or drag & drop here
+            </h3>
+            <span className="text-muted-foreground mb-4 block text-xs">
+              JPEG, PNG, up to {formatBytes(maxSize)}
+            </span>
+            <Button size="sm" variant="outline" onClick={openFileDialog}>
+              Browse files
+            </Button>
           </div>
-          <h3 className="text-2sm text-foreground mb-0.5 font-medium">
-            Choose a file or drag & drop here.
-          </h3>
-          <span className="text-secondary-foreground mb-3 block text-xs font-normal">
-            JPEG, PNG, up to {formatBytes(maxSize)}.
-          </span>
-          <Button size="sm" variant="outline" onClick={openFileDialog}>
-            Browse File
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* Upload Progress Cards */}
-      {images.length > 0 && (
-        <div className="mt-6 space-y-3">
-          {images.map((imageFile) => (
-            <Card key={imageFile.id} className="rounded-md shadow-none">
-              <CardContent className="flex items-center gap-2 p-2.5">
-                <div className="border-border rounded-md flex size-[32px] shrink-0 items-center justify-center border">
-                  <ImageIcon className="text-muted-foreground size-4" />
-                </div>
-                <div className="flex w-full flex-col gap-1.5">
-                  <div className="-mt-2 flex w-full items-center justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-foreground text-xs leading-none font-medium">
-                        {imageFile.file.name}
-                      </span>
-                      <span className="text-muted-foreground text-xs leading-none font-normal">
-                        {formatBytes(imageFile.file.size)}
-                      </span>
-                      {imageFile.status === "uploading" && (
-                        <p className="text-muted-foreground text-xs">
-                          Uploading... {Math.round(imageFile.progress)}%
-                        </p>
-                      )}
-                    </div>
-                    <Button
-                      onClick={() => removeImage(imageFile.id)}
-                      variant="ghost"
-                      size="icon"
-                      className="size-6"
-                    >
-                      <CircleXIcon className="size-3.5" />
-                    </Button>
-                  </div>
-
-                  <Progress
-                    value={imageFile.progress}
-                    className={cn(
-                      "h-1 transition-all duration-300",
-                      "[&>div]:bg-zinc-950 dark:[&>div]:bg-zinc-50",
-                    )}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
         </div>
-      )}
 
-      {/* Instructions */}
-      <div className="mb-4 mt-4 text-center text-sm">
-        <p className="text-muted-foreground text-xs">
-          Upload up to {maxFiles} images (JPG, PNG, GIF, WebP, max{" "}
-          {formatBytes(maxSize)} each). <br />
-          Drag and drop images to reorder.
-          {images.length > 0 && ` ${images.length}/${maxFiles} uploaded.`}
-        </p>
+        {/* Image Grid with Sortable */}
+        {allImages.length > 0 && (
+          <div className="mb-4">
+            <Sortable
+              value={allImages.map((item) => item.id)}
+              onValueChange={(newItemIds) => {
+                // Reconstruct the allImages array based on the new order
+                const newAllImages = newItemIds
+                  .map((itemId) => {
+                    // First try to find in allImages (default images)
+                    const existingImage = allImages.find(
+                      (img) => img.id === itemId,
+                    );
+                    if (existingImage) return existingImage;
+
+                    // If not found, it's a newly uploaded image
+                    const uploadedImage = images.find(
+                      (img) => img.id === itemId,
+                    );
+                    if (uploadedImage) {
+                      return createSortableImage(uploadedImage);
+                    }
+                    return null;
+                  })
+                  .filter((item): item is SortableImage => item !== null);
+
+                setAllImages(newAllImages);
+
+                toast.success("Images reordered successfully!", {
+                  duration: 3000,
+                });
+              }}
+              getItemValue={(item) => item}
+              strategy="grid"
+              className="grid grid-cols-5 gap-2.5"
+            >
+              {allImages.map((item, index) => {
+                const upload = uploadState.get(item.id);
+                const isUploading = upload?.status === "uploading";
+                const isError = upload?.status === "error";
+                const progress = upload?.progress ?? 100;
+                const isCover = index === 0;
+
+                return (
+                  <SortableItem
+                    key={item.id}
+                    value={item.id}
+                    className={cn(isCover && "col-span-2 row-span-2")}
+                  >
+                    <div
+                      className={cn(
+                        "group/item bg-muted relative flex h-full w-full shrink-0 items-center justify-center overflow-hidden rounded-lg transition-opacity duration-200 data-[dragging=true]:z-50",
+                        !isCover && "aspect-square",
+                        isUploading && "pointer-events-none",
+                      )}
+                      aria-disabled={isUploading}
+                    >
+                      {/* Progress bar — unchanged */}
+                      {isUploading && (
+                        <div className="bg-foreground/10 absolute inset-x-0 top-0 z-20 h-0.75">
+                          <div
+                            className="bg-foreground h-full transition-[width] duration-300 ease-out"
+                            style={{ width: `${Math.round(progress)}%` }}
+                          />
+                        </div>
+                      )}
+
+                      <img
+                        src={item.src}
+                        className={cn(
+                          "pointer-events-none h-full w-full rounded-lg object-cover transition-all duration-300",
+                          isUploading && "opacity-40 grayscale",
+                          isError && "opacity-40",
+                        )}
+                        alt={item.alt}
+                      />
+
+                      {/* Cover badge — marks the main image */}
+                      {isCover && !isUploading && (
+                        <span className="bg-background/80 text-foreground absolute bottom-2 inset-s-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-widest backdrop-blur-sm">
+                          Cover
+                        </span>
+                      )}
+
+                      {/* Uploading / error / drag handle / remove — all unchanged */}
+                      {isUploading && (
+                        <span className="text-foreground absolute inset-0 z-10 flex items-center justify-center text-xs font-medium tabular-nums">
+                          {Math.round(progress)}%
+                        </span>
+                      )}
+                      {isError && (
+                        <span className="text-destructive absolute inset-0 z-10 flex items-center justify-center">
+                          <CircleAlertIcon className="size-5" />
+                        </span>
+                      )}
+                      {!isUploading && (
+                        <SortableItemHandle className="absolute inset-s-2 top-2 cursor-grab opacity-0 transition-opacity group-hover/item:opacity-100 active:cursor-grabbing">
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="size-6 rounded-full border-none shadow-none dark:bg-zinc-800 hover:dark:bg-zinc-700"
+                          >
+                            <GripVerticalIcon className="size-3.5" />
+                          </Button>
+                        </SortableItemHandle>
+                      )}
+                      <Button
+                        onClick={() => removeImage(item.id)}
+                        variant="outline"
+                        size="icon"
+                        className={cn(
+                          "absolute inset-e-2 top-2 size-6 rounded-full border-none opacity-0 shadow-none transition-opacity group-hover/item:opacity-100 dark:bg-zinc-800 hover:dark:bg-zinc-700",
+                          isUploading && "pointer-events-auto opacity-100",
+                        )}
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    </div>
+                  </SortableItem>
+                );
+              })}
+            </Sortable>
+          </div>
+        )}
       </div>
+      {/* Helper text */}
+      <p className="text-muted-foreground mt-3 text-xs">
+        Up to {maxFiles} images · drag to reorder
+        {images.length > 0 && ` · ${images.length}/${maxFiles} uploaded`}
+        {isUploadingAny && " · uploading…"}
+      </p>
 
       {/* Error Messages */}
       {errors.length > 0 && (
-        <Alert variant="error" className="mt-5">
+        <Alert variant="error" className="mt-4">
           <CircleAlertIcon />
           <AlertTitle>File upload error(s)</AlertTitle>
           <AlertDescription>

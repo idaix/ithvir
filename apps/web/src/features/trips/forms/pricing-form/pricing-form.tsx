@@ -4,68 +4,139 @@ import { useStepper } from "../stepper";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import StepperAction from "../stepper-action";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Trash, Plus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PRICING_TIERS_CONFIG } from "@ithvir/api/constants/pricing";
 
-export function PricingForm({ initialData }: ITripForm) {
+interface PricingStateItem {
+  id: string;
+  name: "Adult" | "Child" | "Infant";
+  price: number;
+  minAge: number | null;
+  maxAge: number | null;
+  enabled: boolean;
+}
+
+export function PricingForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
 
   // The state will hold the list of price tiers
-  const [prices, setPrices] = useState(
-    initialData?.prices?.length
-      ? initialData.prices.map((p) => ({
-          id: p.id,
-          name: p.name,
-          price: Number(p.price),
+  const [prices, setPrices] = useState<PricingStateItem[]>(() => {
+    const adultSaved = initialData?.prices?.find((p) => p.name === "Adult");
+    const childSaved = initialData?.prices?.find((p) => p.name === "Child");
+    const infantSaved = initialData?.prices?.find((p) => p.name === "Infant");
+
+    return [
+      {
+        id: adultSaved?.id || "",
+        name: "Adult" as const,
+        price: adultSaved ? Number(adultSaved.price) : 0,
+        minAge: adultSaved
+          ? (adultSaved.minAge ?? PRICING_TIERS_CONFIG.Adult.defaultMinAge)
+          : PRICING_TIERS_CONFIG.Adult.defaultMinAge,
+        maxAge:
+          adultSaved !== undefined
+            ? adultSaved.maxAge
+            : PRICING_TIERS_CONFIG.Adult.defaultMaxAge,
+        enabled: true,
+      },
+      {
+        id: childSaved?.id || "",
+        name: "Child" as const,
+        price: childSaved ? Number(childSaved.price) : 0,
+        minAge: childSaved
+          ? (childSaved.minAge ?? PRICING_TIERS_CONFIG.Child.defaultMinAge)
+          : PRICING_TIERS_CONFIG.Child.defaultMinAge,
+        maxAge:
+          childSaved !== undefined
+            ? childSaved.maxAge
+            : PRICING_TIERS_CONFIG.Child.defaultMaxAge,
+        enabled: !!childSaved,
+      },
+      {
+        id: infantSaved?.id || "",
+        name: "Infant" as const,
+        price: infantSaved ? Number(infantSaved.price) : 0,
+        minAge: infantSaved
+          ? (infantSaved.minAge ?? PRICING_TIERS_CONFIG.Infant.defaultMinAge)
+          : PRICING_TIERS_CONFIG.Infant.defaultMinAge,
+        maxAge:
+          infantSaved !== undefined
+            ? infantSaved.maxAge
+            : PRICING_TIERS_CONFIG.Infant.defaultMaxAge,
+        enabled: !!infantSaved,
+      },
+    ];
+  });
+
+  const [addons, setAddons] = useState(
+    initialData?.addons?.length
+      ? initialData.addons.map((a) => ({
+          id: a.id,
+          label: a.label,
+          price: Number(a.price),
         }))
-      : [{ id: "", name: "Adult", price: 0 }],
+      : [],
   );
 
   const [hasChanged, setHasChanged] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const upsertPricesMutation = useMutation(
-    trpc.trip.upsertPrices.mutationOptions({
-      onSuccess: async () => {
-        toast.success("Prices saved successfully");
-        if (initialData?.id) {
-          await queryClient.invalidateQueries(
-            trpc.trip.getByTripId.queryFilter({ id: initialData.id }),
-          );
-        }
-        setHasChanged(false);
-        stepper.next();
-      },
-      onError: (error) => {
-        toast.error(error.message);
-      },
-    }),
+    trpc.trip.upsertPrices.mutationOptions(),
   );
-
-  const handleCreatePricing = () => {
-    setPrices([...prices, { id: "", name: "", price: 0 }]);
-    setHasChanged(true);
-  };
+  const upsertAddonMutation = useMutation(
+    trpc.trip.upsertAddon.mutationOptions(),
+  );
+  const deleteAddonMutation = useMutation(
+    trpc.trip.deleteAddon.mutationOptions(),
+  );
 
   const handleChange = (
     index: number,
-    field: "name" | "price",
-    value: string | number,
+    field: "price" | "minAge" | "maxAge" | "enabled",
+    value: any,
   ) => {
     const updated = [...prices];
+    let typedValue = value;
+    if (field === "price" || field === "minAge" || field === "maxAge") {
+      if (value === "" || value === null || value === undefined) {
+        typedValue = null;
+      } else {
+        typedValue = Number(value);
+      }
+    }
+    updated[index] = { ...updated[index], [field]: typedValue } as any;
+    setPrices(updated);
+    setHasChanged(true);
+  };
+
+  const handleCreateAddon = () => {
+    setAddons([...addons, { id: "", label: "", price: 0 }]);
+    setHasChanged(true);
+  };
+
+  const handleAddonChange = (
+    index: number,
+    field: "label" | "price",
+    value: string | number,
+  ) => {
+    const updated = [...addons];
     updated[index] = { ...updated[index], [field]: value as never };
-    setPrices(updated);
+    setAddons(updated);
     setHasChanged(true);
   };
 
-  const handleRemove = (index: number) => {
-    const updated = prices.filter((_, i) => i !== index);
-    setPrices(updated);
+  const handleRemoveAddon = (index: number) => {
+    const updated = addons.filter((_, i) => i !== index);
+    setAddons(updated);
     setHasChanged(true);
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!initialData?.id) return;
 
@@ -75,136 +146,287 @@ export function PricingForm({ initialData }: ITripForm) {
     }
 
     // Validate
-    if (prices.length === 0) {
-      toast.error("Add at least one price tier");
+    const activePrices = prices.filter((p) => p.enabled);
+    if (activePrices.length === 0) {
+      toast.error("At least one pricing tier must be enabled");
       return;
     }
-    for (const p of prices) {
-      if (!p.name.trim()) {
-        toast.error("Price names cannot be empty");
+
+    for (const p of activePrices) {
+      if (p.price < 0) {
+        toast.error(`${p.name} price cannot be negative`);
         return;
       }
-      if (p.price < 0) {
-        toast.error("Prices cannot be negative");
+      if (p.minAge !== null && p.minAge < 0) {
+        toast.error(`${p.name} minimum age cannot be negative`);
+        return;
+      }
+      if (p.maxAge !== null && p.maxAge < 0) {
+        toast.error(`${p.name} maximum age cannot be negative`);
+        return;
+      }
+      if (p.minAge !== null && p.maxAge !== null && p.minAge > p.maxAge) {
+        toast.error(`${p.name} minimum age cannot be greater than maximum age`);
         return;
       }
     }
 
-    upsertPricesMutation.mutate({
-      tripId: initialData.id,
-      prices: prices.map((p) => ({
-        id: p.id || undefined,
-        name: p.name,
-        price: Number(p.price),
-      })),
-    });
+    for (const a of addons) {
+      if (!a.label.trim()) {
+        toast.error("Add-on labels cannot be empty");
+        return;
+      }
+      if (a.price < 0) {
+        toast.error("Add-on prices cannot be negative");
+        return;
+      }
+    }
+
+    setIsSubmitting(true);
+    try {
+      await upsertPricesMutation.mutateAsync({
+        tripId: initialData.id,
+        prices: activePrices.map((p) => ({
+          id: p.id || undefined,
+          name: p.name,
+          price: Number(p.price),
+          minAge: p.minAge,
+          maxAge: p.maxAge,
+        })),
+      });
+
+      const currentAddonIds = new Set(
+        initialData.addons?.map((a) => a.id) || [],
+      );
+      const newAddonIds = new Set(addons.filter((a) => a.id).map((a) => a.id));
+      const deletedIds = [...currentAddonIds].filter(
+        (id) => !newAddonIds.has(id),
+      );
+
+      if (deletedIds.length > 0) {
+        await Promise.all(
+          deletedIds.map((id) => deleteAddonMutation.mutateAsync({ id })),
+        );
+      }
+
+      if (addons.length > 0) {
+        await Promise.all(
+          addons.map((addon) =>
+            upsertAddonMutation.mutateAsync({
+              id: addon.id || undefined,
+              tripId: initialData.id,
+              label: addon.label,
+              price: Number(addon.price),
+            }),
+          ),
+        );
+      }
+
+      toast.success("Pricing and add-ons saved successfully");
+      await queryClient.invalidateQueries(
+        trpc.trip.getByTripId.queryFilter({ id: initialData.id }),
+      );
+      setHasChanged(false);
+      stepper.next();
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save changes");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex items-center justify-between border-b pb-4">
+    <form onSubmit={handleSubmit} className="space-y-10">
+      {/* Pricing Tiers */}
+      <div className="space-y-4">
         <div>
-          <h3 className="text-sm font-medium">Basic Pricing</h3>
-          <p className="text-xs text-muted-foreground">
-            Add price tiers for different categories (e.g. Adult, Child).
+          <h3 className="text-sm font-semibold text-foreground">
+            Pricing Tiers
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Set the base prices and age limits for each participant category.
           </p>
         </div>
-        {/* Toggle Mode header */}
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            type="button"
-            className="pointer-events-none h-7 px-3 text-xs"
-          >
-            Basic
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            disabled
-            className="h-7 px-3 text-xs opacity-50"
-          >
-            Advanced (Soon)
-          </Button>
+
+        <div className="space-y-4">
+          {prices.map((tier, index) => (
+            <div
+              key={index}
+              className="flex items-start gap-3 py-2 border-b border-border last:border-b-0 pb-4"
+            >
+              {/* Enable Toggle (only for Child and Infant; Adult is checked and disabled) */}
+              <div className="flex items-center justify-center pt-7 h-9">
+                <Checkbox
+                  checked={tier.enabled}
+                  disabled={tier.name === "Adult"}
+                  onCheckedChange={(checked) =>
+                    handleChange(index, "enabled", !!checked)
+                  }
+                  id={`tier-enabled-${tier.name}`}
+                />
+              </div>
+
+              {/* Tier Name Label */}
+              <div className="w-20 shrink-0">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Tier
+                </label>
+                <span className="font-semibold text-sm h-9 flex items-center">
+                  {tier.name}
+                </span>
+              </div>
+
+              {/* Min Age Input */}
+              <div className="w-20 shrink-0">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Min Age
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="0"
+                  value={tier.minAge ?? ""}
+                  disabled={!tier.enabled}
+                  onChange={(e) =>
+                    handleChange(
+                      index,
+                      "minAge",
+                      e.target.value === "" ? "" : Number(e.target.value),
+                    )
+                  }
+                  className="h-9"
+                />
+              </div>
+
+              {/* Max Age Input */}
+              <div className="w-20 shrink-0">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Max Age
+                </label>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="No limit"
+                  value={tier.maxAge ?? ""}
+                  disabled={!tier.enabled}
+                  onChange={(e) =>
+                    handleChange(
+                      index,
+                      "maxAge",
+                      e.target.value === "" ? "" : Number(e.target.value),
+                    )
+                  }
+                  className="h-9"
+                />
+              </div>
+
+              {/* Price Input */}
+              <div className="flex-1 min-w-30">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Price
+                </label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    value={tier.price}
+                    disabled={!tier.enabled}
+                    onChange={(e) =>
+                      handleChange(
+                        index,
+                        "price",
+                        e.target.value === "" ? "" : Number(e.target.value),
+                      )
+                    }
+                    className="h-9 pr-12"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
+                    DZD
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="rounded-md border p-1 bg-card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground text-xs bg-muted/30">
-              <th className="pb-2 pt-2 px-3 font-medium w-3/5">Tier Name</th>
-              <th className="pb-2 pt-2 px-3 font-medium">Price</th>
-              <th className="pb-2 pt-2 px-3 font-medium w-10"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {prices.map((tier, index) => (
-              <tr
-                key={index}
-                className="border-b last:border-0 group hover:bg-muted/30 transition-colors"
-              >
-                <td className="py-2 px-2">
-                  <Input
-                    placeholder="e.g. Adult"
-                    value={tier.name}
-                    onChange={(e) =>
-                      handleChange(index, "name", e.target.value)
-                    }
-                    className="h-8 border-transparent focus-visible:ring-1 bg-transparent"
-                  />
-                </td>
-                <td className="py-2 px-2">
-                  <div className="relative">
-                    <Input
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      value={tier.price}
-                      onChange={(e) =>
-                        handleChange(index, "price", e.target.value)
-                      }
-                      className="h-8 border-transparent focus-visible:ring-1 pr-10 bg-transparent"
-                    />
-                    <span className="absolute right-3 top-2 text-xs text-muted-foreground pointer-events-none">
-                      DZD
-                    </span>
-                  </div>
-                </td>
-                <td className="py-2 pr-2 text-right">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => handleRemove(index)}
-                  >
-                    <Trash className="h-4 w-4" />
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Add-ons */}
+      <div className="space-y-4">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">
+            Optional Add-ons
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Extra fees for food, insurance, VIP seat, etc.
+          </p>
+        </div>
 
-        <div className="p-2 border-t bg-muted/10">
+        <div className="space-y-2">
+          {addons.map((addon, index) => (
+            <div key={index} className="flex items-start gap-2 group">
+              <div className="flex-1">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Add-on Label
+                </label>
+                <Input
+                  placeholder="e.g. VIP Seat"
+                  value={addon.label}
+                  onChange={(e) =>
+                    handleAddonChange(index, "label", e.target.value)
+                  }
+                  className="h-9"
+                />
+              </div>
+              <div className="w-32">
+                <label className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 block">
+                  Price
+                </label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    min={0}
+                    placeholder="0"
+                    value={addon.price}
+                    onChange={(e) =>
+                      handleAddonChange(index, "price", e.target.value)
+                    }
+                    className="h-9 pr-12"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">
+                    DZD
+                  </span>
+                </div>
+              </div>
+              <div className="pt-6">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={() => handleRemoveAddon(index)}
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full border border-dashed rounded-lg text-muted-foreground hover:text-foreground h-9"
-            onClick={handleCreatePricing}
+            className="text-muted-foreground hover:text-foreground h-9 px-2"
+            onClick={handleCreateAddon}
           >
-            <Plus className="mr-2 h-4 w-4" />
-            Add tier
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Add add-on
           </Button>
         </div>
       </div>
 
       <StepperAction
-        pending={upsertPricesMutation.isPending}
+        pending={isSubmitting}
         changed={hasChanged}
         isNew={!initialData?.id}
       />

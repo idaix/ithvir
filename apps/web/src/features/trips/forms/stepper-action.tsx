@@ -34,7 +34,7 @@ const StepperAction = ({
       )}
 
       {changed && !isNew && (
-        <Button type="submit" variant="outline" disabled={pending}>
+        <Button type="submit" variant="default" disabled={pending}>
           {pending ? <Spinner /> : "Save"}
         </Button>
       )}

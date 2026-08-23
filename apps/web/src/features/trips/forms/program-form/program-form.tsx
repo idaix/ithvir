@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { trpc } from "@/utils/trpc";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { useQuery } from "@tanstack/react-query";
 import { useUpsertProgram } from "./hooks/use-upsert-program";
 import { useUpsertItinerary } from "./hooks/use-upsert-itinerary";
@@ -8,9 +8,7 @@ import { useDeleteItinerary } from "./hooks/use-delete-itinerary";
 import { DayProgram } from "./components/day-program";
 import StepperAction from "../stepper-action";
 
-export function ProgramForm({ initialData }: ITripForm) {
-  if (!initialData) return null;
-
+export function ProgramForm({ initialData }: ITripInitialData) {
   const numberOfDays = initialData.numberOfDays || 1;
   const [activeDay, setActiveDay] = useState(1);
 

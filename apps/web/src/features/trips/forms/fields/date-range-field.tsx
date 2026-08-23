@@ -41,18 +41,20 @@ export const DateRangeField = ({ label, description }: TextFieldProps) => {
         </FieldDescription>
       </div>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            id="date"
-            className="w-full lg:max-w-[500px] justify-between font-normal"
-          >
-            {field.state.value.from && field.state.value.to
-              ? `${field.state.value.from.toLocaleDateString()} - ${field.state.value.to.toLocaleDateString()}`
-              : "Select date"}
-            <ChevronDownIcon />
-          </Button>
-        </PopoverTrigger>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="outline"
+              id="date"
+              className="w-full lg:max-w-[500px] justify-between font-normal"
+            >
+              {field.state.value.from && field.state.value.to
+                ? `${field.state.value.from.toLocaleDateString()} - ${field.state.value.to.toLocaleDateString()}`
+                : "Select date"}
+              <ChevronDownIcon />
+            </Button>
+          }
+        ></PopoverTrigger>
         <PopoverContent className="w-auto overflow-hidden p-0" align="start">
           <Calendar
             mode="range"

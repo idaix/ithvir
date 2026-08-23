@@ -1,7 +1,6 @@
 import { defineStepper } from "@/components/ui/stepper";
-import { Step1, Step2, Step3, Step4, Step5, StepProgram, Step7 } from ".";
-import StepperAction from "./stepper-action";
-import type { ITripForm } from "../type";
+
+import type { ITripForm, ITripInitialData } from "../type";
 import {
   ClipboardList,
   CalendarClock,
@@ -13,6 +12,15 @@ import {
   Rocket,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  GeneralInfo,
+  CalendarForm,
+  LocationsForm,
+  MediaForm,
+  PricingForm,
+  ProgramForm,
+  PublishForm,
+} from ".";
 
 const { Stepper, useStepper } = defineStepper(
   {
@@ -20,66 +28,64 @@ const { Stepper, useStepper } = defineStepper(
     title: "General info",
     description: "Basic information about the trip",
     icon: <ClipboardList className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step1 initialData={initialData} />,
-  },
-  {
-    id: "step2",
-    title: "Planning",
-    description: "Set your departure dates, duration, and availability",
-    icon: <CalendarClock className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step2 initialData={initialData} />,
-  },
-  {
-    id: "step3",
-    title: "Meeting & pickup",
-    description: "The meeting and pickup points of the trip",
-    icon: <MapPin className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
-      <Step3 initialData={initialData} type="MEETING_POINT" />
+    panel: ({ initialData }: ITripInitialData) => (
+      <GeneralInfo initialData={initialData} />
     ),
   },
   {
-    id: "step4",
-    title: "Locations",
+    id: "media",
+    title: "Add photos to showcase your listing",
+    description:
+      "Photos help customers visualize what you offer and decide more easily. Make sure to include clear, relevant, and representative images.",
+    icon: <ImagePlay className="size-5 sm:size-6" />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <MediaForm initialData={initialData} />
+    ),
+  },
+  {
+    id: "planning",
+    title: "Whene?",
+    description: "Set your schedule and availability",
+    icon: <CalendarClock className="size-5 sm:size-6" />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <CalendarForm initialData={initialData} />
+    ),
+  },
+  {
+    id: "locations",
+    title: "Set the location of your activity",
     description:
       "List all the major cities, sites, and attractions that your customers will visit during your experience.",
     icon: <Map className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
-      <Step4 initialData={initialData} type="DESTINATION" />
-    ),
-  },
-  {
-    id: "step-program",
-    title: "Trip program",
-    description: "The daily program of the trip",
-    icon: <CalendarDays className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
-      <StepProgram initialData={initialData} />
+    panel: ({ initialData }: ITripInitialData) => (
+      <LocationsForm initialData={initialData} />
     ),
   },
   {
     id: "step5",
+    title: "Trip program",
+    description: "The daily program of the trip",
+    icon: <CalendarDays className="size-5 sm:size-6" />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <ProgramForm initialData={initialData} />
+    ),
+  },
+  {
+    id: "pricing",
     title: "Pricing",
     description: "Set trip price and options",
     icon: <CircleDollarSign className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step5 initialData={initialData} />,
+    panel: ({ initialData }: ITripInitialData) => (
+      <PricingForm initialData={initialData} />
+    ),
   },
   {
-    id: "step6",
-    title: "Media",
-    description: "Photos and videos for your trip listing",
-    icon: <ImagePlay className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => <Step7 initialData={initialData} />,
-  },
-  {
-    id: "step7",
+    id: "publish",
     title: "Publish",
     description: "Review and publish your trip",
     icon: <Rocket className="size-5 sm:size-6" />,
-    panel: ({ initialData }: ITripForm) => (
-      <div>
-        Step 8 form <StepperAction />
-      </div>
+    panel: ({ initialData }: ITripInitialData) => (
+      <PublishForm initialData={initialData} />
     ),
   },
 );
@@ -128,10 +134,16 @@ export function TripFormStepper({ initialData }: ITripForm) {
                 </button>
 
                 {/* ── Panel content ── */}
-                {isActive && (
-                  <div className="p-3 pl-4 sm:pl-14">
-                    <Stepper.Panel>{step.panel({ initialData })}</Stepper.Panel>
-                  </div>
+                {initialData && (
+                  <>
+                    {isActive && (
+                      <div className="p-3 pl-4 sm:pl-14">
+                        <Stepper.Panel>
+                          {step.panel({ initialData })}
+                        </Stepper.Panel>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             );

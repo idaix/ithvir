@@ -3,10 +3,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import z from "zod";
 import { authClient } from "@/lib/auth-client";
-import Loader from "./loader";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input-radix";
-import { Label } from "./ui/label";
+import Loader from "@/components/loader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input-radix";
+import { Label } from "@/components/ui/label";
 import { ArrowRight } from "lucide-react";
 
 export default function RegisterOrganizationForm() {
@@ -29,8 +29,6 @@ export default function RegisterOrganizationForm() {
         {
           name: value.name,
           slug,
-
-          // locationId - We can add location :)
         },
         {
           onSuccess: () => {
@@ -58,7 +56,7 @@ export default function RegisterOrganizationForm() {
     return (
       <div className="flex flex-col items-center justify-center py-8">
         <Loader />
-        <p className="mt-4 text-gray-600 text-center">
+        <p className="mt-4 text-muted-foreground text-center">
           Setting up your agency… This won't take more than a few seconds.
         </p>
       </div>
@@ -73,14 +71,14 @@ export default function RegisterOrganizationForm() {
           e.stopPropagation();
           form.handleSubmit();
         }}
-        className="space-y-6"
+        className="space-y-3"
       >
         <div>
           <form.Field name="name">
             {(field) => (
               <div className="space-y-2">
-                <Label htmlFor={field.name} className="text-base font-medium">
-                  Agency name
+                <Label htmlFor={field.name} className="text-muted-foreground">
+                  Company’s brand/public name
                 </Label>
                 <Input
                   id={field.name}
@@ -88,13 +86,10 @@ export default function RegisterOrganizationForm() {
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
-                  placeholder="Example: Sahara Adventure, Atlas Explorer, Dz Trips"
-                  className="h-12 text-base"
+                  placeholder="✨"
+                  className="bg-white"
                 />
-                <p className="text-sm text-muted-foreground">
-                  This is the name your clients will see when booking your
-                  trips.
-                </p>
+
                 {field.state.meta.errors.map((error) => (
                   <p
                     key={error?.message}
@@ -110,22 +105,21 @@ export default function RegisterOrganizationForm() {
 
         <form.Subscribe>
           {(state) => (
-            <div className="space-y-3">
-              <Button
-                type="submit"
-                className="w-full h-12 text-base font-semibold cursor-pointer"
-                disabled={!state.canSubmit || state.isSubmitting}
-              >
-                {state.isSubmitting ? (
-                  "Setting up your agency…"
-                ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    Create my agency
-                    <ArrowRight className="w-4 h-4" />
-                  </span>
-                )}
-              </Button>
-            </div>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={!state.canSubmit || state.isSubmitting}
+            >
+              {state.isSubmitting ? (
+                "Setting up your agency…"
+              ) : (
+                <span className="flex items-center justify-center gap-2">
+                  Create my agency
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              )}
+            </Button>
           )}
         </form.Subscribe>
       </form>

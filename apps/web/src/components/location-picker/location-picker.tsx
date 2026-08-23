@@ -1,11 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Map,
   MapControls,
   MapMarker,
   MarkerContent,
+  useMap,
 } from "@/components/ui/map";
-import { MapPin, Search, Navigation, Map as MapIcon, X } from "lucide-react";
+import { MapPin, Search, Map as MapIcon, X } from "lucide-react";
 
 import { useReverseGeocode } from "./hooks/use-reverse-geocode";
 import { useForwardGeocode } from "./hooks/use-forward-geocode";
@@ -19,11 +20,27 @@ import {
   AutocompleteStatus,
 } from "@/components/ui/autocomplete";
 import { Spinner } from "@/components/ui/spinner";
+import { Card, CardContent } from "../ui/card";
 
 type Props = {
   initialValue?: Coordinates;
   onChange: (location: LocationResult) => void;
 };
+
+function MapViewSync({ coords }: { coords: Coordinates }) {
+  const { map, isLoaded } = useMap();
+
+  useEffect(() => {
+    if (!map || !isLoaded) return;
+    map.flyTo({
+      center: [coords.lng, coords.lat],
+      zoom: 13,
+      duration: 800,
+    });
+  }, [map, isLoaded, coords.lat, coords.lng]);
+
+  return null;
+}
 
 export function LocationPicker({ initialValue, onChange }: Props) {
   // saving coordinates
@@ -34,19 +51,35 @@ export function LocationPicker({ initialValue, onChange }: Props) {
   // saving search query
   const [query, setQuery] = useState("");
 
-  // use hooks / get location (coordinates city name, state... ) by query
+  // ✅ Store the latest onChange in a ref — stable across renders,
+  //    always up-to-date, never triggers effects
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  });
+
   const { data: searchResults, isFetching: searching } =
     useForwardGeocode(query);
-
-  // use hooks / get location (city name ) by coordinates
-  // thats what its called reverse, it reverse coordinates (lat, lng) into user friendly info
   const { data: resolvedLocation, isFetching: resolving } =
     useReverseGeocode(coords);
 
-  // emit resolved & cached location to parent
+  // // use hooks / get location (coordinates city name, state... ) by query
+  // const { data: searchResults, isFetching: searching } =
+  //   useForwardGeocode(query);
+
+  // // use hooks / get location (city name ) by coordinates
+  // // thats what its called reverse, it reverse coordinates (lat, lng) into user friendly info
+  // const { data: resolvedLocation, isFetching: resolving } =
+  //   useReverseGeocode(coords);
+
+  // // emit resolved & cached location to parent
+  // useEffect(() => {
+  //   if (resolvedLocation) onChange(resolvedLocation);
+  // }, [resolvedLocation, onChange]);
+
   useEffect(() => {
-    if (resolvedLocation) onChange(resolvedLocation);
-  }, [resolvedLocation, onChange]);
+    if (resolvedLocation) onChangeRef.current(resolvedLocation);
+  }, [resolvedLocation]);
 
   // Clear search handler
   const handleClearSearch = () => {
@@ -112,9 +145,6 @@ export function LocationPicker({ initialValue, onChange }: Props) {
                 >
                   <div className="flex w-full flex-col gap-1">
                     <div className="font-medium">{item.name}</div>
-                    <div className="text-muted-foreground text-xs">
-                      {item.coordinates.lat}
-                    </div>
                   </div>
                 </AutocompleteItem>
               )}
@@ -124,8 +154,9 @@ export function LocationPicker({ initialValue, onChange }: Props) {
       </Autocomplete>
       {/* Map Container */}
       <div className="relative group">
-        <div className="h-[320px] w-full rounded-lg overflow-hidden border border-border shadow-inner bg-muted">
+        <div className="h-80 w-full rounded-lg overflow-hidden border border-border shadow-inner bg-muted">
           <Map center={[coords.lng, coords.lat]} zoom={13}>
+            <MapViewSync coords={coords} />
             <MapControls
               position="bottom-right"
               showZoom
@@ -163,50 +194,44 @@ export function LocationPicker({ initialValue, onChange }: Props) {
       </div>
 
       {/* Location Preview Card */}
-      <div className="bg-linear-to-br from-muted/50 to-background rounded-lg border border-border p-4 shadow-sm">
-        {resolving ? (
-          <div className="flex items-center gap-3 text-muted-foreground">
-            <div className="relative">
-              <div className="w-8 h-8 rounded-full border-2 border-muted border-t-primary animate-spin" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">
-                Resolving address...
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Fetching location details
-              </p>
-            </div>
-          </div>
-        ) : resolvedLocation ? (
-          <div className="flex items-start gap-3">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <MapPin className="h-5 w-5 text-primary" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-foreground text-base leading-tight">
-                {resolvedLocation.city ?? "Unknown location"}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                {resolvedLocation.name}
-              </p>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
-                  {coords.lat.toFixed(6)}
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-primary/10 text-primary">
-                  {coords.lng.toFixed(6)}
-                </span>
+      <Card>
+        <CardContent>
+          {resolving ? (
+            <div className="flex items-center gap-3 text-muted-foreground">
+              <div className="relative">
+                <Spinner />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  Resolving address...
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Fetching location details
+                </p>
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 text-muted-foreground">
-            <MapPin className="h-5 w-5" />
-            <p className="text-sm">Select a location to see details</p>
-          </div>
-        )}
-      </div>
+          ) : resolvedLocation ? (
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-muted rounded-lg">
+                <MapPin className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-foreground text-base leading-tight">
+                  {resolvedLocation.city ?? "Unknown location"}
+                </p>
+                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                  {resolvedLocation.name}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 text-muted-foreground">
+              <MapPin className="h-5 w-5" />
+              <p className="text-sm">Select a location to see details</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

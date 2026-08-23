@@ -20,14 +20,18 @@ export const DashboardHeaderContext = createContext<{
 export function useDashboardHeader() {
   const context = useContext(DashboardHeaderContext);
   if (!context) {
-    throw new Error("useDashboardHeader must be used within a DashboardHeaderContext.Provider");
+    throw new Error(
+      "useDashboardHeader must be used within a DashboardHeaderContext.Provider",
+    );
   }
   return context;
 }
 
 function RouteComponent() {
   const { session } = Route.useRouteContext();
-  const [title, setTitle] = useState<React.ReactNode>(`Welcome ${session.data?.user?.name || ""}`);
+  const [title, setTitle] = useState<React.ReactNode>(
+    `Welcome ${session.data?.user?.name || ""}`,
+  );
 
   const { data: organizations } = authClient.useListOrganizations();
 
@@ -39,19 +43,19 @@ function RouteComponent() {
     <DashboardHeaderContext.Provider value={{ title, setTitle }}>
       <SidebarProvider>
         <DashboardSidebar organization={organizations[0]} />
-        <SidebarInset>
-          <header className="flex h-10 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <SidebarInset className="overflow-hidden h-[calc(100svh-1rem)]">
+          <header className="flex h-10 shrink-0 items-center gap-2 border-b">
             <div className="flex items-center gap-2 px-4">
               <SidebarTrigger className="-ml-1" />{" "}
-              <span className="text-muted-foreground font-medium">
-                {title}
-              </span>
+              <span className="text-muted-foreground font-medium">{title}</span>
             </div>
           </header>
 
-          <div className="flex-1 overflow-auto bg-muted/50">
-            <Outlet />
-          </div>
+          <main className="overflow-y-auto">
+            <div className="container mx-auto">
+              <Outlet />
+            </div>
+          </main>
         </SidebarInset>
       </SidebarProvider>
     </DashboardHeaderContext.Provider>

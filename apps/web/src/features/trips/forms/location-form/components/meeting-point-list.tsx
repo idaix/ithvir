@@ -1,9 +1,9 @@
-import { X, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogTrigger } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import PointCard from "@/features/trips/components/point-card";
 import type { MeetingPoint } from "@/features/trips/type";
+import { MeetingPointEmptyState } from "./empty-state";
 
 interface MeetingPointListProps {
   points: MeetingPoint[];
@@ -20,42 +20,43 @@ export function MeetingPointList({
   emptyMessage,
   addButtonLabel,
 }: MeetingPointListProps) {
+  const isEmpty = points.length === 0;
+
   return (
     <>
-      <div className="space-y-5">
-        <div className="grid gap-1 py-5">
-          {points.length === 0 && (
-            <div className="flex items-center flex-col gap-2 py-8">
-              <X className="text-muted-foreground w-5 h-5" />
-              <p className="text-muted-foreground text-xs text-center max-w-[200px]">
-                {emptyMessage ||
-                  "You haven't added where to meet your customers for this trip!"}
-              </p>
-            </div>
-          )}
-          {points.map((point) => (
-            <PointCard
-              key={point.id}
-              onDelete={onDelete}
-              isDeleting={deletingId === point.id}
-              point={point}
+      <div className="space-y-5 ">
+        <div className="grid gap-3 py-5">
+          {isEmpty ? (
+            <MeetingPointEmptyState
+              emptyMessage={emptyMessage}
+              addButtonLabel={addButtonLabel}
             />
-          ))}
+          ) : (
+            points.map((point) => (
+              <PointCard
+                key={point.id}
+                onDelete={onDelete}
+                isDeleting={deletingId === point.id}
+                point={point}
+              />
+            ))
+          )}
         </div>
       </div>
 
-      <div
-        className={cn("flex w-full", points.length === 0 && "justify-center")}
-      >
-        <DialogTrigger
-          render={
-            <Button variant="ghost" type="button">
-              <PlusIcon className="w-4 h-4 mr-2" />
-              {addButtonLabel || "Add new meeting point"}
-            </Button>
-          }
-        />
-      </div>
+      {/* Only render the separate footer button if there are already points in the list */}
+      {!isEmpty && (
+        <div className="flex w-full">
+          <DialogTrigger
+            render={
+              <Button variant="ghost" type="button">
+                <PlusIcon className="w-4 h-4 mr-2" />
+                {addButtonLabel || "Add new meeting point"}
+              </Button>
+            }
+          />
+        </div>
+      )}
     </>
   );
 }

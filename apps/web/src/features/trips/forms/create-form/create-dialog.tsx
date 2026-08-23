@@ -23,7 +23,7 @@ export default function CreateDialog() {
     if (!modal.isOpen) {
       modal.onClose();
     }
-    toast.warning("You have to create a trip or cancel");
+    toast.warning("Please name your trip first, or click Cancel to go back.");
   };
 
   const navigate = useNavigate({
@@ -33,7 +33,7 @@ export default function CreateDialog() {
   const createMutation = useMutation(
     trpc.trip.createByTitle.mutationOptions({
       onSuccess: (res) => {
-        toast.success("Trip created");
+        toast.success("Trip created! Let's add the details.");
         modal.onClose();
         navigate({
           to: "/dashboard/trips/create/$tripId",
@@ -52,7 +52,7 @@ export default function CreateDialog() {
     },
     validators: {
       onSubmit: z.object({
-        title: z.string().min(1, "Trip title is required"),
+        title: z.string().min(1, "Please give your trip a catchy name!"),
       }),
     },
     onSubmit: async ({ value }) => {
@@ -71,8 +71,10 @@ export default function CreateDialog() {
           }}
         >
           <DialogHeader>
-            <DialogTitle>Create Trip</DialogTitle>
-            <DialogDescription>Create trip</DialogDescription>
+            <DialogTitle>Name your new trip</DialogTitle>
+            <DialogDescription>
+              What's the title that customers will see?
+            </DialogDescription>
           </DialogHeader>
           <DialogPanel className="grid gap-4">
             <form.AppField
@@ -81,10 +83,9 @@ export default function CreateDialog() {
                 <>
                   <field.TextField
                     style="normal"
-                    label="Title"
-                    placeholder="Tahwissa..."
+                    // label="Trip Title"
+                    placeholder="Cap Carbon, Timgad, Tikjda..."
                     type="text"
-                    description="CHoose the best, atractive titles"
                   />
                 </>
               )}
@@ -93,11 +94,18 @@ export default function CreateDialog() {
           <DialogFooter variant="bare">
             <DialogClose
               onClick={() => navigate({ to: "/dashboard/trips" })}
-              render={<Button variant="ghost" />}
+              render={<Button variant="ghost" size="lg" />}
             >
               Cancel
             </DialogClose>
-            <Button type="submit">Create</Button>
+            <Button
+              variant="default"
+              size="lg"
+              className="sm:flex-1"
+              type="submit"
+            >
+              Create ✨
+            </Button>
           </DialogFooter>
         </form>
       </DialogPopup>

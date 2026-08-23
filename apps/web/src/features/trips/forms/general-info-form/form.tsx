@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import StepperAction from "../stepper-action";
 import { useStore } from "@tanstack/react-form";
-import type { ITripForm } from "../../type";
+import type { ITripInitialData } from "../../type";
 import { useForm } from "./hooks/use-form";
 import { useFormMutation } from "./hooks/use-mutation";
 import { useStepper } from "../stepper";
+import { Separator } from "@/components/ui/separator";
 
-export function TitleForm({ initialData }: ITripForm) {
-  if (!initialData) return null;
+export function TitleForm({ initialData }: ITripInitialData) {
   const stepper = useStepper();
 
   const { update, isPending } = useFormMutation(initialData.id, {
@@ -16,9 +16,11 @@ export function TitleForm({ initialData }: ITripForm) {
 
   const { form } = useForm({
     tripId: initialData.id,
-    title: initialData?.title,
-    description: initialData?.description,
-    numberOfDays: initialData?.numberOfDays,
+    title: initialData.title,
+    description: initialData.description,
+    numberOfDays: initialData.numberOfDays,
+    included: initialData?.included,
+    excluded: initialData?.excluded,
     update,
     onSuccess: () => stepper.next(),
   });
@@ -28,16 +30,18 @@ export function TitleForm({ initialData }: ITripForm) {
   // isDefaultValue becomes true → StepperAction shows "Continue" instead of "Save".
   useEffect(() => {
     form.reset({
-      title: initialData?.title ?? "",
-      description: initialData?.description ?? "",
-      isMultiDay: (initialData?.numberOfDays ?? 1) > 1,
-      numberOfDays: initialData?.numberOfDays ?? 1,
+      title: initialData.title ?? "",
+      description: initialData.description ?? "",
+      isMultiDay: (initialData.numberOfDays ?? 1) > 1,
+      numberOfDays: initialData.numberOfDays ?? 1,
+      included: initialData?.included,
+      excluded: initialData?.excluded,
     });
   }, [
-    initialData?.title,
-    initialData?.description,
-    initialData?.numberOfDays,
-    initialData?.id,
+    initialData.title,
+    initialData.description,
+    initialData.numberOfDays,
+    initialData.id,
   ]);
 
   const [isDefaultValue, isMultiDay] = useStore(form.store, (state) => [
@@ -78,7 +82,6 @@ export function TitleForm({ initialData }: ITripForm) {
           </>
         )}
       />
-
       <form.AppField
         name="isMultiDay"
         children={(field) => (
@@ -88,7 +91,6 @@ export function TitleForm({ initialData }: ITripForm) {
           />
         )}
       />
-
       {isMultiDay && (
         <form.AppField
           name="numberOfDays"
@@ -101,10 +103,39 @@ export function TitleForm({ initialData }: ITripForm) {
         />
       )}
 
+      <div className="relative py-10">
+        <Separator />
+        <span className="bg-background text-muted-foreground absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 text-xs">
+          Optional
+        </span>
+      </div>
+
+      <form.AppField
+        name="included"
+        children={(field) => (
+          <>
+            <field.RichTextField
+              label="What's included? (optional)"
+              description="List everything that's included in the price. Start a new line for each one. Ensure it's consistent with your descriptions and highlights."
+            />
+          </>
+        )}
+      />
+      <form.AppField
+        name="excluded"
+        children={(field) => (
+          <>
+            <field.RichTextField
+              label="What's not included? (optional)"
+              description="Name any optional fees or charges that customers may encounter during the activity. This allows customers to know what to expect."
+            />
+          </>
+        )}
+      />
       <StepperAction
         pending={isPending}
         changed={!isDefaultValue}
-        isNew={!initialData?.id}
+        isNew={!initialData.id}
       />
     </form>
   );

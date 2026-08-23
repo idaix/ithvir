@@ -3,6 +3,11 @@ import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
 import { TripCalendarService } from "../services/trip.service";
 
+const timeStringSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be in HH:mm format")
+  .optional();
+
 export const tripCalendarRouter = router({
   getByTripId: publicProcedure
     .input(z.object({ tripId: z.string() }))
@@ -15,10 +20,11 @@ export const tripCalendarRouter = router({
       z.object({
         tripId: z.string(),
         startingDate: z.coerce.date(),
-        endingDate: z.coerce.date(),
         places: z.number().int().positive(),
+        activityStartTime: timeStringSchema,
+        activityEndTime: timeStringSchema,
         status: z.nativeEnum(CalendarStatus).optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId as string;
@@ -32,8 +38,10 @@ export const tripCalendarRouter = router({
         startingDate: z.coerce.date().optional(),
         endingDate: z.coerce.date().optional(),
         places: z.number().int().positive().optional(),
+        activityStartTime: timeStringSchema.or(z.null()),
+        activityEndTime: timeStringSchema.or(z.null()),
         status: z.nativeEnum(CalendarStatus).optional(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       const organizationId = ctx.session.session.activeOrganizationId as string;
