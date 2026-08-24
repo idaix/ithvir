@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useTransition } from "react";
 import { Dialog } from "@/components/ui/dialog";
-import { FormDialog } from "@/components/form-dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -13,9 +14,18 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { Card } from "@/components/ui/card";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Separator } from "@/components/ui/separator";
 import type { MeetingPoint } from "../../../type";
 import type { ItinerarySegment } from "./itinerary-timeline";
-import { MapPinIcon, CheckIcon } from "lucide-react";
+import { MapPinIcon } from "lucide-react";
 
 interface ItinerarySegmentFormProps {
   open: boolean;
@@ -35,6 +45,11 @@ interface ItinerarySegmentFormProps {
   programId: string;
 }
 
+// Improved UX Content Constants
+const ADD_TITLE = "Add segment to itinerary";
+const EDIT_TITLE = "Edit itinerary segment";
+const DIALOG_DESC = "Outline an activity or stop for this part of the trip.";
+
 export function ItinerarySegmentForm({
   open,
   onOpenChange,
@@ -48,53 +63,94 @@ export function ItinerarySegmentForm({
   const [description, setDescription] = useState("");
   const [time, setTime] = useState("");
   const [locationId, setLocationId] = useState("");
+  const [isTransitionPending, startTransition] = useTransition();
 
-  // Reset form when dialog opens or editingSegment changes
+  const isSaving = isPending || isTransitionPending;
+
   useEffect(() => {
-    if (open) {
-      if (editingSegment) {
-        setTitle(editingSegment.title || "");
-        setDescription(editingSegment.description || "");
-        setTime(editingSegment.time ? formatTimeForInput(editingSegment.time) : "");
-        setLocationId(editingSegment.tripLocation.id);
-      } else {
-        setTitle("");
-        setDescription("");
-        setTime("");
-        setLocationId(tripLocations[0]?.id || "");
-      }
+    if (!open) return;
+    if (editingSegment) {
+      setTitle(editingSegment.title || "");
+      setDescription(editingSegment.description || "");
+      setTime(
+        editingSegment.time ? formatTimeForInput(editingSegment.time) : "",
+      );
+      setLocationId(editingSegment.tripLocation.id);
+    } else {
+      setTitle("");
+      setDescription("");
+      setTime("");
+      const firstId = tripLocations[0]?.id || "";
+      setLocationId(firstId);
     }
   }, [open, editingSegment, tripLocations]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!locationId) return;
+  const handleTitleChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setTitle(e.target.value);
+    },
+    [],
+  );
 
-    await onSubmit({
-      id: editingSegment?.id,
-      programId,
-      title: title || undefined,
-      description: description || undefined,
-      time: time ? parseTimeToDate(time) : undefined,
+  const handleDescriptionChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setDescription(e.target.value);
+    },
+    [],
+  );
+
+  const handleTimeChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setTime(e.target.value);
+    },
+    [],
+  );
+
+  const handleLocationSelect = useCallback((value: string) => {
+    setLocationId(value);
+  }, []);
+
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!locationId) return;
+      if (isSaving) return;
+
+      startTransition(async () => {
+        await onSubmit({
+          id: editingSegment?.id,
+          programId,
+          title: title || undefined,
+          description: description || undefined,
+          time: time ? parseTimeToDate(time) : undefined,
+          locationId,
+          order: editingSegment?.order,
+        });
+        onOpenChange(false);
+      });
+    },
+    [
       locationId,
-      order: editingSegment?.order,
-    });
+      isSaving,
+      onSubmit,
+      editingSegment,
+      programId,
+      title,
+      description,
+      time,
+      onOpenChange,
+    ],
+  );
 
-    onOpenChange(false);
-  };
-
-  const canSubmit = !!locationId && !isPending;
+  const canSubmit = !!locationId && !isSaving;
+  const isEmptyLocations = tripLocations.length === 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
-          <DialogTitle>
-            {editingSegment ? "Edit segment" : "Add itinerary segment"}
-          </DialogTitle>
-          <DialogDescription>
-            Describe what happens at this point in the day.
-          </DialogDescription>
+          <DialogTitle>{editingSegment ? EDIT_TITLE : ADD_TITLE}</DialogTitle>
+          <DialogDescription>{DIALOG_DESC}</DialogDescription>
         </DialogHeader>
 
         <DialogPanel scrollFade className="grid gap-4 overflow-y-auto">
@@ -103,88 +159,108 @@ export function ItinerarySegmentForm({
             onSubmit={handleSubmit}
             className="grid gap-5"
           >
-            {/* Title */}
+            {/* Title Field */}
             <div className="grid gap-2">
-              <label htmlFor="segment-title" className="text-sm font-medium">
-                Title
-              </label>
+              <Label htmlFor="segment-title" className="text-sm font-medium">
+                Activity Title{" "}
+                <span className="text-muted-foreground font-normal">
+                  (Optional)
+                </span>
+              </Label>
               <Input
                 id="segment-title"
                 type="text"
-                placeholder="e.g., Lunch at the harbor"
+                placeholder="e.g., Guided Harbor Tour & Lunch"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={handleTitleChange}
                 autoComplete="off"
               />
             </div>
 
-            {/* Description */}
+            {/* Description Field */}
             <div className="grid gap-2">
-              <label htmlFor="segment-description" className="text-sm font-medium">
-                Description
-              </label>
-              <textarea
+              <Label
+                htmlFor="segment-description"
+                className="text-sm font-medium"
+              >
+                Description{" "}
+                <span className="text-muted-foreground font-normal">
+                  (Optional)
+                </span>
+              </Label>
+              <Textarea
                 id="segment-description"
-                placeholder="Describe what customers will experience..."
+                placeholder="Provide key details, tips, or what travelers should expect during this activity..."
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={handleDescriptionChange}
                 rows={3}
-                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className="min-h-20 resize-none"
               />
             </div>
 
-            {/* Time */}
+            {/* Time Field */}
             <div className="grid gap-2">
-              <label htmlFor="segment-time" className="text-sm font-medium">
-                Time
-              </label>
+              <Label htmlFor="segment-time" className="text-sm font-medium">
+                Start Time{" "}
+                <span className="text-muted-foreground font-normal">
+                  (Optional)
+                </span>
+              </Label>
               <Input
                 id="segment-time"
                 type="time"
                 step="60"
                 value={time}
-                onChange={(e) => setTime(e.target.value)}
+                onChange={handleTimeChange}
                 className="bg-background appearance-none [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
               />
             </div>
 
-            {/* Trip Location selector */}
+            {/* Location Selection */}
             <div className="grid gap-2">
-              <label className="text-sm font-medium">Location</label>
-              {tripLocations.length === 0 ? (
-                <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">
-                  No locations available. Add locations in the "Locations" step first.
+              <div className="flex items-center justify-between">
+                <Label className="text-sm font-medium">
+                  Select Location <span className="text-destructive">*</span>
+                </Label>
+                <span className="text-xs text-muted-foreground">Required</span>
+              </div>
+
+              {isEmptyLocations ? (
+                <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3 border border-border/50">
+                  No locations found. Please add at least one location in the
+                  &quot;Locations&quot; tab before creating an itinerary
+                  segment.
                 </p>
               ) : (
-                <div className="grid gap-2 max-h-[200px] overflow-y-auto">
-                  {tripLocations.map((loc) => (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => setLocationId(loc.id)}
-                      className={`flex items-center gap-3 rounded-lg border p-3 text-left text-sm transition-all hover:border-primary/50 hover:bg-primary/5 ${
-                        locationId === loc.id
-                          ? "border-primary bg-primary/5 ring-1 ring-primary/20"
-                          : "border-border"
-                      }`}
-                    >
-                      <MapPinIcon className={`h-4 w-4 shrink-0 ${
-                        locationId === loc.id ? "text-primary" : "text-muted-foreground"
-                      }`} />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{loc.name}</p>
-                        {loc.location?.city && (
-                          <p className="text-xs text-muted-foreground truncate">
-                            {loc.location.city}
-                          </p>
-                        )}
-                      </div>
-                      {locationId === loc.id && (
-                        <CheckIcon className="h-4 w-4 text-primary shrink-0" />
-                      )}
-                    </button>
-                  ))}
-                </div>
+                <Card className="w-full p-0 overflow-hidden max-h-[min(40vh,220px)] overflow-y-auto">
+                  <RadioGroup
+                    value={locationId}
+                    onValueChange={handleLocationSelect}
+                  >
+                    <FieldGroup className="gap-0">
+                      {tripLocations.map((loc, index) => (
+                        <React.Fragment key={loc.id}>
+                          <Field>
+                            <FieldLabel
+                              htmlFor={`location-${loc.id}`}
+                              className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
+                            >
+                              <RadioGroupItem
+                                value={loc.id}
+                                id={`location-${loc.id}`}
+                              />
+                              <MapPinIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                              <FieldTitle className="truncate font-medium flex-1">
+                                {loc.name}
+                              </FieldTitle>
+                            </FieldLabel>
+                          </Field>
+                          {index < tripLocations.length - 1 && <Separator />}
+                        </React.Fragment>
+                      ))}
+                    </FieldGroup>
+                  </RadioGroup>
+                </Card>
               )}
             </div>
           </form>
@@ -203,10 +279,16 @@ export function ItinerarySegmentForm({
             form="itinerary-segment-form"
             className="flex-1"
             type="submit"
-            variant="outline"
+            variant="default"
             disabled={!canSubmit}
           >
-            {isPending ? <Spinner className="w-4 h-4" /> : "Save segment"}
+            {isSaving ? (
+              <Spinner className="w-4 h-4" />
+            ) : editingSegment ? (
+              "Update segment"
+            ) : (
+              "Save segment"
+            )}
           </Button>
         </DialogFooter>
       </DialogPopup>
