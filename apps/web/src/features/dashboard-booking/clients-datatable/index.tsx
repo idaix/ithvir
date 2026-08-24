@@ -13,7 +13,7 @@ export default function ClientsDataTablePage() {
   const detailsDialog = useClientDetailsDialog();
 
   // Debounce search for server-side query
-  const { data: clients, isLoading } = useQuery(
+  const { data: clients, isLoading, refetch } = useQuery(
     trpc.booking.listClients.queryOptions({
       search: search.trim() || undefined,
     }),
@@ -41,6 +41,7 @@ export default function ClientsDataTablePage() {
         isLoading={isLoading}
         search={search}
         onSearchChange={setSearch}
+        onRefresh={() => refetch()}
       />
 
       {/* Client Details Dialog */}

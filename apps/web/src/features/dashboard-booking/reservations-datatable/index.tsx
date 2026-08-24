@@ -19,7 +19,7 @@ export default function ReservationsDataTablePage() {
   const actionDialog = useReservationActionDialog();
 
   // Data fetching
-  const { data: reservations, isLoading } = useQuery(
+  const { data: reservations, isLoading, refetch } = useQuery(
     trpc.booking.listByOrganization.queryOptions(),
   );
 
@@ -75,6 +75,7 @@ export default function ReservationsDataTablePage() {
         columns={columns}
         data={reservations ?? []}
         isLoading={isLoading}
+        onRefresh={() => refetch()}
       />
 
       {/* Reservation Details Dialog */}

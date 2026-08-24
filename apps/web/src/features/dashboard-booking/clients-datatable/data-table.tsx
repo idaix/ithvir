@@ -8,7 +8,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, UserX, RefreshCcwIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +21,14 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Frame } from "@/components/ui/frame";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 interface ClientsDataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -28,6 +36,7 @@ interface ClientsDataTableProps<TData, TValue> {
   isLoading?: boolean;
   search: string;
   onSearchChange: (value: string) => void;
+  onRefresh?: () => void;
 }
 
 /**
@@ -40,6 +49,7 @@ export function ClientsDataTable<TData, TValue>({
   isLoading,
   search,
   onSearchChange,
+  onRefresh,
 }: ClientsDataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
 
@@ -124,20 +134,36 @@ export function ClientsDataTable<TData, TValue>({
           ) : (
             /* Empty State */
             <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-24 text-center text-muted-foreground"
-              >
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-sm font-medium">
-                    No clients found
-                  </span>
-                  <span className="text-xs">
-                    {search
-                      ? "Try adjusting your search"
-                      : "No data available"}
-                  </span>
-                </div>
+              <TableCell colSpan={columns.length} className="h-64 text-center">
+                <Empty className="bg-transparent p-0">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <UserX className="size-6 text-muted-foreground" />
+                    </EmptyMedia>
+                    <EmptyTitle>No clients found</EmptyTitle>
+                    <EmptyDescription className="max-w-xs text-pretty">
+                      {search
+                        ? "Try adjusting your search to find what you're looking for."
+                        : "There are currently no clients available in the system."}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        if (search) {
+                          onSearchChange("");
+                        } else {
+                          onRefresh?.();
+                        }
+                      }}
+                    >
+                      <RefreshCcwIcon data-icon="inline-start" />
+                      {search ? "Reset search" : "Refresh"}
+                    </Button>
+                  </EmptyContent>
+                </Empty>
               </TableCell>
             </TableRow>
           )}
