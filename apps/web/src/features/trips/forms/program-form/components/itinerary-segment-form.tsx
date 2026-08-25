@@ -49,12 +49,11 @@ interface ItinerarySegmentFormProps {
 }
 
 // Improved UX Content Constants
-const ADD_TITLE = "Add segment to itinerary";
-const EDIT_TITLE = "Edit itinerary segment";
-const DIALOG_DESC = "Outline an activity or stop for this part of the trip.";
+const ADD_TITLE = "Add activity";
+const EDIT_TITLE = "Edit activity";
+const DIALOG_DESC = "Specify the program details or activity for this stop.";
 
 const segmentSchema = z.object({
-  title: z.string(),
   description: z.string(),
   time: z.string(),
   locationId: z.string().min(1, "Please select a location"),
@@ -71,7 +70,6 @@ export function ItinerarySegmentForm({
 }: ItinerarySegmentFormProps) {
   const form = useAppForm({
     defaultValues: {
-      title: "",
       description: "",
       time: "",
       locationId: "",
@@ -84,7 +82,6 @@ export function ItinerarySegmentForm({
       await onSubmit({
         id: editingSegment?.id,
         programId,
-        title: value.title || undefined,
         description: value.description || undefined,
         time: value.time ? parseTimeToDate(value.time) : undefined,
         locationId: value.locationId,
@@ -98,7 +95,6 @@ export function ItinerarySegmentForm({
   useEffect(() => {
     if (!open) return;
     form.reset({
-      title: editingSegment?.title ?? "",
       description: editingSegment?.description ?? "",
       time: editingSegment?.time ? formatTimeForInput(editingSegment.time) : "",
       locationId: editingSegment?.tripLocation.id ?? tripLocations[0]?.id ?? "",
@@ -127,31 +123,6 @@ export function ItinerarySegmentForm({
             }}
             className="grid gap-5"
           >
-            {/* Title Field */}
-            <form.AppField name="title">
-              {(field) => (
-                <div className="grid gap-2">
-                  <Label
-                    htmlFor="segment-title"
-                    className="text-sm font-medium"
-                  >
-                    Activity Title{" "}
-                    <span className="text-muted-foreground font-normal">
-                      (Optional)
-                    </span>
-                  </Label>
-                  <Input
-                    id="segment-title"
-                    type="text"
-                    placeholder="e.g., Guided Harbor Tour & Lunch"
-                    value={field.state.value}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    autoComplete="off"
-                  />
-                </div>
-              )}
-            </form.AppField>
-
             {/* Description Field */}
             <form.AppField name="description">
               {(field) => (
@@ -160,14 +131,11 @@ export function ItinerarySegmentForm({
                     htmlFor="segment-description"
                     className="text-sm font-medium"
                   >
-                    Description{" "}
-                    <span className="text-muted-foreground font-normal">
-                      (Optional)
-                    </span>
+                    Activity Summary
                   </Label>
                   <Textarea
                     id="segment-description"
-                    placeholder="Provide key details, tips, or what travelers should expect during this activity..."
+                    placeholder="ex: Visite guidée de la Casbah d'Alger et déjeuner traditionnel au port"
                     value={field.state.value}
                     onChange={(e) => field.handleChange(e.target.value)}
                     rows={3}
@@ -181,10 +149,7 @@ export function ItinerarySegmentForm({
             <form.AppField name="time">
               {(field) => (
                 <div className="grid gap-2">
-                  <Label
-                    htmlFor="segment-time"
-                    className="text-sm font-medium"
-                  >
+                  <Label htmlFor="segment-time" className="text-sm font-medium">
                     Start Time{" "}
                     <span className="text-muted-foreground font-normal">
                       (Optional)
@@ -214,7 +179,8 @@ export function ItinerarySegmentForm({
               {isEmptyLocations ? (
                 <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3 border border-border/50">
                   No locations found. Please add at least one location in the
-                  &quot;Locations&quot; tab before creating an itinerary segment.
+                  &quot;Locations&quot; tab before creating an itinerary
+                  segment.
                 </p>
               ) : (
                 <form.AppField name="locationId">
@@ -242,7 +208,9 @@ export function ItinerarySegmentForm({
                                   </FieldTitle>
                                 </FieldLabel>
                               </Field>
-                              {index < tripLocations.length - 1 && <Separator />}
+                              {index < tripLocations.length - 1 && (
+                                <Separator />
+                              )}
                             </React.Fragment>
                           ))}
                         </FieldGroup>
