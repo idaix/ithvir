@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
+import { useState, useCallback, memo, type ReactNode } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ItineraryTimeline, type ItinerarySegment } from "./itinerary-timeline";
 import { ItinerarySegmentForm } from "./itinerary-segment-form";
 import type { MeetingPoint } from "../../../type";
@@ -17,99 +23,96 @@ interface DayProgramProps {
   tripId: string;
   startingLocation: string | null;
   tripLocations: MeetingPoint[];
-  onTitleChange: (title: string) => void;
-  onTitleBlur: (title: string) => void;
   titleValue: string;
-  // Itinerary operations
-  onUpsertItinerary: (data: any) => Promise<any>;
+  titleField: ReactNode;
+  onUpsertItinerary: (data: any, dayTitle?: string) => Promise<any>;
   onDeleteItinerary: (id: string) => void;
   isUpsertingItinerary: boolean;
   deletingItineraryId: string | null;
 }
 
-export function DayProgram({
+const ITINERARY_TITLE = "Itinerary";
+const ITINERARY_DESCRIPTION =
+  "Create a timeline of what customers can expect on this day. Add each key activity as a separate segment.";
+
+export const DayProgram = memo(function DayProgram({
   program,
   dayNumber,
-  tripId,
+  tripId: _tripId,
   startingLocation,
   tripLocations,
-  onTitleChange,
-  onTitleBlur,
   titleValue,
+  titleField,
   onUpsertItinerary,
   onDeleteItinerary,
   isUpsertingItinerary,
   deletingItineraryId,
 }: DayProgramProps) {
   const [segmentDialogOpen, setSegmentDialogOpen] = useState(false);
-  const [editingSegment, setEditingSegment] = useState<ItinerarySegment | null>(null);
+  const [editingSegment, setEditingSegment] = useState<ItinerarySegment | null>(
+    null,
+  );
 
-  const handleAddSegment = () => {
+  const handleAddSegment = useCallback(() => {
     setEditingSegment(null);
     setSegmentDialogOpen(true);
-  };
+  }, []);
 
-  const handleEditSegment = (segment: ItinerarySegment) => {
+  const handleEditSegment = useCallback((segment: ItinerarySegment) => {
     setEditingSegment(segment);
     setSegmentDialogOpen(true);
-  };
+  }, []);
+
+  const handleUpsertForDay = useCallback(
+    (data: any) => onUpsertItinerary(data, titleValue),
+    [onUpsertItinerary, titleValue],
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Day title input */}
-      <div className="space-y-2">
-        <label
-          htmlFor={`day-title-${dayNumber}`}
-          className="text-sm font-semibold tracking-tight"
-        >
-          Day title
-        </label>
-        <Input
-          id={`day-title-${dayNumber}`}
-          type="text"
-          placeholder={`e.g., Day ${dayNumber} — Arrival & Welcome`}
-          value={titleValue}
-          onChange={(e) => onTitleChange(e.target.value)}
-          onBlur={(e) => onTitleBlur(e.target.value)}
-          autoComplete="off"
-          className="text-base"
-        />
-      </div>
+    <>
+      <Card className="w-full sm:w-xl md:w-2xl">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            Day {dayNumber}
+          </CardTitle>
+          <CardDescription className="sr-only">
+            Day {dayNumber} details
+          </CardDescription>
+          <div className="pt-2">{titleField}</div>
+        </CardHeader>
 
-      {/* Itinerary section */}
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-sm font-semibold tracking-tight">Itinerary</h3>
-          <p className="text-xs text-muted-foreground">
-            Create a timeline of what customers can expect on this day. Add each
-            key activity as a separate segment.
-          </p>
-        </div>
+        <CardContent className="space-y-3">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold tracking-tight">
+              {ITINERARY_TITLE}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {ITINERARY_DESCRIPTION}
+            </p>
+          </div>
 
-        <div className="rounded-xl border bg-card/50 p-5">
           <ItineraryTimeline
             startingLocation={startingLocation}
-            segments={program?.itineraries || []}
+            segments={program?.itineraries ?? EMPTY_ITINERARIES}
             onAddSegment={handleAddSegment}
             onEditSegment={handleEditSegment}
             onDeleteSegment={onDeleteItinerary}
             deletingId={deletingItineraryId}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* Segment form dialog */}
-      {program && (
-        <ItinerarySegmentForm
-          open={segmentDialogOpen}
-          onOpenChange={setSegmentDialogOpen}
-          tripLocations={tripLocations}
-          editingSegment={editingSegment}
-          onSubmit={onUpsertItinerary}
-          isPending={isUpsertingItinerary}
-          programId={program.id}
-        />
-      )}
-    </div>
+      <ItinerarySegmentForm
+        open={segmentDialogOpen}
+        onOpenChange={setSegmentDialogOpen}
+        tripLocations={tripLocations}
+        editingSegment={editingSegment}
+        onSubmit={handleUpsertForDay}
+        isPending={isUpsertingItinerary}
+        programId={program?.id ?? ""}
+      />
+    </>
   );
-}
+});
+
+const EMPTY_ITINERARIES: ItinerarySegment[] = [];

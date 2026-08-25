@@ -1,27 +1,72 @@
-import { useState, useCallback } from "react";
-import { trpc } from "@/utils/trpc";
-import type { ITripInitialData } from "../../type";
+import { useMemo } from "react";
+import { trpc, queryClient } from "@/utils/trpc";
+import type { ITripInitialData, MeetingPoint } from "../../type";
 import { useQuery } from "@tanstack/react-query";
+import { useStore } from "@tanstack/react-form";
 import { useUpsertProgram } from "./hooks/use-upsert-program";
 import { useUpsertItinerary } from "./hooks/use-upsert-itinerary";
 import { useDeleteItinerary } from "./hooks/use-delete-itinerary";
+import { useForm } from "./hooks/use-form";
+import { useFormMutation } from "./hooks/use-mutation";
 import { DayProgram } from "./components/day-program";
 import StepperAction from "../stepper-action";
+import { useStepper } from "../stepper";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Hoisted static defaults (vercel: 5.5, 6.3)
+const EMPTY_PROGRAMS: any[] = [];
+const EMPTY_LOCATIONS: MeetingPoint[] = [];
+
+interface ProgramDay {
+  id: string;
+  dayNumber: number;
+  title: string;
+  itineraries: any[];
+}
 
 export function ProgramForm({ initialData }: ITripInitialData) {
-  const numberOfDays = initialData.numberOfDays || 1;
-  const [activeDay, setActiveDay] = useState(1);
+  const numberOfDays = Math.max(1, initialData.numberOfDays || 1);
 
-  // Track local title state per day for controlled input
-  const [dayTitles, setDayTitles] = useState<Record<number, string>>({});
-
-  const { data: programs = [] } = useQuery(
-    trpc.tripProgram.getByTripId.queryOptions({ tripId: initialData.id }),
-  );
+  const { data: programs = EMPTY_PROGRAMS, isLoading: isLoadingPrograms } =
+    useQuery(
+      trpc.tripProgram.getByTripId.queryOptions({ tripId: initialData.id }),
+    );
 
   const { data: tripData } = useQuery(
     trpc.trip.getByTripId.queryOptions({ id: initialData.id }, { initialData }),
   );
+
+  if (isLoadingPrograms) {
+    return (
+      <div className="space-y-4">
+        {Array.from({ length: numberOfDays }, (_, i) => i + 1).map((day) => (
+          <Skeleton key={day} className="h-48 w-full rounded-2xl" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <ProgramFormContent
+      initialData={initialData}
+      numberOfDays={numberOfDays}
+      programs={programs as ProgramDay[]}
+      tripData={tripData}
+    />
+  );
+}
+
+function ProgramFormContent({
+  initialData,
+  numberOfDays,
+  programs,
+  tripData,
+}: ITripInitialData & {
+  numberOfDays: number;
+  programs: ProgramDay[];
+  tripData: ITripInitialData["initialData"] | null | undefined;
+}) {
+  const stepper = useStepper();
 
   const { upsertProgram } = useUpsertProgram(initialData.id);
   const { upsertItinerary, isPending: isUpsertingItinerary } =
@@ -29,103 +74,167 @@ export function ProgramForm({ initialData }: ITripInitialData) {
   const { deleteItinerary, isDeletingId: deletingItineraryId } =
     useDeleteItinerary(initialData.id);
 
-  // Get meeting point location names for the starting location
-  const meetingPoints = tripData?.locations?.MEETING_POINT ?? [];
-  const startingLocationName =
-    meetingPoints.length > 0
-      ? meetingPoints.map((mp) => mp.name).join(", ")
-      : null;
-
-  // All trip locations (MEETING_POINT + DESTINATION + DROP_OFF_POINT) as options for itinerary segments
-  const allTripLocations = [
-    ...(tripData?.locations?.MEETING_POINT ?? []),
-    ...(tripData?.locations?.DESTINATION ?? []),
-    ...(tripData?.locations?.DROP_OFF_POINT ?? []),
-  ];
-
-  // Find program data for the active day
-  const activeProgramData = programs.find((p) => p.dayNumber === activeDay);
-
-  // Get the display title: local state takes priority, then server data
-  const getTitle = useCallback(
-    (dayNumber: number) => {
-      if (dayTitles[dayNumber] !== undefined) return dayTitles[dayNumber];
-      const program = programs.find((p) => p.dayNumber === dayNumber);
-      return program?.title || "";
-    },
-    [dayTitles, programs],
+  const dayDefaults = useMemo(
+    () =>
+      Array.from({ length: numberOfDays }, (_, i) => {
+        const dayNumber = i + 1;
+        const program = programs.find((p) => p.dayNumber === dayNumber);
+        return {
+          dayNumber,
+          title: program?.title ?? "",
+          programId: program?.id ?? null,
+        };
+      }),
+    [programs, numberOfDays],
   );
 
-  // Handle title change (local state only)
-  const handleTitleChange = (title: string) => {
-    setDayTitles((prev) => ({ ...prev, [activeDay]: title }));
-  };
+  const { submit, isPending } = useFormMutation(initialData.id, {
+    onSuccess: () => stepper.next(),
+  });
 
-  // Handle title blur — save to server
-  const handleTitleBlur = async (title: string) => {
-    if (!title.trim()) return;
+  const { form } = useForm({
+    days: dayDefaults,
+    onSubmit: (values) => submit(values),
+  });
 
-    const existingProgram = programs.find((p) => p.dayNumber === activeDay);
-    if (existingProgram && existingProgram.title === title.trim()) return;
+  // Build index Map in single pass — O(n) once, O(1) lookups after (vercel: 7.2, 7.6, 7.13)
+  const programByDay = useMemo(() => {
+    const map = new Map<number, ProgramDay>();
+    for (const p of programs) map.set(p.dayNumber, p);
+    return map;
+  }, [programs]);
 
-    await upsertProgram({
-      tripId: initialData.id,
-      dayNumber: activeDay,
-      title: title.trim(),
-    });
-  };
+  // Memoized derived values with narrow deps (vercel: 5.7, 5.9)
+  const startingLocationName = useMemo(() => {
+    const meetingPoints = tripData?.locations?.MEETING_POINT;
+    if (!meetingPoints || meetingPoints.length === 0) return null;
+    return meetingPoints.map((mp) => mp.name).join(", ");
+  }, [tripData]);
+
+  const allTripLocations = useMemo(() => {
+    const locs = tripData?.locations;
+    if (!locs) return EMPTY_LOCATIONS;
+    return [
+      ...(locs.MEETING_POINT ?? EMPTY_LOCATIONS),
+      ...(locs.DESTINATION ?? EMPTY_LOCATIONS),
+      ...(locs.DROP_OFF_POINT ?? EMPTY_LOCATIONS),
+    ];
+  }, [tripData]);
+
+  // Ensures a program exists before upserting a segment for the given day — stable across renders
+  const handleUpsertItinerary = useMemo(
+    () =>
+      async (
+        dayNumber: number,
+        data: {
+          id?: string;
+          programId: string;
+          title?: string;
+          description?: string;
+          time?: Date;
+          locationId: string;
+          order?: number;
+        },
+        dayTitle?: string,
+      ) => {
+        const activeProgramDataForDay = programByDay.get(dayNumber);
+        if (activeProgramDataForDay) {
+          return upsertItinerary(data);
+        }
+        let programId = data.programId;
+        if (!programId) {
+          const existingTitle = programByDay.get(dayNumber)?.title;
+          const titleToUse =
+            (dayTitle ?? existingTitle ?? "").trim() || `Day ${dayNumber}`;
+
+          await upsertProgram({
+            tripId: initialData.id,
+            dayNumber,
+            title: titleToUse,
+          });
+
+          const fresh = await queryClient.ensureQueryData(
+            trpc.tripProgram.getByTripId.queryOptions({
+              tripId: initialData.id,
+            }),
+          );
+          const created = fresh.find((p) => p.dayNumber === dayNumber);
+          if (created) programId = created.id;
+          if (!programId) return;
+        }
+        return upsertItinerary({ ...data, programId });
+      },
+    [programByDay, upsertProgram, upsertItinerary, initialData.id],
+  );
+
+  // Derived stats — simple primitives, no memo needed (vercel: 5.3 avoid memo for primitives)
+  const completedDays = programs.length;
+  const days = useMemo(
+    () => Array.from({ length: numberOfDays }, (_, i) => i + 1),
+    [numberOfDays],
+  );
+
+  const [isDefaultValue] = useStore(form.store, (state) => [
+    state.isDefaultValue,
+  ]);
 
   return (
-    <div className="space-y-6">
-      {/* Day tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-1">
-        {Array.from({ length: numberOfDays }, (_, i) => i + 1).map((day) => {
-          const isActive = activeDay === day;
-          const program = programs.find((p) => p.dayNumber === day);
-          const hasContent = !!program;
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        form.handleSubmit();
+      }}
+      className="space-y-4 sm:space-y-5"
+    >
+      {numberOfDays > 1 && (
+        <p className="text-xs text-muted-foreground">
+          {completedDays === 0
+            ? "No days configured yet — start with Day 1."
+            : completedDays === numberOfDays
+              ? `All ${numberOfDays} days have content.`
+              : `${completedDays} of ${numberOfDays} days have content.`}
+        </p>
+      )}
 
+      <div className="space-y-4">
+        {days.map((day) => {
+          const programForDay = programByDay.get(day);
           return (
-            <button
-              key={day}
-              type="button"
-              onClick={() => setActiveDay(day)}
-              className={`
-                relative flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium
-                transition-all duration-200 whitespace-nowrap
-                ${
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
-                }
-              `}
-            >
-              Day {day}
-              {hasContent && !isActive && (
-                <span className="h-1.5 w-1.5 rounded-full bg-primary/60" />
+            <form.AppField key={day} name={`days[${day - 1}].title`}>
+              {(field) => (
+                <DayProgram
+                  program={programForDay as any}
+                  dayNumber={day}
+                  tripId={initialData.id}
+                  startingLocation={startingLocationName}
+                  tripLocations={allTripLocations as any}
+                  titleValue={field.state.value}
+                  titleField={
+                    <field.TextField
+                      label="Title"
+                      description="Give this day a short name travellers will see."
+                      placeholder={`e.g., Day ${day} — Arrival & Welcome`}
+                      style="normal"
+                    />
+                  }
+                  onUpsertItinerary={(data, dayTitle) =>
+                    handleUpsertItinerary(day, data, dayTitle)
+                  }
+                  onDeleteItinerary={deleteItinerary}
+                  isUpsertingItinerary={isUpsertingItinerary}
+                  deletingItineraryId={deletingItineraryId}
+                />
               )}
-            </button>
+            </form.AppField>
           );
         })}
       </div>
 
-      {/* Active day content */}
-      <DayProgram
-        key={activeDay}
-        program={activeProgramData as any}
-        dayNumber={activeDay}
-        tripId={initialData.id}
-        startingLocation={startingLocationName}
-        tripLocations={allTripLocations as any}
-        onTitleChange={handleTitleChange}
-        onTitleBlur={handleTitleBlur}
-        titleValue={getTitle(activeDay)}
-        onUpsertItinerary={upsertItinerary}
-        onDeleteItinerary={deleteItinerary}
-        isUpsertingItinerary={isUpsertingItinerary}
-        deletingItineraryId={deletingItineraryId}
+      <StepperAction
+        pending={isPending}
+        changed={!isDefaultValue}
+        isNew={!initialData.id}
       />
-
-      <StepperAction pending={false} changed={false} isNew={false} />
-    </div>
+    </form>
   );
 }
