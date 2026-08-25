@@ -1,6 +1,4 @@
-import { useState, useCallback, memo } from "react";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { useState, useCallback, memo, type ReactNode } from "react";
 import {
   Card,
   CardContent,
@@ -25,14 +23,12 @@ interface DayProgramProps {
   tripId: string;
   startingLocation: string | null;
   tripLocations: MeetingPoint[];
-  onTitleChange: (dayNumber: number, title: string) => void;
-  onTitleBlur: (dayNumber: number, title: string) => void;
   titleValue: string;
-  onUpsertItinerary: (dayNumber: number, data: any) => Promise<any>;
+  titleField: ReactNode;
+  onUpsertItinerary: (data: any, dayTitle?: string) => Promise<any>;
   onDeleteItinerary: (id: string) => void;
   isUpsertingItinerary: boolean;
   deletingItineraryId: string | null;
-  isSavingTitle?: boolean;
 }
 
 const ITINERARY_TITLE = "Itinerary";
@@ -45,14 +41,12 @@ export const DayProgram = memo(function DayProgram({
   tripId: _tripId,
   startingLocation,
   tripLocations,
-  onTitleChange,
-  onTitleBlur,
   titleValue,
+  titleField,
   onUpsertItinerary,
   onDeleteItinerary,
   isUpsertingItinerary,
   deletingItineraryId,
-  isSavingTitle = false,
 }: DayProgramProps) {
   const [segmentDialogOpen, setSegmentDialogOpen] = useState(false);
   const [editingSegment, setEditingSegment] = useState<ItinerarySegment | null>(
@@ -69,23 +63,9 @@ export const DayProgram = memo(function DayProgram({
     setSegmentDialogOpen(true);
   }, []);
 
-  const handleTitleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      onTitleChange(dayNumber, e.target.value);
-    },
-    [onTitleChange, dayNumber],
-  );
-
-  const handleTitleBlur = useCallback(
-    (e: React.FocusEvent<HTMLInputElement>) => {
-      onTitleBlur(dayNumber, e.target.value);
-    },
-    [onTitleBlur, dayNumber],
-  );
-
   const handleUpsertForDay = useCallback(
-    (data: any) => onUpsertItinerary(dayNumber, data),
-    [onUpsertItinerary, dayNumber],
+    (data: any) => onUpsertItinerary(data, titleValue),
+    [onUpsertItinerary, titleValue],
   );
 
   return (
@@ -94,41 +74,11 @@ export const DayProgram = memo(function DayProgram({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             Day {dayNumber}
-            {isSavingTitle && (
-              <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-                <Spinner className="size-3" />
-                Saving…
-              </span>
-            )}
           </CardTitle>
           <CardDescription className="sr-only">
             Day {dayNumber} details
           </CardDescription>
-          <div className="pt-2">
-            <label
-              htmlFor={`day-title-${dayNumber}`}
-              className="text-sm font-medium tracking-tight sr-only"
-            >
-              Day {dayNumber} title
-            </label>
-            <Input
-              id={`day-title-${dayNumber}`}
-              type="text"
-              placeholder={`e.g., Day ${dayNumber} — Arrival & Welcome`}
-              value={titleValue}
-              onChange={handleTitleChange}
-              onBlur={handleTitleBlur}
-              autoComplete="off"
-              className="text-base sm:text-sm"
-              aria-describedby={`day-title-hint-${dayNumber}`}
-            />
-            <p
-              id={`day-title-hint-${dayNumber}`}
-              className="text-xs text-muted-foreground mt-1.5"
-            >
-              Give this day a short name travellers will see.
-            </p>
-          </div>
+          <div className="pt-2">{titleField}</div>
         </CardHeader>
 
         <CardContent className="space-y-3">
