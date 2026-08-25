@@ -92,7 +92,8 @@ export const DayProgram = memo(function DayProgram({
           </div>
 
           <ItineraryTimeline
-            startingLocation={startingLocation}
+            dayNumber={dayNumber}
+            startingLocation={dayNumber === 1 ? startingLocation : null}
             segments={program?.itineraries ?? EMPTY_ITINERARIES}
             onAddSegment={handleAddSegment}
             onEditSegment={handleEditSegment}

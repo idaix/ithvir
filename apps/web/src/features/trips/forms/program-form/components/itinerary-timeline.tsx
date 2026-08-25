@@ -40,6 +40,7 @@ export type ItinerarySegment = {
 };
 
 interface ItineraryTimelineProps {
+  dayNumber: number;
   startingLocation: string | null;
   segments: ItinerarySegment[];
   onAddSegment: () => void;
@@ -52,6 +53,7 @@ const STARTING_FALLBACK =
   "No meeting point set — add one in the Meeting & pickup step.";
 
 export const ItineraryTimeline = memo(function ItineraryTimeline({
+  dayNumber,
   startingLocation,
   segments,
   onAddSegment,
@@ -63,10 +65,16 @@ export const ItineraryTimeline = memo(function ItineraryTimeline({
   // All items should appear as completed so the separator is primary
   const activeStep = hasSegments ? segments.length + 1 : 1;
 
+  const isFirstDay = dayNumber === 1;
+  const startTitle = isFirstDay
+    ? "Starting point"
+    : `Start of Day ${dayNumber}`;
+  const startContent = isFirstDay && (startingLocation ?? STARTING_FALLBACK);
+
   return (
     <div className="space-y-4">
       <Timeline defaultValue={activeStep} className="w-full">
-        {/* Starting point */}
+        {/* Starting point — only Day 1 is tied to the declared meeting point */}
         <TimelineItem
           step={1}
           className="group-data-[orientation=vertical]/timeline:ms-8"
@@ -75,11 +83,11 @@ export const ItineraryTimeline = memo(function ItineraryTimeline({
             <TimelineSeparator />
             <TimelineIndicator />
             <TimelineTitle className="text-sm font-medium">
-              Starting point
+              {startTitle}
             </TimelineTitle>
           </TimelineHeader>
           <TimelineContent className="text-xs leading-relaxed">
-            {startingLocation ?? STARTING_FALLBACK}
+            {startContent}
           </TimelineContent>
         </TimelineItem>
 
@@ -102,7 +110,7 @@ export const ItineraryTimeline = memo(function ItineraryTimeline({
             <TimelineHeader>
               <TimelineSeparator />
               <TimelineIndicator />
-              <TimelineTitle>No segments yet</TimelineTitle>
+              <TimelineTitle>No activities added yet.</TimelineTitle>
             </TimelineHeader>
             <TimelineContent>
               Add your first activity for this day.
@@ -113,7 +121,7 @@ export const ItineraryTimeline = memo(function ItineraryTimeline({
 
       <Button variant="outline" size="sm" onClick={onAddSegment}>
         <PlusIcon className="size-3.5 mr-1.5" />
-        Add itinerary segment
+        Add Activity
       </Button>
     </div>
   );
@@ -140,10 +148,9 @@ const SegmentTimelineItem = memo(function SegmentTimelineItem({
     [onDelete, segment.id],
   );
 
-  const title = segment.title || "Untitled segment";
+  const description = segment.description || "Untitled segment";
   const cityName = segment.tripLocation.name;
   const timeLabel = segment.time ? formatTime(segment.time) : null;
-  const description = segment.description;
 
   return (
     <TimelineItem step={step}>
@@ -154,7 +161,7 @@ const SegmentTimelineItem = memo(function SegmentTimelineItem({
             {timeLabel}
           </TimelineDate>
         ) : null}
-        <TimelineTitle>{title}</TimelineTitle>
+        <TimelineTitle>{description}</TimelineTitle>
         <span className="text-xs text-muted-foreground">📍 {cityName}</span>
       </TimelineHeader>
 
@@ -162,16 +169,14 @@ const SegmentTimelineItem = memo(function SegmentTimelineItem({
       <TimelineSeparator />
 
       <TimelineContent>
-        {description && <p>{description}</p>}
-
-        <div className="mt-3 flex gap-1">
+        <div className="flex gap-1 pt-1">
           <ButtonGroup>
             <Button
               variant="outline"
               size="sm"
               onClick={handleEdit}
               disabled={isDeleting}
-              aria-label={`Edit segment ${title}`}
+              aria-label={`Edit segment ${description}`}
             >
               <Edit2Icon className="size-3.5" />
               Edit
@@ -184,10 +189,10 @@ const SegmentTimelineItem = memo(function SegmentTimelineItem({
                     variant="destructive-outline"
                     size="sm"
                     disabled={isDeleting}
-                    aria-label={`Delete segment ${title}`}
+                    aria-label={`Delete segment ${description}`}
                   >
                     <TrashIcon className="size-3.5" />
-                    Delete
+                    Remove
                   </Button>
                 }
               />
@@ -195,8 +200,8 @@ const SegmentTimelineItem = memo(function SegmentTimelineItem({
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete segment?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will remove &quot;{title}&quot; from the timeline. This
-                    cannot be undone.
+                    This will remove &quot;{description}&quot; from the
+                    timeline. This cannot be undone.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -205,7 +210,7 @@ const SegmentTimelineItem = memo(function SegmentTimelineItem({
                     variant="destructive"
                     onClick={handleDelete}
                   >
-                    Delete
+                    Yes, Remove
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
