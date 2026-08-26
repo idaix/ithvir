@@ -1,38 +1,38 @@
 {
-  "name": "ithvir",
-  "private": true,
-  "author": {
-    "name": "dxk"
-  },
-  "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "check": "biome check --write .",
-    "dev": "pnpm -r dev",
-    "build": "pnpm -r build",
-    "check-types": "pnpm -r check-types",
-    "dev:native": "pnpm --filter native dev",
-    "dev:web": "pnpm --filter web dev",
-    "dev:server": "pnpm --filter server dev",
-    "db:push": "pnpm --filter @ithvir/db db:push",
-    "db:studio": "pnpm --filter @ithvir/db db:studio",
-    "db:generate": "pnpm --filter @ithvir/db db:generate",
-    "db:migrate": "pnpm --filter @ithvir/db db:migrate",
-    "db:format": "pnpm --filter @ithvir/db db:format",
-    "auth:generate": "pnpm dlx @better-auth/cli@latest generate --config ./packages/auth/src/index.ts --output ./packages/db/prisma/schema/auth.prisma --yes",
-    "test:api": "pnpm --filter @ithvir/api test"
-  },
-  "dependencies": {
-    "dotenv": "catalog:",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "typescript": "catalog:",
-    "@biomejs/biome": "^2.2.0",
-    "@types/node": "^24.1.0"
-  },
-  "packageManager": "pnpm@11.9.0+sha512.bd682d5d03fe525ef7c9fd6780c6884d1e756ac4c9c9fe00c538782824310dcf90e3ddc4f53835f06dfaebd5085e41855e0bcbb3b60de2ac5bbab89e5036f03b"
+	"name": "ithvir",
+	"private": true,
+	"author": {
+		"name": "dxk"
+	},
+	"type": "module",
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"check": "biome check --write .",
+		"dev": "pnpm -r dev",
+		"build": "pnpm -r build",
+		"check-types": "pnpm -r check-types",
+		"dev:native": "pnpm --filter native dev",
+		"dev:web": "pnpm --filter web dev",
+		"dev:server": "pnpm --filter server dev",
+		"db:push": "pnpm --filter @ithvir/db db:push",
+		"db:studio": "pnpm --filter @ithvir/db db:studio",
+		"db:generate": "pnpm --filter @ithvir/db db:generate",
+		"db:migrate": "pnpm --filter @ithvir/db db:migrate",
+		"db:format": "pnpm --filter @ithvir/db db:format",
+		"auth:generate": "pnpm dlx @better-auth/cli@latest generate --config ./packages/auth/src/index.ts --output ./packages/db/prisma/schema/auth.prisma --yes",
+		"test:api": "pnpm --filter @ithvir/api test"
+	},
+	"dependencies": {
+		"dotenv": "catalog:",
+		"zod": "catalog:"
+	},
+	"devDependencies": {
+		"typescript": "catalog:",
+		"@biomejs/biome": "^2.2.0",
+		"@types/node": "^24.1.0"
+	},
+	"packageManager": "pnpm@11.9.0+sha512.bd682d5d03fe525ef7c9fd6780c6884d1e756ac4c9c9fe00c538782824310dcf90e3ddc4f53835f06dfaebd5085e41855e0bcbb3b60de2ac5bbab89e5036f03b"
 }

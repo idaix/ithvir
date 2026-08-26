@@ -4,12 +4,12 @@ import { useAuth } from "@better-auth-ui/react";
 import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
+import { OrganizationDangerZone } from "./organization-danger-zone";
 // import { OrganizationDangerZone } from "./organization-danger-zone";
 import { OrganizationProfile } from "./organization-profile";
-import { OrganizationDangerZone } from "./organization-danger-zone";
 
 export type OrganizationSettingsProps = {
-  className?: string;
+	className?: string;
 };
 
 /**
@@ -17,22 +17,22 @@ export type OrganizationSettingsProps = {
  * (`organizationCards`), then danger zone.
  */
 export function OrganizationSettings({
-  className,
-  ...props
+	className,
+	...props
 }: OrganizationSettingsProps & ComponentProps<"div">) {
-  const { plugins } = useAuth();
+	const { plugins } = useAuth();
 
-  return (
-    <div className={cn("flex flex-col gap-4 md:gap-6", className)} {...props}>
-      <OrganizationProfile />
+	return (
+		<div className={cn("flex flex-col gap-4 md:gap-6", className)} {...props}>
+			<OrganizationProfile />
 
-      {plugins.flatMap((plugin) =>
-        plugin.organizationCards?.map((Card, index) => (
-          <Card key={`${plugin.id}-${index.toString()}`} />
-        )),
-      )}
+			{plugins.flatMap((plugin) =>
+				plugin.organizationCards?.map((Card, index) => (
+					<Card key={`${plugin.id}-${index.toString()}`} />
+				)),
+			)}
 
-      {/* <OrganizationDangerZone /> */}
-    </div>
-  );
+			{/* <OrganizationDangerZone /> */}
+		</div>
+	);
 }

@@ -1,144 +1,144 @@
-"use client"
+"use client";
 
 import {
-  type ApiKeyAuthClient,
-  useAuth,
-  useAuthPlugin,
-  useCreateApiKey
-} from "@better-auth-ui/react"
-import { Key } from "lucide-react"
-import { type SyntheticEvent, useState } from "react"
+	type ApiKeyAuthClient,
+	useAuth,
+	useAuthPlugin,
+	useCreateApiKey,
+} from "@better-auth-ui/react";
+import { Key } from "lucide-react";
+import { type SyntheticEvent, useState } from "react";
 
 import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Field, FieldError } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Spinner } from "@/components/ui/spinner"
-import { apiKeyPlugin } from "@/lib/auth/api-key-plugin"
-import { NewApiKeyDialog } from "./new-api-key-dialog"
+	AlertDialog,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogMedia,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
+import { apiKeyPlugin } from "@/lib/auth/api-key-plugin";
+import { NewApiKeyDialog } from "./new-api-key-dialog";
 
 export type CreateApiKeyDialogProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Create an organization-owned key by passing the organization id. */
-  organizationId?: string
-}
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	/** Create an organization-owned key by passing the organization id. */
+	organizationId?: string;
+};
 
 export function CreateApiKeyDialog({
-  open,
-  onOpenChange,
-  organizationId
+	open,
+	onOpenChange,
+	organizationId,
 }: CreateApiKeyDialogProps) {
-  const { authClient, localization } = useAuth()
-  const { localization: apiKeyLocalization } = useAuthPlugin(apiKeyPlugin)
+	const { authClient, localization } = useAuth();
+	const { localization: apiKeyLocalization } = useAuthPlugin(apiKeyPlugin);
 
-  const { mutate: createApiKey, isPending: isCreating } = useCreateApiKey(
-    authClient as ApiKeyAuthClient
-  )
+	const { mutate: createApiKey, isPending: isCreating } = useCreateApiKey(
+		authClient as ApiKeyAuthClient,
+	);
 
-  const [isNewKeyDialogOpen, setIsNewKeyDialogOpen] = useState(false)
-  const [keyName, setKeyName] = useState<string | null>(null)
-  const [secretKey, setSecretKey] = useState<string | null>(null)
+	const [isNewKeyDialogOpen, setIsNewKeyDialogOpen] = useState(false);
+	const [keyName, setKeyName] = useState<string | null>(null);
+	const [secretKey, setSecretKey] = useState<string | null>(null);
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      setKeyName(null)
-      setSecretKey(null)
-    }
+	const handleOpenChange = (nextOpen: boolean) => {
+		if (!nextOpen) {
+			setKeyName(null);
+			setSecretKey(null);
+		}
 
-    onOpenChange(nextOpen)
-  }
+		onOpenChange(nextOpen);
+	};
 
-  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault()
+	const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
+		e.preventDefault();
 
-    const formData = new FormData(e.target as HTMLFormElement)
-    const name = (formData.get("name") as string).trim()
+		const formData = new FormData(e.target as HTMLFormElement);
+		const name = (formData.get("name") as string).trim();
 
-    const payload =
-      name || organizationId
-        ? {
-            ...(name ? { name } : {}),
-            ...(organizationId
-              ? { organizationId, configId: "organization" }
-              : {})
-          }
-        : undefined
+		const payload =
+			name || organizationId
+				? {
+						...(name ? { name } : {}),
+						...(organizationId
+							? { organizationId, configId: "organization" }
+							: {}),
+					}
+				: undefined;
 
-    createApiKey(payload, {
-      onSuccess: (result) => {
-        handleOpenChange(false)
-        setKeyName(name)
-        setSecretKey(result.key)
-        setIsNewKeyDialogOpen(true)
-      }
-    })
-  }
+		createApiKey(payload, {
+			onSuccess: (result) => {
+				handleOpenChange(false);
+				setKeyName(name);
+				setSecretKey(result.key);
+				setIsNewKeyDialogOpen(true);
+			},
+		});
+	};
 
-  return (
-    <>
-      <AlertDialog open={open} onOpenChange={handleOpenChange}>
-        <AlertDialogContent>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-            <AlertDialogHeader>
-              <AlertDialogMedia>
-                <Key />
-              </AlertDialogMedia>
+	return (
+		<>
+			<AlertDialog open={open} onOpenChange={handleOpenChange}>
+				<AlertDialogContent>
+					<form onSubmit={handleSubmit} className="flex flex-col gap-6">
+						<AlertDialogHeader>
+							<AlertDialogMedia>
+								<Key />
+							</AlertDialogMedia>
 
-              <AlertDialogTitle>
-                {apiKeyLocalization.createApiKey}
-              </AlertDialogTitle>
+							<AlertDialogTitle>
+								{apiKeyLocalization.createApiKey}
+							</AlertDialogTitle>
 
-              <AlertDialogDescription>
-                {apiKeyLocalization.apiKeysDescription}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
+							<AlertDialogDescription>
+								{apiKeyLocalization.apiKeysDescription}
+							</AlertDialogDescription>
+						</AlertDialogHeader>
 
-            <Field>
-              <Label htmlFor="api-key-name">{apiKeyLocalization.name}</Label>
+						<Field>
+							<Label htmlFor="api-key-name">{apiKeyLocalization.name}</Label>
 
-              <Input
-                id="api-key-name"
-                name="name"
-                autoFocus
-                placeholder={localization.settings.optional}
-                disabled={isCreating}
-              />
+							<Input
+								id="api-key-name"
+								name="name"
+								autoFocus
+								placeholder={localization.settings.optional}
+								disabled={isCreating}
+							/>
 
-              <FieldError />
-            </Field>
+							<FieldError />
+						</Field>
 
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={isCreating}>
-                {localization.settings.cancel}
-              </AlertDialogCancel>
+						<AlertDialogFooter>
+							<AlertDialogCancel disabled={isCreating}>
+								{localization.settings.cancel}
+							</AlertDialogCancel>
 
-              <Button type="submit" disabled={isCreating}>
-                {isCreating && <Spinner />}
+							<Button type="submit" disabled={isCreating}>
+								{isCreating && <Spinner />}
 
-                {apiKeyLocalization.createApiKey}
-              </Button>
-            </AlertDialogFooter>
-          </form>
-        </AlertDialogContent>
-      </AlertDialog>
+								{apiKeyLocalization.createApiKey}
+							</Button>
+						</AlertDialogFooter>
+					</form>
+				</AlertDialogContent>
+			</AlertDialog>
 
-      <NewApiKeyDialog
-        open={isNewKeyDialogOpen}
-        onOpenChange={setIsNewKeyDialogOpen}
-        secretKey={secretKey}
-        name={keyName}
-      />
-    </>
-  )
+			<NewApiKeyDialog
+				open={isNewKeyDialogOpen}
+				onOpenChange={setIsNewKeyDialogOpen}
+				secretKey={secretKey}
+				name={keyName}
+			/>
+		</>
+	);
 }

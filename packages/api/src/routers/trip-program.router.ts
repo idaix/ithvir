@@ -1,60 +1,62 @@
-import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
+import { organizationProcedure, publicProcedure, router } from "../index";
 import { TripProgramService } from "../services/trip.service";
 
 export const tripProgramRouter = router({
-  getByTripId: publicProcedure
-    .input(z.object({ tripId: z.string() }))
-    .query(async ({ input }) => {
-      return await TripProgramService.getByTripId(input.tripId);
-    }),
+	getByTripId: publicProcedure
+		.input(z.object({ tripId: z.string() }))
+		.query(async ({ input }) => {
+			return await TripProgramService.getByTripId(input.tripId);
+		}),
 
-  upsert: organizationProcedure
-    .input(
-      z.object({
-        tripId: z.string(),
-        dayNumber: z.number().int().positive(),
-        title: z.string().min(1),
-      })
-    )
-    .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.upsert(input, organizationId);
-    }),
+	upsert: organizationProcedure
+		.input(
+			z.object({
+				tripId: z.string(),
+				dayNumber: z.number().int().positive(),
+				title: z.string().min(1),
+			}),
+		)
+		.mutation(async ({ input, ctx }) => {
+			return await TripProgramService.upsert(input, ctx.organization.id);
+		}),
 
-  delete: organizationProcedure
-    .input(z.object({ id: z.string() }))
-    .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.delete(input.id, organizationId);
-    }),
+	delete: organizationProcedure
+		.input(z.object({ id: z.string() }))
+		.mutation(async ({ input, ctx }) => {
+			return await TripProgramService.delete(input.id, ctx.organization.id);
+		}),
 
-  // ─── Itinerary segment endpoints ─────────────────────────────────────────────
+	// ─── Itinerary segment endpoints ─────────────────────────────────────────────
 
-  upsertItinerary: organizationProcedure
-    .input(
-      z.object({
-        id: z.string().optional(),
-        programId: z.string(),
-        title: z.string().optional(),
-        description: z.string().optional(),
-        time: z.preprocess(
-          (arg) => (typeof arg === "string" ? new Date(arg) : arg),
-          z.date().optional(),
-        ),
-        locationId: z.string(),
-        order: z.number().int().nonnegative().optional(),
-      })
-    )
-    .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.upsertItinerary(input, organizationId);
-    }),
+	upsertItinerary: organizationProcedure
+		.input(
+			z.object({
+				id: z.string().optional(),
+				programId: z.string(),
+				title: z.string().optional(),
+				description: z.string().optional(),
+				time: z.preprocess(
+					(arg) => (typeof arg === "string" ? new Date(arg) : arg),
+					z.date().optional(),
+				),
+				locationId: z.string(),
+				order: z.number().int().nonnegative().optional(),
+			}),
+		)
+		.mutation(async ({ input, ctx }) => {
+			return await TripProgramService.upsertItinerary(
+				input,
+				ctx.organization.id,
+			);
+		}),
 
-  deleteItinerary: organizationProcedure
-    .input(z.object({ id: z.string() }))
-    .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.deleteItinerary(input.id, organizationId);
-    }),
+	deleteItinerary: organizationProcedure
+		.input(z.object({ id: z.string() }))
+		.mutation(async ({ input, ctx }) => {
+			return await TripProgramService.deleteItinerary(
+				input.id,
+				ctx.organization.id,
+			);
+		}),
 });

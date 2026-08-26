@@ -1,33 +1,33 @@
 {
-  "name": "@ithvir/db",
-  "type": "module",
-  "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    }
-  },
-  "scripts": {
-    "db:push": "prisma db push",
-    "db:studio": "prisma studio",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:validate": "prisma validate",
-    "db:format": "prisma format"
-  },
-  "devDependencies": {
-    "@ithvir/config": "workspace:*",
-    "@types/pg": "^8.11.11",
-    "prisma": "^7.8.0",
-    "typescript": "catalog:"
-  },
-  "dependencies": {
-    "@prisma/adapter-pg": "^7.8.0",
-    "@prisma/client": "catalog:",
-    "dotenv": "catalog:",
-    "pg": "^8.14.1",
-    "zod": "catalog:"
-  }
+	"name": "@ithvir/db",
+	"type": "module",
+	"exports": {
+		".": {
+			"default": "./src/index.ts"
+		},
+		"./*": {
+			"default": "./src/*.ts"
+		}
+	},
+	"scripts": {
+		"db:push": "prisma db push",
+		"db:studio": "prisma studio",
+		"db:generate": "prisma generate",
+		"db:migrate": "prisma migrate dev",
+		"db:validate": "prisma validate",
+		"db:format": "prisma format"
+	},
+	"devDependencies": {
+		"@ithvir/config": "workspace:*",
+		"@types/pg": "^8.11.11",
+		"prisma": "^7.8.0",
+		"typescript": "catalog:"
+	},
+	"dependencies": {
+		"@prisma/adapter-pg": "^7.8.0",
+		"@prisma/client": "catalog:",
+		"dotenv": "catalog:",
+		"pg": "^8.14.1",
+		"zod": "catalog:"
+	}
 }

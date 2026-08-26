@@ -12,7 +12,10 @@ const envSchema = z.object({
 export const getStorageEnv = () => {
 	const parsed = envSchema.safeParse(process.env);
 	if (!parsed.success) {
-		console.error("❌ Invalid Storage S3 environment variables:", parsed.error.flatten().fieldErrors);
+		console.error(
+			"❌ Invalid Storage S3 environment variables:",
+			parsed.error.flatten().fieldErrors,
+		);
 		throw new Error("Invalid Storage S3 environment variables");
 	}
 	return parsed.data;

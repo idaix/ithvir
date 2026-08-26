@@ -1,7 +1,7 @@
+export { CalendarForm } from "./calendar-form/calendar-form";
 export { TitleForm as GeneralInfo } from "./general-info-form/form";
-export { MediaForm as MediaForm } from "./media-form";
-export { CalendarForm as CalendarForm } from "./calendar-form/calendar-form";
-export { LocationsForm as LocationsForm } from "./location-form";
-export { PricingForm as PricingForm } from "./pricing-form";
-export { ProgramForm as ProgramForm } from "./program-form/program-form";
-export { PublishForm as PublishForm } from "./publish-form/publish-form";
+export { LocationsForm } from "./location-form";
+export { MediaForm } from "./media-form";
+export { PricingForm } from "./pricing-form";
+export { ProgramForm } from "./program-form/program-form";
+export { PublishForm } from "./publish-form/publish-form";

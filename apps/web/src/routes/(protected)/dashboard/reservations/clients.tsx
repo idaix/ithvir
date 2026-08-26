@@ -1,18 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useDashboardHeader } from "../route";
 import { useEffect } from "react";
 import ClientsDataTablePage from "@/features/dashboard-booking/clients-datatable";
+import { useDashboardHeader } from "../route";
 
 export const Route = createFileRoute(
-  "/(protected)/dashboard/reservations/clients",
+	"/(protected)/dashboard/reservations/clients",
 )({
-  component: RouteComponent,
+	component: RouteComponent,
 });
 
 function RouteComponent() {
-  const { setTitle } = useDashboardHeader();
-  useEffect(() => {
-    setTitle("My Clients");
-  }, [setTitle]);
-  return <ClientsDataTablePage />;
+	const { setTitle } = useDashboardHeader();
+	useEffect(() => {
+		setTitle("My Clients");
+	}, [setTitle]);
+	return <ClientsDataTablePage />;
 }

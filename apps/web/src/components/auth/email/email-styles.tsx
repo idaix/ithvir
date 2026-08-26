@@ -1,27 +1,27 @@
 export const defaultColors = {
-  light: {
-    background: "#F5F5F5",
-    border: "#E5E5E5",
-    card: "#FFFFFF",
-    cardForeground: "#0A0A0A",
-    foreground: "#262626",
-    muted: "#F5F5F5",
-    mutedForeground: "#737373",
-    primary: "#171717",
-    primaryForeground: "#FAFAFA"
-  },
-  dark: {
-    background: "#0A0A0A",
-    border: "#2E2E2E",
-    card: "#171717",
-    cardForeground: "#FAFAFA",
-    foreground: "#D4D4D4",
-    muted: "#212121",
-    mutedForeground: "#A1A1A1",
-    primary: "#E5E5E5",
-    primaryForeground: "#171717"
-  }
-}
+	light: {
+		background: "#F5F5F5",
+		border: "#E5E5E5",
+		card: "#FFFFFF",
+		cardForeground: "#0A0A0A",
+		foreground: "#262626",
+		muted: "#F5F5F5",
+		mutedForeground: "#737373",
+		primary: "#171717",
+		primaryForeground: "#FAFAFA",
+	},
+	dark: {
+		background: "#0A0A0A",
+		border: "#2E2E2E",
+		card: "#171717",
+		cardForeground: "#FAFAFA",
+		foreground: "#D4D4D4",
+		muted: "#212121",
+		mutedForeground: "#A1A1A1",
+		primary: "#E5E5E5",
+		primaryForeground: "#171717",
+	},
+};
 
 /**
  * Custom CSS class names for styling different parts of email templates.
@@ -29,19 +29,19 @@ export const defaultColors = {
  * Allows fine-grained control over the appearance of email components.
  */
 export type EmailClassNames = {
-  body?: string
-  container?: string
-  card?: string
-  logo?: string
-  title?: string
-  content?: string
-  button?: string
-  description?: string
-  separator?: string
-  link?: string
-  poweredBy?: string
-  codeBlock?: string
-}
+	body?: string;
+	container?: string;
+	card?: string;
+	logo?: string;
+	title?: string;
+	content?: string;
+	button?: string;
+	description?: string;
+	separator?: string;
+	link?: string;
+	poweredBy?: string;
+	codeBlock?: string;
+};
 
 /**
  * Custom color scheme configuration for email templates.
@@ -50,18 +50,18 @@ export type EmailClassNames = {
  * Any color not specified will fall back to the defaultColors values.
  */
 export type EmailColors = {
-  light?: Partial<typeof defaultColors.light>
-  dark?: Partial<typeof defaultColors.dark>
-}
+	light?: Partial<typeof defaultColors.light>;
+	dark?: Partial<typeof defaultColors.dark>;
+};
 
 /**
  * Props for the EmailStyles component.
  */
 interface EmailStylesProps {
-  /** Custom color scheme for light and dark modes */
-  colors?: EmailColors
-  /** Whether to enable dark mode support */
-  darkMode?: boolean
+	/** Custom color scheme for light and dark modes */
+	colors?: EmailColors;
+	/** Whether to enable dark mode support */
+	darkMode?: boolean;
 }
 
 /**
@@ -85,8 +85,8 @@ interface EmailStylesProps {
  * ```
  */
 export const EmailStyles = ({ colors, darkMode = true }: EmailStylesProps) => {
-  return (
-    <style type="text/css">{`
+	return (
+		<style type="text/css">{`
       .bg-background {
         background-color: ${colors?.light?.background || defaultColors.light.background} !important;
       }
@@ -122,8 +122,8 @@ export const EmailStyles = ({ colors, darkMode = true }: EmailStylesProps) => {
       }
 
       ${
-        darkMode
-          ? `@media (prefers-color-scheme: dark) {
+				darkMode
+					? `@media (prefers-color-scheme: dark) {
         .bg-background {
           background-color: ${colors?.dark?.background || defaultColors.dark.background} !important;
         }
@@ -161,10 +161,10 @@ export const EmailStyles = ({ colors, darkMode = true }: EmailStylesProps) => {
           box-shadow: none !important;
         }
       }`
-          : ""
-      }
+					: ""
+			}
     `}</style>
-  )
-}
+	);
+};
 
-export default EmailStyles
+export default EmailStyles;

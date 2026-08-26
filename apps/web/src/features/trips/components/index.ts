@@ -1,1 +1,1 @@
-export { Gallery } from"./gallery/carousel";
+export { Gallery } from "./gallery/carousel";

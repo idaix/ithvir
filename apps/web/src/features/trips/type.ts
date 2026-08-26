@@ -3,78 +3,78 @@ import type { RouterOutputs } from "@/utils/trpc";
 export type Trip = NonNullable<RouterOutputs["trip"]["getByTripId"]>;
 export type PointType = "MEETING_POINT" | "DROP_OFF_POINT" | "DESTINATION";
 export interface ITripForm {
-  initialData: Trip | null;
+	initialData: Trip | null;
 }
 
 export interface ITripInitialData {
-  initialData: Trip;
+	initialData: Trip;
 }
 
 export type Location = {
-  id?: string;
-  city: string | null;
-  address: string | null;
-  country: string | null;
-  longitude: number;
-  latitude: number;
+	id?: string;
+	city: string | null;
+	address: string | null;
+	country: string | null;
+	longitude: number;
+	latitude: number;
 };
 
 export type ExcursionLocation = {
-  id: string;
-  excursion: string;
-  location: Location;
-  pointType: PointType | string;
-  order: number;
-  time: string | null;
+	id: string;
+	excursion: string;
+	location: Location;
+	pointType: PointType | string;
+	order: number;
+	time: string | null;
 };
 
 export interface MeetingPointLocation {
-  id?: string;
-  city: string | null;
-  address: string | null;
-  longitude: string;
-  latitude: string;
-  country: string | null;
+	id?: string;
+	city: string | null;
+	address: string | null;
+	longitude: string;
+	latitude: string;
+	country: string | null;
 }
 
 export interface MeetingXPoint {
-  id: string;
-  name: string;
-  description: string | null;
-  locationId: string;
-  tripId: string;
-  type: PointType | string;
-  time: string | null;
-  order: number;
-  location: MeetingPointLocation;
+	id: string;
+	name: string;
+	description: string | null;
+	locationId: string;
+	tripId: string;
+	type: PointType | string;
+	time: string | null;
+	order: number;
+	location: MeetingPointLocation;
 }
 
 export interface MeetingPoint {
-  id: string;
-  name: string;
-  locationId: string;
-  type: PointType;
-  time: string | null;
-  description: string | null;
-  tripId: string;
-  order: number;
-  location: MeetingPointLocation;
+	id: string;
+	name: string;
+	locationId: string;
+	type: PointType;
+	time: string | null;
+	description: string | null;
+	tripId: string;
+	order: number;
+	location: MeetingPointLocation;
 }
 
 // The args shape shared between the form hook and the upsert hook
 export interface UpsertMeetingPointArgs {
-  tripId: string;
-  name: string;
-  location: {
-    id?: string;
-    city: string;
-    address: string | null;
-    longitude: number; // number going IN, string coming OUT of cache
-    latitude: number;
-    country: string | null;
-  };
-  time: Date;
-  description: string;
+	tripId: string;
+	name: string;
+	location: {
+		id?: string;
+		city: string;
+		address: string | null;
+		longitude: number; // number going IN, string coming OUT of cache
+		latitude: number;
+		country: string | null;
+	};
+	time: Date;
+	description: string;
 }
 
 export type TripSummary = RouterOutputs["trip"]["getByOrganization"][number];

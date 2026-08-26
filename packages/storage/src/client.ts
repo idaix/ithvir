@@ -5,7 +5,9 @@ export const getS3Client = () => {
 	const env = getStorageEnv();
 
 	if (!env.GARAGE_S3_ACCESS_KEY_ID || !env.GARAGE_S3_SECRET_ACCESS_KEY) {
-		throw new Error("Missing GARAGE_S3_ACCESS_KEY_ID or GARAGE_S3_SECRET_ACCESS_KEY in environment variables");
+		throw new Error(
+			"Missing GARAGE_S3_ACCESS_KEY_ID or GARAGE_S3_SECRET_ACCESS_KEY in environment variables",
+		);
 	}
 
 	return new S3Client({
