@@ -1,13 +1,13 @@
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import { TextField } from "./fields/text-field";
 import { PhoneField } from "./fields/phone-field";
+import { TextField } from "./fields/text-field";
 
 export const { fieldContext, useFieldContext, formContext, useFormContext } =
-  createFormHookContexts();
+	createFormHookContexts();
 
 export const { useAppForm } = createFormHook({
-  fieldComponents: { TextField, PhoneField },
-  formComponents: {},
-  fieldContext,
-  formContext,
+	fieldComponents: { TextField, PhoneField },
+	formComponents: {},
+	fieldContext,
+	formContext,
 });

@@ -12,7 +12,11 @@ import { getS3Bucket, getS3Client } from "./client";
  * @param buffer The file data as a Buffer
  * @param contentType The MIME type of the file
  */
-export const uploadBuffer = async (key: string, buffer: Buffer, contentType: string) => {
+export const uploadBuffer = async (
+	key: string,
+	buffer: Buffer,
+	contentType: string,
+) => {
 	const client = getS3Client();
 	const bucket = getS3Bucket();
 

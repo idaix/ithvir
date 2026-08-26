@@ -10,7 +10,11 @@ import { getS3Bucket, getS3Client } from "./client";
  * @param expiresIn Time in seconds until the URL expires (default: 900s / 15m)
  * @returns The presigned URL
  */
-export const generateUploadUrl = async (key: string, contentType: string, expiresIn = 900) => {
+export const generateUploadUrl = async (
+	key: string,
+	contentType: string,
+	expiresIn = 900,
+) => {
 	const client = getS3Client();
 	const bucket = getS3Bucket();
 

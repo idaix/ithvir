@@ -1,36 +1,36 @@
 {
-  "name": "@ithvir/api",
-  "exports": {
-    ".": {
-      "default": "./src/index.ts"
-    },
-    "./*": {
-      "default": "./src/*.ts"
-    }
-  },
-  "type": "module",
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
-  },
-  "devDependencies": {
-    "@ithvir/config": "workspace:*",
-    "@vitest/coverage-v8": "^4.1.9",
-    "vitest": "^4.1.9",
-    "vitest-mock-extended": "^4.0.0"
-  },
-  "dependencies": {
-    "@ithvir/auth": "workspace:*",
-    "@ithvir/db": "workspace:*",
-    "@ithvir/storage": "workspace:*",
-    "@prisma/client": "catalog:",
-    "@trpc/client": "catalog:",
-    "@trpc/server": "catalog:",
-    "better-auth": "catalog:",
-    "dotenv": "catalog:",
-    "libphonenumber-js": "1.13.7",
-    "typescript": "^5",
-    "zod": "catalog:"
-  }
+	"name": "@ithvir/api",
+	"exports": {
+		".": {
+			"default": "./src/index.ts"
+		},
+		"./*": {
+			"default": "./src/*.ts"
+		}
+	},
+	"type": "module",
+	"scripts": {
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"test:coverage": "vitest run --coverage"
+	},
+	"devDependencies": {
+		"@ithvir/config": "workspace:*",
+		"@vitest/coverage-v8": "^4.1.9",
+		"vitest": "^4.1.9",
+		"vitest-mock-extended": "^4.0.0"
+	},
+	"dependencies": {
+		"@ithvir/auth": "workspace:*",
+		"@ithvir/db": "workspace:*",
+		"@ithvir/storage": "workspace:*",
+		"@prisma/client": "catalog:",
+		"@trpc/client": "catalog:",
+		"@trpc/server": "catalog:",
+		"better-auth": "catalog:",
+		"dotenv": "catalog:",
+		"libphonenumber-js": "1.13.7",
+		"typescript": "^5",
+		"zod": "catalog:"
+	}
 }

@@ -1,563 +1,563 @@
 import prisma, {
-  BookingStatus,
-  ActorType,
-  CalendarStatus,
-  TripStatus,
-  Prisma,
+	ActorType,
+	BookingStatus,
+	CalendarStatus,
+	Prisma,
+	TripStatus,
 } from "@ithvir/db";
 import { TRPCError } from "@trpc/server";
 
 export type CreateBookingInput = {
-  calendarId: string;
-  fullName: string;
-  phone: string;
-  email: string;
-  participants: {
-    priceId: string;
-    quantity: number;
-  }[];
-  addons: {
-    addonId: string;
-    quantity: number;
-  }[];
+	calendarId: string;
+	fullName: string;
+	phone: string;
+	email: string;
+	participants: {
+		priceId: string;
+		quantity: number;
+	}[];
+	addons: {
+		addonId: string;
+		quantity: number;
+	}[];
 };
 
 export type UpdateBookingStatusInput = {
-  bookingId: string;
-  toStatus: BookingStatus;
-  actorId: string;
-  reason?: string;
+	bookingId: string;
+	toStatus: BookingStatus;
+	actorId: string;
+	reason?: string;
 };
 
 export const BookingService = {
-  async getById(bookingId: string, organizationId: string) {
-    const booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: {
-        calendar: {
-          include: {
-            trip: {
-              select: {
-                id: true,
-                organizationId: true,
-                title: true,
-              },
-            },
-          },
-        },
-        participants: true,
-        addons: true,
-        events: {
-          orderBy: { createdAt: "desc" },
-        },
-      },
-    });
+	async getById(bookingId: string, organizationId: string) {
+		const booking = await prisma.booking.findUnique({
+			where: { id: bookingId },
+			include: {
+				calendar: {
+					include: {
+						trip: {
+							select: {
+								id: true,
+								organizationId: true,
+								title: true,
+							},
+						},
+					},
+				},
+				participants: true,
+				addons: true,
+				events: {
+					orderBy: { createdAt: "desc" },
+				},
+			},
+		});
 
-    if (!booking) {
-      throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });
-    }
+		if (!booking) {
+			throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });
+		}
 
-    if (booking.calendar.trip.organizationId !== organizationId) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "You do not have access to this booking",
-      });
-    }
+		if (booking.calendar.trip.organizationId !== organizationId) {
+			throw new TRPCError({
+				code: "FORBIDDEN",
+				message: "You do not have access to this booking",
+			});
+		}
 
-    return booking;
-  },
+		return booking;
+	},
 
-  async listByOrganization(
-    organizationId: string,
-    filters?: { status?: BookingStatus },
-  ) {
-    return await prisma.booking.findMany({
-      where: {
-        calendar: {
-          trip: {
-            organizationId,
-          },
-        },
-        status: filters?.status,
-      },
-      include: {
-        calendar: {
-          include: {
-            trip: {
-              select: {
-                organization: {
-                  select: {
-                    slug: true,
-                  },
-                },
-                title: true,
-                id: true,
-                slug: true,
-                status: true,
-                medias: {
-                  select: {
-                    url: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "desc" },
-    });
-  },
+	async listByOrganization(
+		organizationId: string,
+		filters?: { status?: BookingStatus },
+	) {
+		return await prisma.booking.findMany({
+			where: {
+				calendar: {
+					trip: {
+						organizationId,
+					},
+				},
+				status: filters?.status,
+			},
+			include: {
+				calendar: {
+					include: {
+						trip: {
+							select: {
+								organization: {
+									select: {
+										slug: true,
+									},
+								},
+								title: true,
+								id: true,
+								slug: true,
+								status: true,
+								medias: {
+									select: {
+										url: true,
+									},
+								},
+							},
+						},
+					},
+				},
+			},
+			orderBy: { createdAt: "desc" },
+		});
+	},
 
-  async create(input: CreateBookingInput) {
-    const { calendarId, fullName, phone, email, participants, addons } = input;
+	async create(input: CreateBookingInput) {
+		const { calendarId, fullName, phone, email, participants, addons } = input;
 
-    // 1. Fetch calendar details and associated trip prices/addons
-    const calendar = await prisma.tripCalendar.findUnique({
-      where: { id: calendarId },
-      include: {
-        trip: {
-          include: {
-            prices: true,
-            addons: true,
-          },
-        },
-      },
-    });
+		// 1. Fetch calendar details and associated trip prices/addons
+		const calendar = await prisma.tripCalendar.findUnique({
+			where: { id: calendarId },
+			include: {
+				trip: {
+					include: {
+						prices: true,
+						addons: true,
+					},
+				},
+			},
+		});
 
-    if (!calendar) {
-      throw new TRPCError({
-        code: "NOT_FOUND",
-        message: "Trip schedule not found",
-      });
-    }
+		if (!calendar) {
+			throw new TRPCError({
+				code: "NOT_FOUND",
+				message: "Trip schedule not found",
+			});
+		}
 
-    if (calendar.status === CalendarStatus.CANCELLED) {
-      throw new TRPCError({
-        code: "PRECONDITION_FAILED",
-        message: "Schedule cancelled",
-      });
-    }
+		if (calendar.status === CalendarStatus.CANCELLED) {
+			throw new TRPCError({
+				code: "PRECONDITION_FAILED",
+				message: "Schedule cancelled",
+			});
+		}
 
-    if (calendar.startingDate < new Date()) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Cannot book a trip that has already started or departed",
-      });
-    }
+		if (calendar.startingDate < new Date()) {
+			throw new TRPCError({
+				code: "BAD_REQUEST",
+				message: "Cannot book a trip that has already started or departed",
+			});
+		}
 
-    // 2. Validate participants and addons, calculating totals
-    let totalParticipants = 0;
-    let totalAmount = new Prisma.Decimal(0);
+		// 2. Validate participants and addons, calculating totals
+		let totalParticipants = 0;
+		let totalAmount = new Prisma.Decimal(0);
 
-    const participantDataToCreate: Omit<
-      Prisma.BookingParticipantCreateManyBookingInput,
-      "bookingId"
-    >[] = [];
+		const participantDataToCreate: Omit<
+			Prisma.BookingParticipantCreateManyBookingInput,
+			"bookingId"
+		>[] = [];
 
-    const addonDataToCreate: Omit<
-      Prisma.BookingAddonCreateManyBookingInput,
-      "bookingId"
-    >[] = [];
+		const addonDataToCreate: Omit<
+			Prisma.BookingAddonCreateManyBookingInput,
+			"bookingId"
+		>[] = [];
 
-    // Match participant selections
-    for (const p of participants) {
-      if (p.quantity <= 0) continue;
-      const tripPrice = calendar.trip.prices.find((tp) => tp.id === p.priceId);
-      if (!tripPrice) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: `Pricing option ${p.priceId} is invalid for this trip`,
-        });
-      }
+		// Match participant selections
+		for (const p of participants) {
+			if (p.quantity <= 0) continue;
+			const tripPrice = calendar.trip.prices.find((tp) => tp.id === p.priceId);
+			if (!tripPrice) {
+				throw new TRPCError({
+					code: "BAD_REQUEST",
+					message: `Pricing option ${p.priceId} is invalid for this trip`,
+				});
+			}
 
-      const unitPrice = new Prisma.Decimal(tripPrice.price);
-      const subtotal = unitPrice.mul(p.quantity);
+			const unitPrice = new Prisma.Decimal(tripPrice.price);
+			const subtotal = unitPrice.mul(p.quantity);
 
-      totalParticipants += p.quantity;
-      totalAmount = totalAmount.add(subtotal);
+			totalParticipants += p.quantity;
+			totalAmount = totalAmount.add(subtotal);
 
-      participantDataToCreate.push({
-        priceId: tripPrice.id,
-        label: tripPrice.name,
-        unitPrice,
-        quantity: p.quantity,
-        subtotal,
-      });
-    }
+			participantDataToCreate.push({
+				priceId: tripPrice.id,
+				label: tripPrice.name,
+				unitPrice,
+				quantity: p.quantity,
+				subtotal,
+			});
+		}
 
-    if (totalParticipants <= 0) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "You must select at least one participant",
-      });
-    }
+		if (totalParticipants <= 0) {
+			throw new TRPCError({
+				code: "BAD_REQUEST",
+				message: "You must select at least one participant",
+			});
+		}
 
-    // Match addon selections
-    for (const a of addons) {
-      if (a.quantity <= 0) continue;
-      const tripAddon = calendar.trip.addons.find((ta) => ta.id === a.addonId);
-      if (!tripAddon) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: `Addon option ${a.addonId} is invalid for this trip`,
-        });
-      }
+		// Match addon selections
+		for (const a of addons) {
+			if (a.quantity <= 0) continue;
+			const tripAddon = calendar.trip.addons.find((ta) => ta.id === a.addonId);
+			if (!tripAddon) {
+				throw new TRPCError({
+					code: "BAD_REQUEST",
+					message: `Addon option ${a.addonId} is invalid for this trip`,
+				});
+			}
 
-      const unitPrice = new Prisma.Decimal(tripAddon.price);
-      const subtotal = unitPrice.mul(a.quantity);
+			const unitPrice = new Prisma.Decimal(tripAddon.price);
+			const subtotal = unitPrice.mul(a.quantity);
 
-      totalAmount = totalAmount.add(subtotal);
+			totalAmount = totalAmount.add(subtotal);
 
-      addonDataToCreate.push({
-        addonId: tripAddon.id,
-        label: tripAddon.label,
-        unitPrice,
-        quantity: a.quantity,
-        subtotal,
-      });
-    }
+			addonDataToCreate.push({
+				addonId: tripAddon.id,
+				label: tripAddon.label,
+				unitPrice,
+				quantity: a.quantity,
+				subtotal,
+			});
+		}
 
-    // 3. Create the booking under PENDING status inside a transaction
-    return await prisma.$transaction(async (tx) => {
-      const booking = await tx.booking.create({
-        data: {
-          calendarId,
-          fullName: fullName.trim(),
-          phone: phone.trim(),
-          email: email.trim().toLowerCase(),
-          status: BookingStatus.PENDING,
-          totalParticipants,
-          totalAmount,
-        },
-      });
+		// 3. Create the booking under PENDING status inside a transaction
+		return await prisma.$transaction(async (tx) => {
+			const booking = await tx.booking.create({
+				data: {
+					calendarId,
+					fullName: fullName.trim(),
+					phone: phone.trim(),
+					email: email.trim().toLowerCase(),
+					status: BookingStatus.PENDING,
+					totalParticipants,
+					totalAmount,
+				},
+			});
 
-      if (participantDataToCreate.length > 0) {
-        await tx.bookingParticipant.createMany({
-          data: participantDataToCreate.map((p) => ({
-            ...p,
-            bookingId: booking.id,
-          })),
-        });
-      }
+			if (participantDataToCreate.length > 0) {
+				await tx.bookingParticipant.createMany({
+					data: participantDataToCreate.map((p) => ({
+						...p,
+						bookingId: booking.id,
+					})),
+				});
+			}
 
-      if (addonDataToCreate.length > 0) {
-        await tx.bookingAddon.createMany({
-          data: addonDataToCreate.map((a) => ({
-            ...a,
-            bookingId: booking.id,
-          })),
-        });
-      }
+			if (addonDataToCreate.length > 0) {
+				await tx.bookingAddon.createMany({
+					data: addonDataToCreate.map((a) => ({
+						...a,
+						bookingId: booking.id,
+					})),
+				});
+			}
 
-      // Log initial submission status event
-      await tx.bookingStatusEvent.create({
-        data: {
-          bookingId: booking.id,
-          fromStatus: null,
-          toStatus: BookingStatus.PENDING,
-          actorType: ActorType.GUEST,
-          reason: "Booking submitted by guest",
-        },
-      });
+			// Log initial submission status event
+			await tx.bookingStatusEvent.create({
+				data: {
+					bookingId: booking.id,
+					fromStatus: null,
+					toStatus: BookingStatus.PENDING,
+					actorType: ActorType.GUEST,
+					reason: "Booking submitted by guest",
+				},
+			});
 
-      return booking;
-    });
-  },
+			return booking;
+		});
+	},
 
-  async updateStatus(input: UpdateBookingStatusInput) {
-    const { bookingId, toStatus, actorId, reason } = input;
+	async updateStatus(input: UpdateBookingStatusInput) {
+		const { bookingId, toStatus, actorId, reason } = input;
 
-    return await prisma.$transaction(async (tx) => {
-      // 1. Fetch current booking details
-      const booking = await tx.booking.findUnique({
-        where: { id: bookingId },
-        include: {
-          calendar: {
-            include: {
-              trip: {
-                select: {
-                  id: true,
-                  status: true,
-                  organizationId: true,
-                },
-              },
-            },
-          },
-        },
-      });
+		return await prisma.$transaction(async (tx) => {
+			// 1. Fetch current booking details
+			const booking = await tx.booking.findUnique({
+				where: { id: bookingId },
+				include: {
+					calendar: {
+						include: {
+							trip: {
+								select: {
+									id: true,
+									status: true,
+									organizationId: true,
+								},
+							},
+						},
+					},
+				},
+			});
 
-      if (!booking) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Booking not found",
-        });
-      }
+			if (!booking) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Booking not found",
+				});
+			}
 
-      const fromStatus = booking.status;
+			const fromStatus = booking.status;
 
-      // Idempotent guard
-      if (fromStatus === toStatus) {
-        return booking;
-      }
+			// Idempotent guard
+			if (fromStatus === toStatus) {
+				return booking;
+			}
 
-      // Check if activity is started / draft / cancelled for confirm/cancel actions
-      if (
-        toStatus === BookingStatus.CONFIRMED ||
-        toStatus === BookingStatus.CANCELLED
-      ) {
-        const isStarted = booking.calendar.startingDate < new Date();
-        const isDraft = booking.calendar.trip.status === TripStatus.DRAFT;
-        const isCancelled =
-          booking.calendar.status === CalendarStatus.CANCELLED;
+			// Check if activity is started / draft / cancelled for confirm/cancel actions
+			if (
+				toStatus === BookingStatus.CONFIRMED ||
+				toStatus === BookingStatus.CANCELLED
+			) {
+				const isStarted = booking.calendar.startingDate < new Date();
+				const isDraft = booking.calendar.trip.status === TripStatus.DRAFT;
+				const isCancelled =
+					booking.calendar.status === CalendarStatus.CANCELLED;
 
-        if (isStarted) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message:
-              "Cannot confirm or cancel a booking for an activity that has already started",
-          });
-        }
-        if (isDraft) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Cannot confirm or cancel a booking for a draft activity",
-          });
-        }
-        if (isCancelled) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message:
-              "Cannot confirm or cancel a booking for a cancelled activity date",
-          });
-        }
-      }
+				if (isStarted) {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message:
+							"Cannot confirm or cancel a booking for an activity that has already started",
+					});
+				}
+				if (isDraft) {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message: "Cannot confirm or cancel a booking for a draft activity",
+					});
+				}
+				if (isCancelled) {
+					throw new TRPCError({
+						code: "BAD_REQUEST",
+						message:
+							"Cannot confirm or cancel a booking for a cancelled activity date",
+					});
+				}
+			}
 
-      const calendarId = booking.calendarId;
+			const calendarId = booking.calendarId;
 
-      // 2. Perform Row locking on the calendar row
-      const [calendarLock] = await tx.$queryRaw<
-        [{ id: string; places: number; status: string }]
-      >`
+			// 2. Perform Row locking on the calendar row
+			const [calendarLock] = await tx.$queryRaw<
+				[{ id: string; places: number; status: string }]
+			>`
         SELECT "id", "places", "status" FROM "trip_calendar"
         WHERE "id" = ${calendarId}
         FOR UPDATE
       `;
 
-      if (!calendarLock) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Associated calendar date not found",
-        });
-      }
+			if (!calendarLock) {
+				throw new TRPCError({
+					code: "NOT_FOUND",
+					message: "Associated calendar date not found",
+				});
+			}
 
-      // 3. Concurrency / Capacity checks
-      const isCurrentlyConfirmed = fromStatus === BookingStatus.CONFIRMED;
-      const isTransitioningToConfirmed = toStatus === BookingStatus.CONFIRMED;
+			// 3. Concurrency / Capacity checks
+			const isCurrentlyConfirmed = fromStatus === BookingStatus.CONFIRMED;
+			const isTransitioningToConfirmed = toStatus === BookingStatus.CONFIRMED;
 
-      // Aggregate confirmed participants (excluding this booking to avoid double counting if it's already confirmed)
-      const confirmedAgg = await tx.booking.aggregate({
-        where: {
-          calendarId,
-          status: BookingStatus.CONFIRMED,
-          id: { not: bookingId },
-        },
-        _sum: { totalParticipants: true },
-      });
-      const currentConfirmedCount = confirmedAgg._sum.totalParticipants ?? 0;
+			// Aggregate confirmed participants (excluding this booking to avoid double counting if it's already confirmed)
+			const confirmedAgg = await tx.booking.aggregate({
+				where: {
+					calendarId,
+					status: BookingStatus.CONFIRMED,
+					id: { not: bookingId },
+				},
+				_sum: { totalParticipants: true },
+			});
+			const currentConfirmedCount = confirmedAgg._sum.totalParticipants ?? 0;
 
-      // Check if confirming this booking would exceed capacity
-      if (isTransitioningToConfirmed) {
-        if (calendarLock.status === CalendarStatus.CANCELLED) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Cannot confirm a booking for a cancelled trip date",
-          });
-        }
+			// Check if confirming this booking would exceed capacity
+			if (isTransitioningToConfirmed) {
+				if (calendarLock.status === CalendarStatus.CANCELLED) {
+					throw new TRPCError({
+						code: "PRECONDITION_FAILED",
+						message: "Cannot confirm a booking for a cancelled trip date",
+					});
+				}
 
-        const potentialTotal =
-          currentConfirmedCount + booking.totalParticipants;
-        if (potentialTotal > calendarLock.places) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: `Overbooking blocked. Capacity: ${calendarLock.places}, currently confirmed: ${currentConfirmedCount}, booking size: ${booking.totalParticipants}`,
-          });
-        }
+				const potentialTotal =
+					currentConfirmedCount + booking.totalParticipants;
+				if (potentialTotal > calendarLock.places) {
+					throw new TRPCError({
+						code: "CONFLICT",
+						message: `Overbooking blocked. Capacity: ${calendarLock.places}, currently confirmed: ${currentConfirmedCount}, booking size: ${booking.totalParticipants}`,
+					});
+				}
 
-        // If capacity is reached exactly, set calendar to FULL
-        if (potentialTotal === calendarLock.places) {
-          await tx.tripCalendar.update({
-            where: { id: calendarId },
-            data: { status: CalendarStatus.FULL },
-          });
-        }
-      }
+				// If capacity is reached exactly, set calendar to FULL
+				if (potentialTotal === calendarLock.places) {
+					await tx.tripCalendar.update({
+						where: { id: calendarId },
+						data: { status: CalendarStatus.FULL },
+					});
+				}
+			}
 
-      // If we are freeing up seats from a CONFIRMED booking
-      if (isCurrentlyConfirmed && !isTransitioningToConfirmed) {
-        const potentialTotal = currentConfirmedCount; // this booking is removed from the confirmed count
-        if (potentialTotal < calendarLock.places) {
-          // If it was marked FULL, restore to ACTIVE
-          const calendarCurrentStatus = await tx.tripCalendar.findUnique({
-            where: { id: calendarId },
-            select: { status: true },
-          });
+			// If we are freeing up seats from a CONFIRMED booking
+			if (isCurrentlyConfirmed && !isTransitioningToConfirmed) {
+				const potentialTotal = currentConfirmedCount; // this booking is removed from the confirmed count
+				if (potentialTotal < calendarLock.places) {
+					// If it was marked FULL, restore to ACTIVE
+					const calendarCurrentStatus = await tx.tripCalendar.findUnique({
+						where: { id: calendarId },
+						select: { status: true },
+					});
 
-          if (calendarCurrentStatus?.status === CalendarStatus.FULL) {
-            await tx.tripCalendar.update({
-              where: { id: calendarId },
-              data: { status: CalendarStatus.ACTIVE },
-            });
-          }
-        }
-      }
+					if (calendarCurrentStatus?.status === CalendarStatus.FULL) {
+						await tx.tripCalendar.update({
+							where: { id: calendarId },
+							data: { status: CalendarStatus.ACTIVE },
+						});
+					}
+				}
+			}
 
-      // 4. Refund calculation (cancellation policy checks)
-      let metadata: string | undefined = undefined;
-      if (isCurrentlyConfirmed && toStatus === BookingStatus.CANCELLED) {
-        const now = new Date();
-        const daysDiff = Math.ceil(
-          (booking.calendar.startingDate.getTime() - now.getTime()) /
-            (1000 * 60 * 60 * 24),
-        );
+			// 4. Refund calculation (cancellation policy checks)
+			let metadata: string | undefined;
+			if (isCurrentlyConfirmed && toStatus === BookingStatus.CANCELLED) {
+				const now = new Date();
+				const daysDiff = Math.ceil(
+					(booking.calendar.startingDate.getTime() - now.getTime()) /
+						(1000 * 60 * 60 * 24),
+				);
 
-        // Fetch cancellation policies
-        const policies = await tx.cancellationPolicy.findMany({
-          where: { tripId: booking.calendar.tripId },
-          orderBy: { daysBefore: "desc" },
-        });
+				// Fetch cancellation policies
+				const policies = await tx.cancellationPolicy.findMany({
+					where: { tripId: booking.calendar.tripId },
+					orderBy: { daysBefore: "desc" },
+				});
 
-        // Find the matching policy rule
-        // The policy applies if the guest cancels at least policy.daysBefore prior to the starting date.
-        // We find the largest daysBefore that is <= daysDiff
-        const matchedPolicy = policies.find((p) => daysDiff >= p.daysBefore);
+				// Find the matching policy rule
+				// The policy applies if the guest cancels at least policy.daysBefore prior to the starting date.
+				// We find the largest daysBefore that is <= daysDiff
+				const matchedPolicy = policies.find((p) => daysDiff >= p.daysBefore);
 
-        const refundPercent = matchedPolicy
-          ? new Prisma.Decimal(matchedPolicy.refundPercent)
-          : new Prisma.Decimal(0);
-        const refundAmount = booking.totalAmount.mul(refundPercent).div(100);
+				const refundPercent = matchedPolicy
+					? new Prisma.Decimal(matchedPolicy.refundPercent)
+					: new Prisma.Decimal(0);
+				const refundAmount = booking.totalAmount.mul(refundPercent).div(100);
 
-        metadata = JSON.stringify({
-          daysBeforeDeparture: daysDiff,
-          refundPercent: refundPercent.toString(),
-          refundAmount: refundAmount.toString(),
-        });
-      }
+				metadata = JSON.stringify({
+					daysBeforeDeparture: daysDiff,
+					refundPercent: refundPercent.toString(),
+					refundAmount: refundAmount.toString(),
+				});
+			}
 
-      // 5. Apply status change and log status event
-      const updatedBooking = await tx.booking.update({
-        where: { id: bookingId },
-        data: { status: toStatus },
-      });
+			// 5. Apply status change and log status event
+			const updatedBooking = await tx.booking.update({
+				where: { id: bookingId },
+				data: { status: toStatus },
+			});
 
-      await tx.bookingStatusEvent.create({
-        data: {
-          bookingId,
-          fromStatus,
-          toStatus,
-          actorType: ActorType.ORG_MEMBER,
-          actorId,
-          reason: reason || `Status changed from ${fromStatus} to ${toStatus}`,
-          metadata,
-        },
-      });
+			await tx.bookingStatusEvent.create({
+				data: {
+					bookingId,
+					fromStatus,
+					toStatus,
+					actorType: ActorType.ORG_MEMBER,
+					actorId,
+					reason: reason || `Status changed from ${fromStatus} to ${toStatus}`,
+					metadata,
+				},
+			});
 
-      return updatedBooking;
-    });
-  },
+			return updatedBooking;
+		});
+	},
 
-  async listClients(
-    organizationId: string,
-    filters?: {
-      search?: string;
-    },
-  ) {
-    const bookings = await prisma.booking.findMany({
-      where: {
-        calendar: {
-          trip: {
-            organizationId,
-          },
-        },
-        ...(filters?.search && {
-          OR: [
-            {
-              fullName: {
-                contains: filters.search,
-                mode: "insensitive",
-              },
-            },
-            {
-              phone: {
-                contains: filters.search,
-              },
-            },
-            {
-              email: {
-                contains: filters.search,
-                mode: "insensitive",
-              },
-            },
-          ],
-        }),
-      },
-      select: {
-        id: true,
-        fullName: true,
-        phone: true,
-        email: true,
-        createdAt: true,
-        status: true,
-        totalParticipants: true,
-        totalAmount: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+	async listClients(
+		organizationId: string,
+		filters?: {
+			search?: string;
+		},
+	) {
+		const bookings = await prisma.booking.findMany({
+			where: {
+				calendar: {
+					trip: {
+						organizationId,
+					},
+				},
+				...(filters?.search && {
+					OR: [
+						{
+							fullName: {
+								contains: filters.search,
+								mode: "insensitive",
+							},
+						},
+						{
+							phone: {
+								contains: filters.search,
+							},
+						},
+						{
+							email: {
+								contains: filters.search,
+								mode: "insensitive",
+							},
+						},
+					],
+				}),
+			},
+			select: {
+				id: true,
+				fullName: true,
+				phone: true,
+				email: true,
+				createdAt: true,
+				status: true,
+				totalParticipants: true,
+				totalAmount: true,
+			},
+			orderBy: {
+				createdAt: "desc",
+			},
+		});
 
-    const clients = new Map<
-      string,
-      {
-        id: string;
-        fullName: string;
-        phone: string;
-        email: string | null;
-        bookingsCount: number;
-        totalSpent: Prisma.Decimal;
-        lastBookingAt: Date;
-      }
-    >();
+		const clients = new Map<
+			string,
+			{
+				id: string;
+				fullName: string;
+				phone: string;
+				email: string | null;
+				bookingsCount: number;
+				totalSpent: Prisma.Decimal;
+				lastBookingAt: Date;
+			}
+		>();
 
-    for (const booking of bookings) {
-      const key = booking.phone;
+		for (const booking of bookings) {
+			const key = booking.phone;
 
-      const existing = clients.get(key);
+			const existing = clients.get(key);
 
-      if (!existing) {
-        clients.set(key, {
-          id: booking.id,
-          fullName: booking.fullName,
-          phone: booking.phone,
-          email: booking.email,
-          bookingsCount: 1,
-          totalSpent: booking.totalAmount,
-          lastBookingAt: booking.createdAt,
-        });
-      } else {
-        existing.bookingsCount++;
-        existing.totalSpent = existing.totalSpent.add(booking.totalAmount);
+			if (!existing) {
+				clients.set(key, {
+					id: booking.id,
+					fullName: booking.fullName,
+					phone: booking.phone,
+					email: booking.email,
+					bookingsCount: 1,
+					totalSpent: booking.totalAmount,
+					lastBookingAt: booking.createdAt,
+				});
+			} else {
+				existing.bookingsCount++;
+				existing.totalSpent = existing.totalSpent.add(booking.totalAmount);
 
-        // keep latest name/email
-        if (booking.createdAt > existing.lastBookingAt) {
-          existing.fullName = booking.fullName;
-          existing.email = booking.email;
-          existing.lastBookingAt = booking.createdAt;
-        }
-      }
-    }
+				// keep latest name/email
+				if (booking.createdAt > existing.lastBookingAt) {
+					existing.fullName = booking.fullName;
+					existing.email = booking.email;
+					existing.lastBookingAt = booking.createdAt;
+				}
+			}
+		}
 
-    return [...clients.values()].sort(
-      (a, b) => b.lastBookingAt.getTime() - a.lastBookingAt.getTime(),
-    );
-  },
+		return [...clients.values()].sort(
+			(a, b) => b.lastBookingAt.getTime() - a.lastBookingAt.getTime(),
+		);
+	},
 };

@@ -1,20 +1,20 @@
 import {
-  type MultiSessionAuthClient,
-  useAuth,
-  useAuthPlugin,
-  useListDeviceSessions,
-  useSession
-} from "@better-auth-ui/react"
+	type MultiSessionAuthClient,
+	useAuth,
+	useAuthPlugin,
+	useListDeviceSessions,
+	useSession,
+} from "@better-auth-ui/react";
 
-import { Card, CardContent } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { multiSessionPlugin } from "@/lib/auth/multi-session-plugin"
-import { cn } from "@/lib/utils"
-import { ManageAccount } from "./manage-account"
+import { Card, CardContent } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { multiSessionPlugin } from "@/lib/auth/multi-session-plugin";
+import { cn } from "@/lib/utils";
+import { ManageAccount } from "./manage-account";
 
 export type ManageAccountsProps = {
-  className?: string
-}
+	className?: string;
+};
 
 /**
  * Render a card that lists and manages all device sessions for the current user.
@@ -25,52 +25,52 @@ export type ManageAccountsProps = {
  * @returns A JSX element containing the accounts management card
  */
 export function ManageAccounts({ className }: ManageAccountsProps) {
-  const { authClient } = useAuth()
-  const { localization: multiSessionLocalization } =
-    useAuthPlugin(multiSessionPlugin)
-  const { data: session } = useSession(authClient)
+	const { authClient } = useAuth();
+	const { localization: multiSessionLocalization } =
+		useAuthPlugin(multiSessionPlugin);
+	const { data: session } = useSession(authClient);
 
-  const { data: deviceSessions, isPending } = useListDeviceSessions(
-    authClient as MultiSessionAuthClient
-  )
+	const { data: deviceSessions, isPending } = useListDeviceSessions(
+		authClient as MultiSessionAuthClient,
+	);
 
-  const otherSessions = deviceSessions?.filter(
-    (deviceSession) => deviceSession.session.id !== session?.session.id
-  )
+	const otherSessions = deviceSessions?.filter(
+		(deviceSession) => deviceSession.session.id !== session?.session.id,
+	);
 
-  const allRows = [
-    {
-      key: session?.session.id ?? "current",
-      deviceSession: !isPending ? session : null,
-      isPending
-    },
-    ...(otherSessions?.map((deviceSession) => ({
-      key: deviceSession.session.id,
-      deviceSession,
-      isPending: false
-    })) ?? [])
-  ]
+	const allRows = [
+		{
+			key: session?.session.id ?? "current",
+			deviceSession: !isPending ? session : null,
+			isPending,
+		},
+		...(otherSessions?.map((deviceSession) => ({
+			key: deviceSession.session.id,
+			deviceSession,
+			isPending: false,
+		})) ?? []),
+	];
 
-  return (
-    <div>
-      <h2 className="text-sm font-semibold mb-3">
-        {multiSessionLocalization.manageAccounts}
-      </h2>
+	return (
+		<div>
+			<h2 className="mb-3 font-semibold text-sm">
+				{multiSessionLocalization.manageAccounts}
+			</h2>
 
-      <Card className={cn("p-0", className)}>
-        <CardContent className="p-0">
-          {allRows.map((row, index) => (
-            <div key={row.key}>
-              {index > 0 && <Separator />}
+			<Card className={cn("p-0", className)}>
+				<CardContent className="p-0">
+					{allRows.map((row, index) => (
+						<div key={row.key}>
+							{index > 0 && <Separator />}
 
-              <ManageAccount
-                deviceSession={row.deviceSession}
-                isPending={row.isPending}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    </div>
-  )
+							<ManageAccount
+								deviceSession={row.deviceSession}
+								isPending={row.isPending}
+							/>
+						</div>
+					))}
+				</CardContent>
+			</Card>
+		</div>
+	);
 }

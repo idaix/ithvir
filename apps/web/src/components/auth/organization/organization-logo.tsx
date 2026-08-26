@@ -1,30 +1,29 @@
 "use client";
 
+import { Link } from "@tanstack/react-router";
 import type { Organization } from "better-auth/client";
 // import { Briefcase } from "lucide-react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-
+import IthvirSVGLogo from "@/components/ithvir-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { Link } from "@tanstack/react-router";
-import IthvirSVGLogo from "@/components/ithvir-logo";
 
 export type OrganizationLogoSize = "sm" | "md" | "lg" | "xl";
 
 export type OrganizationLogoProps = {
-  className?: string;
-  fallback?: ReactNode;
-  isPending?: boolean;
-  organization?: Partial<Organization>;
-  size?: OrganizationLogoSize;
+	className?: string;
+	fallback?: ReactNode;
+	isPending?: boolean;
+	organization?: Partial<Organization>;
+	size?: OrganizationLogoSize;
 };
 
 const sizeClasses: Record<OrganizationLogoSize, string> = {
-  sm: "size-8",
-  md: "size-10",
-  lg: "size-12",
-  xl: "size-32",
+	sm: "size-8",
+	md: "size-10",
+	lg: "size-12",
+	xl: "size-32",
 };
 
 // const fallbackTextClasses: Record<OrganizationLogoSize, string> = {
@@ -34,45 +33,45 @@ const sizeClasses: Record<OrganizationLogoSize, string> = {
 // };
 
 export function OrganizationLogo({
-  className,
-  fallback,
-  isPending,
-  organization,
-  size = "sm",
-  style,
-  ...props
+	className,
+	fallback,
+	isPending,
+	organization,
+	size = "sm",
+	style,
+	...props
 }: OrganizationLogoProps &
-  Omit<ComponentProps<typeof Avatar>, "children" | "size" | "style"> & {
-    style?: CSSProperties;
-  }) {
-  if (isPending && !organization) {
-    return (
-      <Skeleton
-        className={cn("rounded-full", sizeClasses[size], className)}
-        style={style}
-      />
-    );
-  }
+	Omit<ComponentProps<typeof Avatar>, "children" | "size" | "style"> & {
+		style?: CSSProperties;
+	}) {
+	if (isPending && !organization) {
+		return (
+			<Skeleton
+				className={cn("rounded-full", sizeClasses[size], className)}
+				style={style}
+			/>
+		);
+	}
 
-  // const initials = organization?.name?.slice(0, 2).toUpperCase();
-  const normalizedLogo = organization?.logo?.trim() || undefined;
+	// const initials = organization?.name?.slice(0, 2).toUpperCase();
+	const normalizedLogo = organization?.logo?.trim() || undefined;
 
-  return (
-    <Avatar
-      className={cn("rounded-full", sizeClasses[size], className)}
-      style={style}
-      {...props}
-    >
-      <AvatarImage
-        alt={organization?.name ?? "Organization"}
-        src={organization?.logo ?? ""}
-      />
+	return (
+		<Avatar
+			className={cn("rounded-full", sizeClasses[size], className)}
+			style={style}
+			{...props}
+		>
+			<AvatarImage
+				alt={organization?.name ?? "Organization"}
+				src={organization?.logo ?? ""}
+			/>
 
-      <AvatarFallback>
-        <Link to="/">
-          <IthvirSVGLogo />
-        </Link>
-      </AvatarFallback>
-    </Avatar>
-  );
+			<AvatarFallback>
+				<Link to="/">
+					<IthvirSVGLogo />
+				</Link>
+			</AvatarFallback>
+		</Avatar>
+	);
 }

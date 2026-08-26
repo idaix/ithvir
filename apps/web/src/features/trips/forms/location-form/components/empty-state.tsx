@@ -1,38 +1,37 @@
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowUpRightIcon, PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { DialogTrigger } from "@/components/ui/dialog";
-import { PlusIcon } from "lucide-react";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle,
+} from "@/components/ui/empty";
 
 interface MeetingPointEmptyStateProps {
-  emptyMessage?: string;
-  addButtonLabel?: string;
+	emptyMessage?: string;
+	addButtonLabel?: string;
 }
 
 export function MeetingPointEmptyState({
-  emptyMessage,
-  addButtonLabel,
+	emptyMessage,
+	addButtonLabel,
 }: MeetingPointEmptyStateProps) {
-  return (
-    <Empty className="py-8">
-      <EmptyHeader>
-        <EmptyMedia variant="default" className="w-30 h-30">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="currentColor"
-            aria-label="Waypoints"
-            viewBox="-0.0 -4.5 285.0 285.0"
-          >
-            <g transform="translate(0.000000,276.000000) scale(0.100000,-0.100000)">
-              <path
-                d="M1400 2571 c-52 -17 -89 -42 -130 -88 -58 -65 -68 -94 -68 -188 0
+	return (
+		<Empty className="py-8">
+			<EmptyHeader>
+				<EmptyMedia variant="default" className="h-30 w-30">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						fill="currentColor"
+						aria-label="Waypoints"
+						viewBox="-0.0 -4.5 285.0 285.0"
+					>
+						<g transform="translate(0.000000,276.000000) scale(0.100000,-0.100000)">
+							<path
+								d="M1400 2571 c-52 -17 -89 -42 -130 -88 -58 -65 -68 -94 -68 -188 0
 -85 21 -158 65 -227 12 -21 23 -41 23 -46 0 -5 21 -41 46 -81 26 -39 45 -73
 43 -75 -2 -2 -49 -16 -104 -30 -95 -25 -212 -77 -264 -118 -42 -32 -71 -80
 -71 -116 0 -121 165 -186 541 -212 265 -18 405 -56 472 -127 30 -32 44 -86 33
@@ -72,26 +71,26 @@ M450 1017 c-33 -17 -67 -69 -75 -117 -22 -129 142 -223 248 -142 43 32 60 76
 55 140 -5 58 -29 95 -73 116 -39 19 -120 21 -155 3z m148 -72 c51 -59 8 -165
 -67 -165 -43 0 -90 45 -98 92 -5 33 -2 41 31 74 33 33 41 36 74 31 22 -4 46
 -17 60 -32z"
-              ></path>
-            </g>
-          </svg>
-        </EmptyMedia>
-        <EmptyTitle>No locations yet</EmptyTitle>
-        <EmptyDescription>
-          {emptyMessage ||
-            "You haven't added where to meet your customers for this trip!"}
-        </EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent className="flex-row justify-center gap-2">
-        <DialogTrigger
-          render={
-            <Button variant="ghost" type="button">
-              <PlusIcon className="w-4 h-4 mr-2" />
-              {addButtonLabel || "Add new meeting point"}
-            </Button>
-          }
-        />
-      </EmptyContent>
-    </Empty>
-  );
+							/>
+						</g>
+					</svg>
+				</EmptyMedia>
+				<EmptyTitle>No locations yet</EmptyTitle>
+				<EmptyDescription>
+					{emptyMessage ||
+						"You haven't added where to meet your customers for this trip!"}
+				</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent className="flex-row justify-center gap-2">
+				<DialogTrigger
+					render={
+						<Button variant="ghost" type="button">
+							<PlusIcon className="mr-2 h-4 w-4" />
+							{addButtonLabel || "Add new meeting point"}
+						</Button>
+					}
+				/>
+			</EmptyContent>
+		</Empty>
+	);
 }

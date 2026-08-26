@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,30 +11,32 @@ const envPath = path.resolve(__dirname, "../../../apps/server/.env");
 const envStr = fs.readFileSync(envPath, "utf8");
 const env: Record<string, string> = {};
 envStr.split("\n").forEach((line) => {
-  const [key, ...rest] = line.split("=");
-  const val = rest.join("=");
-  if (key && val) env[key.trim()] = val.trim();
+	const [key, ...rest] = line.split("=");
+	const val = rest.join("=");
+	if (key && val) env[key.trim()] = val.trim();
 });
 
 const client = new S3Client({
-  endpoint: env.GARAGE_S3_ENDPOINT || "http://localhost:3900",
-  region: "garage",
-  credentials: {
-      accessKeyId: env.GARAGE_S3_ACCESS_KEY_ID!,
-      secretAccessKey: env.GARAGE_S3_SECRET_ACCESS_KEY!,
-  },
-  forcePathStyle: true,
+	endpoint: env.GARAGE_S3_ENDPOINT || "http://localhost:3900",
+	region: "garage",
+	credentials: {
+		accessKeyId: env.GARAGE_S3_ACCESS_KEY_ID!,
+		secretAccessKey: env.GARAGE_S3_SECRET_ACCESS_KEY!,
+	},
+	forcePathStyle: true,
 });
 
 async function main() {
-  const bucketName = env.GARAGE_S3_BUCKET || "ithvir-uploads";
-  await client.send(new PutObjectCommand({ 
-    Bucket: bucketName, 
-    Key: "verification-final.txt", 
-    Body: "ok-public", 
-    ContentType: "text/plain" 
-  }));
-  console.log("Uploaded successfully");
+	const bucketName = env.GARAGE_S3_BUCKET || "ithvir-uploads";
+	await client.send(
+		new PutObjectCommand({
+			Bucket: bucketName,
+			Key: "verification-final.txt",
+			Body: "ok-public",
+			ContentType: "text/plain",
+		}),
+	);
+	console.log("Uploaded successfully");
 }
 
 main();
