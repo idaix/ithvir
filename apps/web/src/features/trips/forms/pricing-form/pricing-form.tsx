@@ -109,7 +109,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 				typedValue = Number(value);
 			}
 		}
-		updated[index] = { ...updated[index], [field]: typedValue } as PricingStateItem;
+		updated[index] = {
+			...updated[index],
+			[field]: typedValue,
+		} as PricingStateItem;
 		setPrices(updated);
 		setHasChanged(true);
 	};
