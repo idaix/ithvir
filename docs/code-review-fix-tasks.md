@@ -34,9 +34,17 @@ pnpm check                       # biome
   - Biome `noFloatingPromises`: **not enforceable via CLI** in this Biome version — it's a type-domain (`nursery`) rule that only runs inside an editor LSP with type info. Config change attempted and reverted to avoid enabling the whole `types` domain as a side effect. Enforcement = regression tests. Revisit if Biome ships typed CLI linting.
   - Verify: `pnpm test:api` → trip.service suite green (24 tests); remaining 4 failures (`organization-contact.service.test.ts`, `booking.service.concurrency.test.ts`) confirmed pre-existing on clean tree, unrelated. `pnpm -r check-types` green; biome clean on touched files for correctness rules.
 
-- [ ] **T2 — Findings #3 + #4: organization middleware — live membership + role (HIGH)**
+- [x] **T2 — Findings #3 + #4: organization middleware — live membership + role (HIGH)** ✅ fixed 2026-08-26
   Files: `packages/api/src/index.ts:30-41`, `packages/auth/src/index.ts:66-79`
   Replace cached `isMember` flag with live `member.findFirst({ userId, organizationId })` inside `organizationProcedure`; throw `FORBIDDEN` (not `UNAUTHORIZED`); attach `ctx.organization = { id, role }`; add `orgAdminProcedure`. Decide fate of `customSession.isMember`.
+
+  **Outcome (2026-08-26):**
+  - `organizationProcedure` rewritten: live `prisma.member.findFirst({ userId, organizationId }, select role)`, `FORBIDDEN` on missing org or revoked membership, attaches `ctx.organization = { id, role }`. Error codes corrected from `UNAUTHORIZED` → `FORBIDDEN`.
+  - `orgAdminProcedure` added: gates on `owner`/`admin` role, case-insensitive, supports comma-separated multi-role strings (e.g. `"member,admin"`).
+  - `customSession.isMember` kept as advisory-only — consumed by web routing UX (`welcome.tsx`, `(protected)/route.tsx`); no longer a security boundary.
+  - `packages/api/src/procedures.test.ts` added (6 tests): no-org short-circuit (no DB hit), live-lookup scoping, revoked-member FORBIDDEN, ctx attachment, admin gate block/allow with casing + multi-role coverage.
+  - `trip.router.test.ts` + `organization.router.test.ts` updated to mock `prismaMock.member.findFirst` for live membership lookup.
+  - Verify: `pnpm test:api` → 78 pass; only the 4 pre-existing failures remain (`organization-contact.service.test.ts`, `booking.service.concurrency.test.ts`). `pnpm -r check-types` green. Biome scoped to touched files: 0 errors. Repo-wide biome failure (85 pre-existing formatting errors) not in scope.
 
 - [ ] **T3 — Finding #6: adopt narrowed `ctx.organization.id`, delete all casts (MEDIUM)**
   Files: all routers (`trip.router.ts`, `trip-calendar.router.ts`, `trip-program.router.ts`, `booking.router.ts`, `organization.router.ts`)
@@ -112,4 +120,5 @@ pnpm check                       # biome
 
 | Date | Task | Outcome |
 | ---- | ---- | ------- |
-| | | |
+| 2026-08-26 | T1 | Added `await` to 3 `assertTripOwner` call sites + regression tests proving cross-org delete/price-mutation/upload-signing blocked. |
+| 2026-08-26 | T2 | Rewrote `organizationProcedure` with live `prisma.member.findFirst`, `FORBIDDEN` errors, `ctx.organization = { id, role }`, `orgAdminProcedure`, dedicated test file. |

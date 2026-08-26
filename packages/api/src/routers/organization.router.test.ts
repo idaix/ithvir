@@ -9,8 +9,10 @@ vi.mock("../services/organization-contact.service", () => ({
 	},
 }));
 
+import "../test/prisma-mock";
 import { createCallerFactory } from "..";
 import { OrganizationContactService } from "../services/organization-contact.service";
+import { prismaMock } from "../test/prisma-mock";
 import { organizationRouter } from "./organization.router";
 
 const ORG_ID = "org-1";
@@ -33,6 +35,7 @@ const noOrgCaller = makeCaller(null);
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	prismaMock.member.findFirst.mockResolvedValue({ role: "owner" } as any);
 });
 
 describe("organizationRouter.listContacts", () => {
