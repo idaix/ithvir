@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Mock the entire service — router tests only verify delegation
 vi.mock("../services/trip.service", () => ({
 	TripService: {
-		getAll: vi.fn(),
 		getByOrganization: vi.fn(),
 		getByTripId: vi.fn(),
 		createByTitle: vi.fn(),
@@ -13,6 +12,13 @@ vi.mock("../services/trip.service", () => ({
 		upsertPrices: vi.fn(),
 		createMediaPresignedUrl: vi.fn(),
 		upsertMedias: vi.fn(),
+	},
+	TripAddonService: {
+		upsert: vi.fn(),
+		delete: vi.fn(),
+	},
+	TripPreviewService: {
+		generateToken: vi.fn(),
 	},
 }));
 
@@ -50,18 +56,6 @@ beforeEach(() => {
 	prismaMock.member.findFirst.mockResolvedValue({ role: "owner" } as any);
 });
 
-// ─── getAll ───────────────────────────────────────────────────────────────────
-
-describe("tripRouter.getAll", () => {
-	it("delegates to TripService.getAll", async () => {
-		vi.mocked(TripService.getAll).mockResolvedValue([]);
-
-		await authedCaller.getAll();
-
-		expect(TripService.getAll).toHaveBeenCalledOnce();
-	});
-});
-
 // ─── getByOrganization ────────────────────────────────────────────────────────
 
 describe("tripRouter.getByOrganization", () => {
@@ -84,12 +78,21 @@ describe("tripRouter.getByOrganization", () => {
 // ─── getByTripId ──────────────────────────────────────────────────────────────────
 
 describe("tripRouter.getByTripId", () => {
-	it("delegates to TripService.getByTripId with the input id", async () => {
+	it("throws FORBIDDEN when no active organization", async () => {
+		await expect(
+			noOrgCaller.getByTripId({ id: TRIP_ID }),
+		).rejects.toMatchObject({
+			code: "FORBIDDEN",
+		});
+		expect(TripService.getByTripId).not.toHaveBeenCalled();
+	});
+
+	it("delegates to TripService.getByTripId with the input id and org id", async () => {
 		vi.mocked(TripService.getByTripId).mockResolvedValue(null);
 
-		await authedCaller.getByTripId({ id: TRIP_ID }); // ← was getByTripId
+		await authedCaller.getByTripId({ id: TRIP_ID });
 
-		expect(TripService.getByTripId).toHaveBeenCalledWith(TRIP_ID);
+		expect(TripService.getByTripId).toHaveBeenCalledWith(TRIP_ID, ORG_ID);
 	});
 });
 
