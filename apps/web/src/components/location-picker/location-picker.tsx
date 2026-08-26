@@ -9,7 +9,7 @@ import {
 	AutocompleteStatus,
 } from "@/components/ui/autocomplete";
 import {
-	Map,
+	Map as MapComponent,
 	MapControls,
 	MapMarker,
 	MarkerContent,
@@ -81,7 +81,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
 	}, [resolvedLocation]);
 
 	// Clear search handler
-	const handleClearSearch = () => {
+	const _handleClearSearch = () => {
 		setQuery("");
 	};
 
@@ -154,7 +154,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
 			{/* Map Container */}
 			<div className="group relative">
 				<div className="h-80 w-full overflow-hidden rounded-lg border border-border bg-muted shadow-inner">
-					<Map center={[coords.lng, coords.lat]} zoom={13}>
+					<MapComponent center={[coords.lng, coords.lat]} zoom={13}>
 						<MapViewSync coords={coords} />
 						<MapControls
 							position="bottom-right"
@@ -183,7 +183,7 @@ export function LocationPicker({ initialValue, onChange }: Props) {
 								</div>
 							</MarkerContent>
 						</MapMarker>
-					</Map>
+					</MapComponent>
 				</div>
 
 				{/* Map Overlay Hint */}

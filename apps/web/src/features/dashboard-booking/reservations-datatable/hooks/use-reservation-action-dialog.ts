@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { Reservation, ReservationStatus } from "../types";
+import type { Reservation } from "../types";
 
 export type ActionDialogState = {
 	open: boolean;

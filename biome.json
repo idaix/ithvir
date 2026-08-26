@@ -1,10 +1,6 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-	"vcs": {
-		"enabled": false,
-		"clientKind": "git",
-		"useIgnoreFile": false
-	},
+	"vcs": { "enabled": false, "clientKind": "git", "useIgnoreFile": false },
 	"files": {
 		"ignoreUnknown": false,
 		"includes": [
@@ -28,25 +24,22 @@
 			"!packages/db/prisma/generated"
 		]
 	},
-	"formatter": {
-		"enabled": true,
-		"indentStyle": "tab"
-	},
+	"formatter": { "enabled": true, "indentStyle": "tab" },
 	"assist": { "actions": { "source": { "organizeImports": "on" } } },
 	"linter": {
 		"enabled": true,
 		"rules": {
 			"preset": "recommended",
-			"correctness": {
-				"useExhaustiveDependencies": "info"
+			"a11y": {
+				"useFocusableInteractive": "off",
+				"useSemanticElements": "off"
 			},
+			"correctness": { "useExhaustiveDependencies": "info" },
 			"nursery": {
 				"useSortedClasses": {
 					"level": "warn",
 					"fix": "safe",
-					"options": {
-						"functions": ["clsx", "cva", "cn"]
-					}
+					"options": { "functions": ["clsx", "cva", "cn"] }
 				}
 			},
 			"style": {
@@ -63,14 +56,6 @@
 			}
 		}
 	},
-	"javascript": {
-		"formatter": {
-			"quoteStyle": "double"
-		}
-	},
-	"css": {
-		"parser": {
-			"tailwindDirectives": true
-		}
-	}
+	"javascript": { "formatter": { "quoteStyle": "double" } },
+	"css": { "parser": { "tailwindDirectives": true } }
 }

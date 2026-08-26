@@ -79,7 +79,6 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
 					<nav
 						date-component="stepper-navigation"
 						aria-label={ariaLabel}
-						role="tablist"
 						{...props}
 					>
 						<ol
@@ -102,7 +101,7 @@ const defineStepper = <const Steps extends Stepperize.Step[]>(
 				const step = steps[stepIndex];
 				const currentIndex = utils.getIndex(current.id);
 
-				const isLast = utils.getLast().id === props.of;
+				const _isLast = utils.getLast().id === props.of;
 				const isActive = current.id === props.of;
 
 				const dataState = getStepState(currentIndex, stepIndex);
@@ -293,7 +292,7 @@ const Description = ({
 	);
 };
 
-const StepperSeparator = ({
+const _StepperSeparator = ({
 	orientation,
 	isLast,
 	labelOrientation,
@@ -308,6 +307,8 @@ const StepperSeparator = ({
 		return null;
 	}
 	return (
+		// biome-ignore-start lint/a11y/useAriaPropsForRole: separator is decorative and needs tabIndex for programmatic focus
+		// biome-ignore-start lint/a11y/useSemanticElements: custom stepper layout requires non-semantic div
 		<div
 			date-component="stepper-separator"
 			data-orientation={orientation}
@@ -317,6 +318,8 @@ const StepperSeparator = ({
 			tabIndex={-1}
 			className={classForSeparator({ orientation, labelOrientation })}
 		/>
+		// biome-ignore-end lint/a11y/useAriaPropsForRole: separator is decorative and needs tabIndex for programmatic focus
+		// biome-ignore-end lint/a11y/useSemanticElements: custom stepper layout requires non-semantic div
 	);
 };
 

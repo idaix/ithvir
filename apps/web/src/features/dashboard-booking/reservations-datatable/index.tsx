@@ -86,10 +86,14 @@ export default function ReservationsDataTablePage() {
 				open={detailsDialog.open}
 				onOpenChange={detailsDialog.setOpen}
 				onConfirmClick={() => {
-					actionDialog.openDialog("CONFIRM", detailsDialog.reservation!);
+					if (detailsDialog.reservation) {
+						actionDialog.openDialog("CONFIRM", detailsDialog.reservation);
+					}
 				}}
 				onCancelClick={() => {
-					actionDialog.openDialog("CANCEL", detailsDialog.reservation!);
+					if (detailsDialog.reservation) {
+						actionDialog.openDialog("CANCEL", detailsDialog.reservation);
+					}
 				}}
 			/>
 
@@ -113,15 +117,18 @@ function useReservationDetailsDialog() {
 	const [reservation, setReservation] = useReservation(null);
 	const [open, setOpen] = useBoolean(false);
 
-	const openDialog = useCallback((res: Reservation) => {
-		setReservation(res);
-		setOpen(true);
-	}, []);
+	const openDialog = useCallback(
+		(res: Reservation) => {
+			setReservation(res);
+			setOpen(true);
+		},
+		[setOpen, setReservation],
+	);
 
 	const closeDialog = useCallback(() => {
 		setReservation(null);
 		setOpen(false);
-	}, []);
+	}, [setReservation, setOpen]);
 
 	return {
 		reservation,

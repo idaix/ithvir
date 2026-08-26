@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { UserButton } from "./auth/user/user-button";
-import { ModeToggle } from "./mode-toggle";
 
 export default function Header() {
 	const links = [

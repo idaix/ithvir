@@ -4,8 +4,7 @@ import {
 	CircleDollarSign,
 	ClipboardList,
 	ImagePlay,
-	Map,
-	MapPin,
+	Map as MapLocation,
 	Rocket,
 } from "lucide-react";
 import { defineStepper } from "@/components/ui/stepper";
@@ -55,7 +54,7 @@ const { Stepper, useStepper } = defineStepper(
 		title: "Set the location of your activity",
 		description:
 			"List all the major cities, sites, and attractions that your customers will visit during your experience.",
-		icon: <Map className="size-5 sm:size-6" />,
+		icon: <MapLocation className="size-5 sm:size-6" />,
 		panel: ({ initialData }: ITripInitialData) => (
 			<LocationsForm initialData={initialData} />
 		),
@@ -133,16 +132,10 @@ export function TripFormStepper({ initialData }: ITripForm) {
 								</button>
 
 								{/* ── Panel content ── */}
-								{initialData && (
-									<>
-										{isActive && (
-											<div className="p-3 pl-4 sm:pl-14">
-												<Stepper.Panel>
-													{step.panel({ initialData })}
-												</Stepper.Panel>
-											</div>
-										)}
-									</>
+								{initialData && isActive && (
+									<div className="p-3 pl-4 sm:pl-14">
+										<Stepper.Panel>{step.panel({ initialData })}</Stepper.Panel>
+									</div>
 								)}
 							</div>
 						);

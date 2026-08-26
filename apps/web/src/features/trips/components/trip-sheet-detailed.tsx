@@ -85,7 +85,7 @@ const statusConfig: Record<
 
 const formatPrice = (price: string, currency = "DZD") => {
 	const num = Number.parseFloat(price);
-	if (isNaN(num)) return price;
+	if (Number.isNaN(num)) return price;
 	return num.toLocaleString("en-US", { style: "currency", currency });
 };
 
@@ -121,9 +121,9 @@ export const calculateTripTotal = (
 			typeof addon.price === "string"
 				? Number.parseFloat(addon.price)
 				: addon.price;
-		return acc + (isNaN(p) ? 0 : p);
+		return acc + (Number.isNaN(p) ? 0 : p);
 	}, 0);
-	return (isNaN(base) ? 0 : base) + addonsTotal;
+	return (Number.isNaN(base) ? 0 : base) + addonsTotal;
 };
 
 export const TripDetailSheet = ({
@@ -134,7 +134,7 @@ export const TripDetailSheet = ({
 	isDeleting,
 }: TripDetailSheetProps) => {
 	const navigate = useNavigate();
-	const [copiedField, setCopiedField] = useState<string | null>(null);
+	const [_copiedField, _setCopiedField] = useState<string | null>(null);
 
 	if (!trip) return null;
 
@@ -147,15 +147,15 @@ export const TripDetailSheet = ({
 			.sort((a, b) => a.order - b.order)
 			.find((m) => m.url)?.url ?? null;
 
-	const destinations = trip.locations.DESTINATION?.map((d) =>
+	const _destinations = trip.locations.DESTINATION?.map((d) =>
 		[d.location.city, d.location.country].filter(Boolean).join(", "),
 	).filter(Boolean);
 
-	const departures = trip.locations.MEETING_POINT?.map((d) =>
+	const _departures = trip.locations.MEETING_POINT?.map((d) =>
 		[d.location.city, d.location.country].filter(Boolean).join(", "),
 	).filter(Boolean);
 
-	const allLocations = trip.locations?.DESTINATION.map((loc) => ({
+	const _allLocations = trip.locations?.DESTINATION.map((loc) => ({
 		...loc,
 		fullAddress: [loc.location.address, loc.location.city, loc.location.country]
 			.filter(Boolean)
@@ -309,9 +309,9 @@ export const TripDetailSheet = ({
 
 										<div className="rounded-xl border bg-card">
 											<div className="divide-y divide-border px-4">
-												{trip.locations.MEETING_POINT.map((loc, i) => (
+												{trip.locations.MEETING_POINT.map((loc) => (
 													<LocationCard
-														key={i}
+														key={loc.id}
 														icon={<MapPinned className="h-3.5 w-3.5" />}
 														city={loc.location.city}
 														country={loc.location.country}
@@ -333,9 +333,9 @@ export const TripDetailSheet = ({
 
 										<div className="rounded-xl border bg-card">
 											<div className="divide-y divide-border px-4">
-												{trip.locations.DESTINATION.map((loc, i) => (
+												{trip.locations.DESTINATION.map((loc) => (
 													<LocationCard
-														key={i}
+														key={loc.id}
 														icon={<Pin className="h-3.5 w-3.5" />}
 														city={loc.location.city}
 														country={loc.location.country}
@@ -380,8 +380,21 @@ export const TripDetailSheet = ({
 											}`}
 										>
 											<div className="min-w-0 flex-1">
-												<span className="block truncate font-medium text-muted-foreground">
-													{`${p.name} ${formatAgeRange((p as any).minAge, (p as any).maxAge)}`.trim()}
+												<span className="max-w-[60%] truncate font-medium text-muted-foreground">
+													{`${p.name} ${formatAgeRange(
+														(
+															p as typeof p & {
+																minAge?: number | null;
+																maxAge?: number | null;
+															}
+														).minAge,
+														(
+															p as typeof p & {
+																minAge?: number | null;
+																maxAge?: number | null;
+															}
+														).maxAge,
+													)}`.trim()}
 												</span>
 											</div>
 											<span className="ml-4 shrink-0 font-semibold text-foreground tabular-nums">

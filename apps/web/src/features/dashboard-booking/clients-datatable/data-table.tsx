@@ -115,8 +115,10 @@ export function ClientsDataTable<TData, TValue>({
 					{isLoading ? (
 						/* Loading Skeleton Rows */
 						Array.from({ length: Math.min(5, pageSize) }).map((_, i) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows are static placeholders
 							<TableRow key={`skeleton-${i}`}>
 								{columns.map((_, j) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells are static placeholders
 									<TableCell key={`skeleton-cell-${j}`}>
 										<Skeleton className="h-4 w-full" />
 									</TableCell>

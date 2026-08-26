@@ -28,26 +28,23 @@ export function StepContact({
 			</p>
 
 			<div className="space-y-4 px-1">
-				<form.AppField
-					name="fullName"
-					children={(field) => (
+				<form.AppField name="fullName">
+					{(field) => (
 						<field.TextField label="Full Name" placeholder="Dai Ithvir" />
 					)}
-				/>
-				<form.AppField
-					name="email"
-					children={(field) => (
+				</form.AppField>
+				<form.AppField name="email">
+					{(field) => (
 						<field.TextField
 							label="Email Address"
 							type="email"
 							placeholder="dai@ithvir.com"
 						/>
 					)}
-				/>
-				<form.AppField
-					name="phone"
-					children={(field) => <field.PhoneField label="Phone Number" />}
-				/>
+				</form.AppField>
+				<form.AppField name="phone">
+					{(field) => <field.PhoneField label="Phone Number" />}
+				</form.AppField>
 			</div>
 
 			<Separator />

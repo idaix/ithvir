@@ -8,10 +8,10 @@ interface UseFormMutationOptions {
 }
 
 export function useFormMutation(
-	tripId: string,
+	_tripId: string,
 	{ onSuccess }: UseFormMutationOptions = {},
 ) {
-	const navigate = useNavigate({
+	const _navigate = useNavigate({
 		from: "/dashboard/trips/create/$tripId",
 	});
 

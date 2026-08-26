@@ -47,7 +47,9 @@ function RouteComponent() {
 	// Subscribe to live cache — when any mutation invalidates this query,
 	// the component re-renders with fresh data without a page reload.
 	const { data: trip } = useQuery({
-		...trpc.trip.getByTripId.queryOptions({ id: initialData?.id! }),
+		...trpc.trip.getByTripId.queryOptions({
+			id: initialData?.id ?? "",
+		}),
 		initialData: initialData ?? undefined,
 		enabled: !!initialData?.id,
 	});
@@ -64,7 +66,13 @@ function RouteComponent() {
 			createDialog.onClose();
 			setTitle(liveData?.title ?? "Trip Details");
 		}
-	}, [params.tripId, createDialog.onOpen, setTitle, liveData?.title]);
+	}, [
+		params.tripId,
+		createDialog.onOpen,
+		setTitle,
+		liveData?.title,
+		createDialog.onClose,
+	]);
 
 	return (
 		<>

@@ -4,8 +4,7 @@ import { useAuth } from "@better-auth-ui/react";
 import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
-import { OrganizationDangerZone } from "./organization-danger-zone";
-// import { OrganizationDangerZone } from "./organization-danger-zone";
+
 import { OrganizationProfile } from "./organization-profile";
 
 export type OrganizationSettingsProps = {

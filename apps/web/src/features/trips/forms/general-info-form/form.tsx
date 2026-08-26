@@ -41,7 +41,9 @@ export function TitleForm({ initialData }: ITripInitialData) {
 		initialData.title,
 		initialData.description,
 		initialData.numberOfDays,
-		initialData.id,
+		initialData?.included,
+		initialData?.excluded,
+		form.reset,
 	]);
 
 	const [isDefaultValue, isMultiDay] = useStore(form.store, (state) => [
@@ -57,9 +59,8 @@ export function TitleForm({ initialData }: ITripInitialData) {
 			}}
 			className="space-y-5"
 		>
-			<form.AppField
-				name="title"
-				children={(field) => (
+			<form.AppField name="title">
+				{(field) => (
 					<>
 						<field.TextField
 							label="Title"
@@ -69,10 +70,9 @@ export function TitleForm({ initialData }: ITripInitialData) {
 						/>
 					</>
 				)}
-			/>
-			<form.AppField
-				name="description"
-				children={(field) => (
+			</form.AppField>
+			<form.AppField name="description">
+				{(field) => (
 					<>
 						<field.RichTextField
 							label="Description"
@@ -81,26 +81,24 @@ export function TitleForm({ initialData }: ITripInitialData) {
 						/>
 					</>
 				)}
-			/>
-			<form.AppField
-				name="isMultiDay"
-				children={(field) => (
+			</form.AppField>
+			<form.AppField name="isMultiDay">
+				{(field) => (
 					<field.CheckboxField
 						label="Multi-day trip"
 						description="Check this if the trip lasts more than one day"
 					/>
 				)}
-			/>
+			</form.AppField>
 			{isMultiDay && (
-				<form.AppField
-					name="numberOfDays"
-					children={(field) => (
+				<form.AppField name="numberOfDays">
+					{(field) => (
 						<field.NumberField
 							label="Number of days"
 							description="How many days does this trip last?"
 						/>
 					)}
-				/>
+				</form.AppField>
 			)}
 
 			<div className="relative py-10">
@@ -110,9 +108,8 @@ export function TitleForm({ initialData }: ITripInitialData) {
 				</span>
 			</div>
 
-			<form.AppField
-				name="included"
-				children={(field) => (
+			<form.AppField name="included">
+				{(field) => (
 					<>
 						<field.RichTextField
 							label="What's included? (optional)"
@@ -120,10 +117,9 @@ export function TitleForm({ initialData }: ITripInitialData) {
 						/>
 					</>
 				)}
-			/>
-			<form.AppField
-				name="excluded"
-				children={(field) => (
+			</form.AppField>
+			<form.AppField name="excluded">
+				{(field) => (
 					<>
 						<field.RichTextField
 							label="What's not included? (optional)"
@@ -131,7 +127,7 @@ export function TitleForm({ initialData }: ITripInitialData) {
 						/>
 					</>
 				)}
-			/>
+			</form.AppField>
 			<StepperAction
 				pending={isPending}
 				changed={!isDefaultValue}

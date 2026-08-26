@@ -98,7 +98,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 	const handleChange = (
 		index: number,
 		field: "price" | "minAge" | "maxAge" | "enabled",
-		value: any,
+		value: unknown,
 	) => {
 		const updated = [...prices];
 		let typedValue = value;
@@ -109,7 +109,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 				typedValue = Number(value);
 			}
 		}
-		updated[index] = { ...updated[index], [field]: typedValue } as any;
+		updated[index] = { ...updated[index], [field]: typedValue } as PricingStateItem;
 		setPrices(updated);
 		setHasChanged(true);
 	};
@@ -228,8 +228,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 			);
 			setHasChanged(false);
 			stepper.next();
-		} catch (error: any) {
-			toast.error(error.message || "Failed to save changes");
+		} catch (error: unknown) {
+			toast.error(
+				error instanceof Error ? error.message : "Failed to save changes",
+			);
 		} finally {
 			setIsSubmitting(false);
 		}
@@ -251,7 +253,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 				<div className="space-y-4">
 					{prices.map((tier, index) => (
 						<div
-							key={index}
+							key={tier.id}
 							className="flex items-start gap-3 border-border border-b py-2 pb-4 last:border-b-0"
 						>
 							{/* Enable Toggle (only for Child and Infant; Adult is checked and disabled) */}
@@ -268,9 +270,9 @@ export function PricingForm({ initialData }: ITripInitialData) {
 
 							{/* Tier Name Label */}
 							<div className="w-20 shrink-0">
-								<label className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<span className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
 									Tier
-								</label>
+								</span>
 								<span className="flex h-9 items-center font-semibold text-sm">
 									{tier.name}
 								</span>
@@ -278,7 +280,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 
 							{/* Min Age Input */}
 							<div className="w-20 shrink-0">
-								<label className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<label
+									htmlFor={`min-age-${tier.name}`}
+									className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider"
+								>
 									Min Age
 								</label>
 								<Input
@@ -287,6 +292,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 									placeholder="0"
 									value={tier.minAge ?? ""}
 									disabled={!tier.enabled}
+									id={`min-age-${tier.name}`}
 									onChange={(e) =>
 										handleChange(
 											index,
@@ -300,7 +306,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 
 							{/* Max Age Input */}
 							<div className="w-20 shrink-0">
-								<label className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<label
+									htmlFor={`max-age-${tier.name}`}
+									className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider"
+								>
 									Max Age
 								</label>
 								<Input
@@ -309,6 +318,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 									placeholder="No limit"
 									value={tier.maxAge ?? ""}
 									disabled={!tier.enabled}
+									id={`max-age-${tier.name}`}
 									onChange={(e) =>
 										handleChange(
 											index,
@@ -322,7 +332,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 
 							{/* Price Input */}
 							<div className="min-w-30 flex-1">
-								<label className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<label
+									htmlFor={`price-${tier.name}`}
+									className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider"
+								>
 									Price
 								</label>
 								<div className="relative">
@@ -332,6 +345,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 										placeholder="0"
 										value={tier.price}
 										disabled={!tier.enabled}
+										id={`price-${tier.name}`}
 										onChange={(e) =>
 											handleChange(
 												index,
@@ -364,14 +378,18 @@ export function PricingForm({ initialData }: ITripInitialData) {
 
 				<div className="space-y-2">
 					{addons.map((addon, index) => (
-						<div key={index} className="group flex items-start gap-2">
+						<div key={addon.id} className="group flex items-start gap-2">
 							<div className="flex-1">
-								<label className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<label
+									htmlFor={`addon-label-${index}`}
+									className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider"
+								>
 									Add-on Label
 								</label>
 								<Input
 									placeholder="e.g. VIP Seat"
 									value={addon.label}
+									id={`addon-label-${index}`}
 									onChange={(e) =>
 										handleAddonChange(index, "label", e.target.value)
 									}
@@ -379,7 +397,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 								/>
 							</div>
 							<div className="w-32">
-								<label className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider">
+								<label
+									htmlFor={`addon-price-${index}`}
+									className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider"
+								>
 									Price
 								</label>
 								<div className="relative">
@@ -388,6 +409,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 										min={0}
 										placeholder="0"
 										value={addon.price}
+										id={`addon-price-${index}`}
 										onChange={(e) =>
 											handleAddonChange(index, "price", e.target.value)
 										}

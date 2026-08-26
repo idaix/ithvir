@@ -74,6 +74,7 @@ function SettingsFooter({ onSignOut }: { onSignOut: () => void }) {
 			<p className="text-muted-foreground text-xs">
 				Ithvir V1.0.0 ·{" "}
 				<button
+					type="button"
 					onClick={onSignOut}
 					className="underline transition-colors hover:text-foreground"
 				>

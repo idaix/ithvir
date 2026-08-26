@@ -6,7 +6,6 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/utils/trpc";
 import type { ITripInitialData, PointType } from "../../type";
-import StepperAction from "../stepper-action";
 import { MeetingPointList } from "./components/meeting-point-list";
 import { useDeleteMeetingPoint } from "./hooks/use-delete-meeting-point";
 import { useForm } from "./hooks/use-form";
@@ -114,9 +113,8 @@ export function Form({
 									</div>
 								)}
 							</form.Field>
-							<form.AppField
-								name="description"
-								children={(field) => (
+							<form.AppField name="description">
+								{(field) => (
 									<>
 										<field.RichTextField
 											label={
@@ -129,7 +127,7 @@ export function Form({
 										/>
 									</>
 								)}
-							/>
+							</form.AppField>
 						</>
 					)}
 				</form>

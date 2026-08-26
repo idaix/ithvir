@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/noStaticElementInteractions: drag-and-drop area; keyboard access via Browse button
 import {
 	CircleAlertIcon,
 	CloudUploadIcon,
@@ -79,8 +80,8 @@ export function MediaUploader({
 	);
 
 	useEffect(() => {
-		setAllImages((prev) => prev.filter((item) => item && item.id));
-		setImages((prev) => prev.filter((item) => item && item.id));
+		setAllImages((prev) => prev.filter((item) => item?.id));
+		setImages((prev) => prev.filter((item) => item?.id));
 	}, []);
 
 	useEffect(() => {
@@ -100,49 +101,6 @@ export function MediaUploader({
 		}
 		return null;
 	};
-
-	const addImages = useCallback(
-		(files: FileList | File[]) => {
-			const newImages: ImageFile[] = [];
-			const newErrors: string[] = [];
-
-			Array.from(files).forEach((file) => {
-				const error = validateFile(file);
-				if (error) {
-					newErrors.push(`${file.name}: ${error}`);
-					return;
-				}
-
-				const imageFile: ImageFile = {
-					id: `${Date.now()}-${Math.random()}`,
-					file,
-					preview: URL.createObjectURL(file),
-					progress: 0,
-					status: "uploading",
-				};
-
-				newImages.push(imageFile);
-			});
-
-			if (newErrors.length > 0) {
-				setErrors((prev) => [...prev, ...newErrors]);
-			}
-
-			if (newImages.length > 0) {
-				const updatedImages = [...images, ...newImages];
-				setImages(updatedImages);
-
-				// We initially add them with preview URL
-				const newSortableImages = newImages.map(createSortableImage);
-				setAllImages((prev) => [...prev, ...newSortableImages]);
-
-				newImages.forEach((imageFile) => {
-					handleUpload(imageFile);
-				});
-			}
-		},
-		[images, maxSize, maxFiles, createSortableImage],
-	);
 
 	const handleUpload = async (imageFile: ImageFile) => {
 		if (!uploadFn) {
@@ -200,24 +158,65 @@ export function MediaUploader({
 					img.id === imageFile.id ? { ...img, src: url, key: key } : img,
 				),
 			);
-		} catch (err: any) {
+		} catch (err: unknown) {
+			const errorMessage = err instanceof Error ? err.message : "Upload failed";
 			setImages((prev) =>
 				prev.map((img) =>
 					img.id === imageFile.id
 						? {
 								...img,
 								status: "error" as const,
-								error: err.message || "Upload failed",
+								error: errorMessage,
 							}
 						: img,
 				),
 			);
-			setErrors((prev) => [
-				...prev,
-				`${imageFile.file.name}: ${err.message || "Upload failed"}`,
-			]);
+			setErrors((prev) => [...prev, `${imageFile.file.name}: ${errorMessage}`]);
 		}
 	};
+
+	const addImages = useCallback(
+		(files: FileList | File[]) => {
+			const newImages: ImageFile[] = [];
+			const newErrors: string[] = [];
+
+			Array.from(files).forEach((file) => {
+				const error = validateFile(file);
+				if (error) {
+					newErrors.push(`${file.name}: ${error}`);
+					return;
+				}
+
+				const imageFile: ImageFile = {
+					id: `${Date.now()}-${Math.random()}`,
+					file,
+					preview: URL.createObjectURL(file),
+					progress: 0,
+					status: "uploading",
+				};
+
+				newImages.push(imageFile);
+			});
+
+			if (newErrors.length > 0) {
+				setErrors((prev) => [...prev, ...newErrors]);
+			}
+
+			if (newImages.length > 0) {
+				const updatedImages = [...images, ...newImages];
+				setImages(updatedImages);
+
+				// We initially add them with preview URL
+				const newSortableImages = newImages.map(createSortableImage);
+				setAllImages((prev) => [...prev, ...newSortableImages]);
+
+				newImages.forEach((imageFile) => {
+					handleUpload(imageFile);
+				});
+			}
+		},
+		[images, createSortableImage, validateFile, handleUpload],
+	);
 
 	const removeImage = useCallback(
 		(id: string) => {
@@ -284,7 +283,7 @@ export function MediaUploader({
 		const k = 1024;
 		const sizes = ["Bytes", "KB", "MB", "GB"];
 		const i = Math.floor(Math.log(bytes) / Math.log(k));
-		return Number.parseFloat((bytes / k ** i).toFixed(1)) + " " + sizes[i];
+		return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`;
 	};
 
 	const isUploadingAny = images.some((img) => img.status === "uploading");
@@ -458,6 +457,7 @@ export function MediaUploader({
 					<AlertTitle>File upload error(s)</AlertTitle>
 					<AlertDescription>
 						{errors.map((error, index) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: error messages are static text with no unique identifier
 							<p key={index} className="last:mb-0">
 								{error}
 							</p>

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/a11y/useSemanticElements: gallery uses non-semantic divs for masonry grid and image previews
 import { ImagesIcon, XIcon } from "lucide-react";
 import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
 import {
@@ -46,6 +47,7 @@ function MasonryGallery({ items, onImageClick }: MasonryGalleryProps) {
 	return (
 		<div className="columns-2 gap-2.5 pb-20 md:columns-3">
 			{items.map((item, i) => (
+				// biome-ignore lint/a11y/useSemanticElements: custom masonry grid layout requires non-semantic div
 				<div
 					key={item.id}
 					role="button"
@@ -115,6 +117,9 @@ function FullscreenCarousel({
 			className="fade-in fixed inset-0 z-50 flex animate-in items-center justify-center bg-background duration-200"
 			onClick={(e) => {
 				if (e.target === e.currentTarget) onClose();
+			}}
+			onKeyDown={(e) => {
+				if (e.key === "Escape") onClose();
 			}}
 			role="dialog"
 			aria-modal="true"
@@ -408,6 +413,8 @@ function MobileCarousel({ images, onImageClick }: MobileCarouselProps) {
 			<div className="mt-2.5 flex justify-center gap-1.5" aria-hidden="true">
 				{images.map((_, i) => (
 					<button
+						type="button"
+						// biome-ignore lint/suspicious/noArrayIndexKey: carousel dots are static indicators with no unique identifier
 						key={i}
 						onClick={() => scrollTo(i)}
 						aria-label={`Go to photo ${i + 1}`}
@@ -430,7 +437,7 @@ function MobileCarousel({ images, onImageClick }: MobileCarouselProps) {
 
 export function ImageGallery({ images, title }: ImageGalleryProps) {
 	const [masonryOpen, setMasonryOpen] = useState(false);
-	const [masonryStartIndex, setMasonryStartIndex] = useState(0);
+	const [_masonryStartIndex, setMasonryStartIndex] = useState(0);
 
 	const openMasonry = useCallback((index: number) => {
 		setMasonryStartIndex(index);

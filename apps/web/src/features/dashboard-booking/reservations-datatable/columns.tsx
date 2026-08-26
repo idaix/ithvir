@@ -48,7 +48,7 @@ interface ColumnCallbacks {
 export function useReservationColumns(callbacks: ColumnCallbacks) {
 	return useMemo(
 		() => createColumnsArray(callbacks),
-		[callbacks.onConfirm, callbacks.onCancel, callbacks.onView],
+		[callbacks.onConfirm, callbacks.onCancel, callbacks.onView, callbacks],
 	);
 }
 

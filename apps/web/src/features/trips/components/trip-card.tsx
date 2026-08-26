@@ -108,7 +108,7 @@ const TripCard = ({ data }: IParams) => {
 
 		const nums = data.prices
 			.map((p) => Number.parseFloat(p.price))
-			.filter((n) => !isNaN(n));
+			.filter((n) => !Number.isNaN(n));
 
 		return nums.length ? Math.min(...nums) : null;
 	};

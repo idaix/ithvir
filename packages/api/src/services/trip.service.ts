@@ -185,7 +185,7 @@ export const TripService = {
 				where: { id },
 				data,
 			});
-		} catch (error) {
+		} catch {
 			// Re-throw other errors
 			throw new TRPCError({
 				code: "INTERNAL_SERVER_ERROR",

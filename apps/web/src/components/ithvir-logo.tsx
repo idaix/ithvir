@@ -85,6 +85,11 @@ const IthvirSVGLogo: React.FC<IthvirSVGLogoProps> = ({
 			className={className}
 			style={style}
 			onClick={onClick}
+			onKeyDown={(e) => {
+				if ((e.key === "Enter" || e.key === " ") && onClick) {
+					onClick();
+				}
+			}}
 			role="img"
 			aria-label={ariaLabel}
 			data-variant={variant}

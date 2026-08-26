@@ -22,7 +22,7 @@ export function SlideStep({
 
 	useLayoutEffect(() => {
 		if (ref.current) onHeightReady(ref.current.offsetHeight);
-	}, [children, onHeightReady]);
+	}, [onHeightReady]);
 
 	return (
 		<motion.div
