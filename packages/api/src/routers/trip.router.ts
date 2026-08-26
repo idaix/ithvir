@@ -1,7 +1,6 @@
 import { ItineraryType, MediaType } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
-import { TRPCError } from "@trpc/server";
 import {
   TripPreviewService,
   TripService,
@@ -14,28 +13,10 @@ export const tripRouter = router({
   }),
 
   getByOrganization: organizationProcedure.query(async ({ ctx }) => {
-    const organizationId = ctx.session.session.activeOrganizationId;
-
-    if (!organizationId) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "You must be part of an organization to view trips",
-      });
-    }
-
-    return await TripService.getByOrganization(organizationId);
+    return await TripService.getByOrganization(ctx.organization.id);
   }),
   getByOrganizationBasic: organizationProcedure.query(async ({ ctx }) => {
-    const organizationId = ctx.session.session.activeOrganizationId;
-
-    if (!organizationId) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "You must be part of an organization to view trips",
-      });
-    }
-
-    return await TripService.getByOrganizationBasic(organizationId);
+    return await TripService.getByOrganizationBasic(ctx.organization.id);
   }),
 
   getByTripId: publicProcedure
@@ -51,15 +32,7 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId;
-      if (!organizationId) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You must be part of an organization to create trips",
-        });
-      }
-
-      return await TripService.createByTitle(input.title, organizationId);
+      return await TripService.createByTitle(input.title, ctx.organization.id);
     }),
 
   update: organizationProcedure
@@ -74,9 +47,7 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-
-      return TripService.update(input, organizationId);
+      return TripService.update(input, ctx.organization.id);
     }),
 
   // ============================================
@@ -106,10 +77,7 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      // Verify ownership
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-
-      return TripService.upsertItinerary(input, organizationId);
+      return TripService.upsertItinerary(input, ctx.organization.id);
     }),
 
   deleteItinerary: organizationProcedure
@@ -119,8 +87,7 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return TripService.deleteItinerary(input.id, organizationId);
+      return TripService.deleteItinerary(input.id, ctx.organization.id);
     }),
 
   upsertPrices: organizationProcedure
@@ -139,9 +106,7 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-
-      return TripService.upsertPrices(input, organizationId);
+      return TripService.upsertPrices(input, ctx.organization.id);
     }),
 
   upsertAddon: organizationProcedure
@@ -154,15 +119,13 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return TripAddonService.upsert(input, organizationId);
+      return TripAddonService.upsert(input, ctx.organization.id);
     }),
 
   deleteAddon: organizationProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return TripAddonService.delete(input.id, organizationId);
+      return TripAddonService.delete(input.id, ctx.organization.id);
     }),
 
   getTripAddons: publicProcedure
@@ -180,13 +143,11 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-
       return await TripService.createMediaPresignedUrl(
         input.tripId,
         input.fileName,
         input.contentType,
-        organizationId,
+        ctx.organization.id,
       );
     }),
 
@@ -205,16 +166,13 @@ export const tripRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripService.upsertMedias(input, organizationId);
+      return await TripService.upsertMedias(input, ctx.organization.id);
     }),
 
   archive: organizationProcedure
     .input(z.object({ tripId: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      assertOrgId(organizationId);
-      return TripService.archive(input.tripId, organizationId);
+      return TripService.archive(input.tripId, ctx.organization.id);
     }),
 
   // ============================================
@@ -223,26 +181,20 @@ export const tripRouter = router({
 
   checkPublishReadiness: organizationProcedure
     .input(z.object({ tripId: z.string() }))
-    .query(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      await assertOrgId(organizationId);
+    .query(async ({ input }) => {
       return TripService.checkPublishReadiness(input.tripId);
     }),
 
   publish: organizationProcedure
     .input(z.object({ tripId: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      await assertOrgId(organizationId);
-      return TripService.publish(input.tripId, organizationId);
+      return TripService.publish(input.tripId, ctx.organization.id);
     }),
 
   unpublish: organizationProcedure
     .input(z.object({ tripId: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      await assertOrgId(organizationId);
-      return TripService.unpublish(input.tripId, organizationId);
+      return TripService.unpublish(input.tripId, ctx.organization.id);
     }),
 
   getPublished: publicProcedure
@@ -269,11 +221,9 @@ export const tripRouter = router({
   generatePreviewToken: organizationProcedure
     .input(z.object({ tripId: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      await assertOrgId(organizationId);
       const token = await TripPreviewService.generateToken(
         input.tripId,
-        organizationId,
+        ctx.organization.id,
       );
       return { token };
     }),
@@ -284,14 +234,3 @@ export const tripRouter = router({
       return TripPreviewService.getPreview(input.token);
     }),
 });
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function assertOrgId(organizationId: string | null | undefined): void {
-  if (!organizationId) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "You must be part of an organization",
-    });
-  }
-}

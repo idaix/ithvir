@@ -27,8 +27,7 @@ export const tripCalendarRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripCalendarService.create(input, organizationId);
+      return await TripCalendarService.create(input, ctx.organization.id);
     }),
 
   update: organizationProcedure
@@ -44,14 +43,12 @@ export const tripCalendarRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripCalendarService.update(input, organizationId);
+      return await TripCalendarService.update(input, ctx.organization.id);
     }),
 
   delete: organizationProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripCalendarService.delete(input.id, organizationId);
+      return await TripCalendarService.delete(input.id, ctx.organization.id);
     }),
 });

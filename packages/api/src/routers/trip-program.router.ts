@@ -18,15 +18,13 @@ export const tripProgramRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.upsert(input, organizationId);
+      return await TripProgramService.upsert(input, ctx.organization.id);
     }),
 
   delete: organizationProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.delete(input.id, organizationId);
+      return await TripProgramService.delete(input.id, ctx.organization.id);
     }),
 
   // ─── Itinerary segment endpoints ─────────────────────────────────────────────
@@ -47,14 +45,12 @@ export const tripProgramRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.upsertItinerary(input, organizationId);
+      return await TripProgramService.upsertItinerary(input, ctx.organization.id);
     }),
 
   deleteItinerary: organizationProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId as string;
-      return await TripProgramService.deleteItinerary(input.id, organizationId);
+      return await TripProgramService.deleteItinerary(input.id, ctx.organization.id);
     }),
 });

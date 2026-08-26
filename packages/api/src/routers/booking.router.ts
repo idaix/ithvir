@@ -1,7 +1,6 @@
 import { BookingStatus } from "@ithvir/db";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import z from "zod";
-import { TRPCError } from "@trpc/server";
 import { BookingService } from "../services/booking.service";
 
 export const bookingRouter = router({
@@ -33,15 +32,7 @@ export const bookingRouter = router({
   getById: organizationProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId;
-      if (!organizationId) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You must be part of an organization to view bookings",
-        });
-      }
-
-      return await BookingService.getById(input.id, organizationId);
+      return await BookingService.getById(input.id, ctx.organization.id);
     }),
 
   listByOrganization: organizationProcedure
@@ -53,15 +44,7 @@ export const bookingRouter = router({
         .optional(),
     )
     .query(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId;
-      if (!organizationId) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You must be part of an organization to view bookings",
-        });
-      }
-
-      return await BookingService.listByOrganization(organizationId, {
+      return await BookingService.listByOrganization(ctx.organization.id, {
         status: input?.status,
       });
     }),
@@ -75,16 +58,7 @@ export const bookingRouter = router({
         .optional(),
     )
     .query(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId;
-
-      if (!organizationId) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You must be part of an organization to view clients",
-        });
-      }
-
-      return await BookingService.listClients(organizationId, {
+      return await BookingService.listClients(ctx.organization.id, {
         search: input?.search,
       });
     }),
@@ -98,16 +72,7 @@ export const bookingRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
-      const organizationId = ctx.session.session.activeOrganizationId;
-      if (!organizationId) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You must be part of an organization to update bookings",
-        });
-      }
-
-      // Check if user has access to this booking first (will throw FORBIDDEN if not)
-      await BookingService.getById(input.bookingId, organizationId);
+      await BookingService.getById(input.bookingId, ctx.organization.id);
 
       return await BookingService.updateStatus({
         bookingId: input.bookingId,

@@ -46,9 +46,14 @@ pnpm check                       # biome
   - `trip.router.test.ts` + `organization.router.test.ts` updated to mock `prismaMock.member.findFirst` for live membership lookup.
   - Verify: `pnpm test:api` → 78 pass; only the 4 pre-existing failures remain (`organization-contact.service.test.ts`, `booking.service.concurrency.test.ts`). `pnpm -r check-types` green. Biome scoped to touched files: 0 errors. Repo-wide biome failure (85 pre-existing formatting errors) not in scope.
 
-- [ ] **T3 — Finding #6: adopt narrowed `ctx.organization.id`, delete all casts (MEDIUM)**
+- [x] **T3 — Finding #6: adopt narrowed `ctx.organization.id`, delete all casts (MEDIUM)** ✅ fixed 2026-08-26
   Files: all routers (`trip.router.ts`, `trip-calendar.router.ts`, `trip-program.router.ts`, `booking.router.ts`, `organization.router.ts`)
   Remove every `activeOrganizationId as string`, inline null-checks, `assertOrgId`, pointless `await assertOrgId(...)`. Single extraction pattern only.
+
+  **Outcome (2026-08-26):**
+  - Replaced all 30 `ctx.session.session.activeOrganizationId` extractions across 5 routers with `ctx.organization.id` (typed `string`, guaranteed by `organizationProcedure` middleware from T2).
+  - Removed `assertOrgId` helper + `TRPCError` import from `trip.router.ts`; removed `getActiveOrganizationId` helper from `organization.router.ts`; removed `TRPCError` import from `booking.router.ts`.
+  - Zero new test failures; 78 pass, 4 pre-existing failures remain. `pnpm -r check-types` green. Biome correctness: 0 new errors.
 
 - [ ] **T4 — Finding #2: cross-org IDOR via upsert-by-id (HIGH)**
   Files: `packages/api/src/services/trip.service.ts:328-344, 858-867, 1018-1022`
@@ -122,3 +127,4 @@ pnpm check                       # biome
 | ---- | ---- | ------- |
 | 2026-08-26 | T1 | Added `await` to 3 `assertTripOwner` call sites + regression tests proving cross-org delete/price-mutation/upload-signing blocked. |
 | 2026-08-26 | T2 | Rewrote `organizationProcedure` with live `prisma.member.findFirst`, `FORBIDDEN` errors, `ctx.organization = { id, role }`, `orgAdminProcedure`, dedicated test file. |
+| 2026-08-26 | T3 | Replaced 30 `activeOrganizationId` extractions across 5 routers with `ctx.organization.id`; removed `assertOrgId`, `getActiveOrganizationId` helpers + dead `TRPCError` imports. |
