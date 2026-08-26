@@ -17,11 +17,21 @@ vi.mock("../lib/trip.helpers", () => ({
   })),
 }));
 
+vi.mock("@ithvir/storage", () => ({
+  generateUploadUrl: vi.fn().mockResolvedValue("https://signed.example/upload"),
+  getStorageEnv: vi.fn().mockReturnValue({
+    GARAGE_S3_PUBLIC_URL: "https://cdn.example",
+    GARAGE_S3_ENDPOINT: "https://s3.example",
+    GARAGE_S3_BUCKET: "bucket",
+  }),
+}));
+
 import {
   assertTripOwner,
   calculateNextOrder,
   findOrCreateLocation,
 } from "../lib/trip.helpers";
+import { generateUploadUrl } from "@ithvir/storage";
 
 import { TripService } from "./trip.service";
 
@@ -379,5 +389,54 @@ describe("TripService.upsertMedias", () => {
     expect(prismaMock.tripMedia.createMany).toHaveBeenCalledWith({
       data: [expect.objectContaining({ alt: null })],
     });
+  });
+});
+
+// ─── Ownership guard regression (assertTripOwner must be awaited) ─────────────
+
+describe("ownership guard is awaited (cross-org protection)", () => {
+  const forbidden = new TRPCError({
+    code: "FORBIDDEN",
+    message: "You are not authorized to modify this trip",
+  });
+
+  beforeEach(() => {
+    vi.mocked(assertTripOwner).mockRejectedValue(forbidden);
+  });
+
+  it("deleteItinerary rejects and does NOT delete when ownership fails", async () => {
+    prismaMock.tripLocation.findUnique.mockResolvedValue({
+      tripId: TRIP_ID,
+      type: "DESTINATION",
+      order: 0,
+    } as any);
+
+    await expect(
+      TripService.deleteItinerary("itin-1", ORG_ID),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(prismaMock.tripLocation.delete).not.toHaveBeenCalled();
+    expect(prismaMock.tripLocation.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("upsertPrices rejects and does NOT touch prices when ownership fails", async () => {
+    await expect(
+      TripService.upsertPrices(
+        { tripId: TRIP_ID, prices: [{ name: "Adult", price: 10 }] },
+        ORG_ID,
+      ),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(prismaMock.tripPrice.deleteMany).not.toHaveBeenCalled();
+    expect(prismaMock.tripPrice.createMany).not.toHaveBeenCalled();
+  });
+
+  it("createMediaPresignedUrl rejects and does NOT sign uploads when ownership fails", async () => {
+    await expect(
+      TripService.createMediaPresignedUrl(TRIP_ID, "a.png", "image/png", ORG_ID),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(generateUploadUrl).not.toHaveBeenCalled();
   });
 });

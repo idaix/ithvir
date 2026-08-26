@@ -358,7 +358,7 @@ export const TripService = {
     }
 
     // Verify trip ownership
-    assertTripOwner(itinerary.tripId, organizationId);
+    await assertTripOwner(itinerary.tripId, organizationId);
 
     // Delete the itinerary (return deleted record)
     const deleted = await prisma.tripLocation.delete({
@@ -381,7 +381,7 @@ export const TripService = {
   async upsertPrices(input: UpsertPricesInput, organizationId: string) {
     const { tripId, prices } = input;
     // Verify trip ownership
-    assertTripOwner(tripId, organizationId);
+    await assertTripOwner(tripId, organizationId);
 
     await prisma.$transaction(async (tx) => {
       await tx.tripPrice.deleteMany({
@@ -409,7 +409,7 @@ export const TripService = {
     contentType: string,
     organizationId: string,
   ) {
-    assertTripOwner(tripId, organizationId);
+    await assertTripOwner(tripId, organizationId);
 
     // Generate a safe object key
     const safeFileName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
