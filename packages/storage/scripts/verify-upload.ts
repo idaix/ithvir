@@ -1,7 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import fs from "fs";
-import path from "path";
-import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,13 +16,19 @@ envStr.split("\n").forEach((line) => {
 	if (key && val) env[key.trim()] = val.trim();
 });
 
+const accessKeyId = env.GARAGE_S3_ACCESS_KEY_ID;
+const secretAccessKey = env.GARAGE_S3_SECRET_ACCESS_KEY;
+if (!accessKeyId || !secretAccessKey) {
+	console.error(
+		"Missing GARAGE_S3_ACCESS_KEY_ID or GARAGE_S3_SECRET_ACCESS_KEY in .env",
+	);
+	process.exit(1);
+}
+
 const client = new S3Client({
 	endpoint: env.GARAGE_S3_ENDPOINT || "http://localhost:3900",
 	region: "garage",
-	credentials: {
-		accessKeyId: env.GARAGE_S3_ACCESS_KEY_ID!,
-		secretAccessKey: env.GARAGE_S3_SECRET_ACCESS_KEY!,
-	},
+	credentials: { accessKeyId, secretAccessKey },
 	forcePathStyle: true,
 });
 
