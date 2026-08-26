@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Coordinates, SearchResult } from "../types";
+import type { SearchResult } from "../types";
 
 async function forwardGeocode(query: string): Promise<SearchResult[]> {
 	const res = await fetch(

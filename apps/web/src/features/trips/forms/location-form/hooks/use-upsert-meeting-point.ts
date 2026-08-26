@@ -71,7 +71,7 @@ export function useUpsertMeetingPoint(
 							locations: {
 								...oldData.locations,
 								[itineraryType]: oldData.locations[itineraryType].map(
-									(dest: any) =>
+									(dest) =>
 										dest.id === context?.tempId
 											? { ...result, isOptimistic: false }
 											: dest,
@@ -89,7 +89,7 @@ export function useUpsertMeetingPoint(
 						description:
 							result.name +
 							(result.time && result.type !== "DESTINATION"
-								? " at " + format(result.time, "HH:mm", { locale: fr })
+								? ` at ${format(result.time, "HH:mm", { locale: fr })}`
 								: ""),
 						position: "top-center",
 					},

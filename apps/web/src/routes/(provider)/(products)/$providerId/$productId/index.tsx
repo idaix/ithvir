@@ -299,7 +299,10 @@ function RouteComponent() {
 											{/* Day header — clean, borderless, full-width trigger */}
 											<CollapsibleTrigger
 												render={
-													<button className="group flex w-full items-center gap-4 py-4 text-left transition-colors hover:text-foreground">
+													<button
+														type="button"
+														className="group flex w-full items-center gap-4 py-4 text-left transition-colors hover:text-foreground"
+													>
 														<span className="w-12 shrink-0 font-medium text-muted-foreground text-sm tabular-nums">
 															Day {program.dayNumber}
 														</span>
@@ -328,7 +331,7 @@ function RouteComponent() {
 														{program.itineraries
 															?.sort((a, b) => a.order - b.order)
 															.map((itinerary, idx, arr) => {
-																const isLast = idx === arr.length - 1;
+																const _isLast = idx === arr.length - 1;
 
 																return (
 																	<div

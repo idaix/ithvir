@@ -67,9 +67,8 @@ export function CreateTripForm() {
 				</DialogDescription>
 			</DialogHeader>
 			<DialogPanel className="grid gap-4">
-				<form.AppField
-					name="title"
-					children={(field) => (
+				<form.AppField name="title">
+					{(field) => (
 						<>
 							<field.TextField
 								style="normal"
@@ -78,7 +77,7 @@ export function CreateTripForm() {
 							/>
 						</>
 					)}
-				/>
+				</form.AppField>
 			</DialogPanel>
 			<DialogFooter variant="bare">
 				<DialogClose

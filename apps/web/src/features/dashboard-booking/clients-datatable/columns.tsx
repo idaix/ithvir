@@ -1,12 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import {
-	ArrowUpDown,
-	MoreHorizontal,
-	PersonStandingIcon,
-	User,
-	User2,
-} from "lucide-react";
+import { ArrowUpDown, MoreHorizontal, User2 } from "lucide-react";
 import { useMemo } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -30,7 +24,10 @@ interface ColumnCallbacks {
  * Memoized to prevent unnecessary recalculations when callbacks change.
  */
 export function useClientColumns(callbacks: ColumnCallbacks) {
-	return useMemo(() => createColumnsArray(callbacks), [callbacks.onView]);
+	return useMemo(
+		() => createColumnsArray(callbacks),
+		[callbacks.onView, callbacks],
+	);
 }
 
 function createColumnsArray(callbacks: ColumnCallbacks): ColumnDef<Client>[] {

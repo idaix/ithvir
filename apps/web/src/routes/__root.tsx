@@ -13,7 +13,6 @@ import "../index.css";
 import { organizationPlugin } from "@better-auth-ui/core/plugins";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { deleteUserPlugin } from "@/lib/auth/delete-user-plugin";
-import { multiSessionPlugin } from "@/lib/auth/multi-session-plugin";
 import { themePlugin } from "@/lib/auth/theme-plugin";
 import { authClient } from "@/lib/auth-client";
 

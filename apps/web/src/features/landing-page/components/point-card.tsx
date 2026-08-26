@@ -22,14 +22,14 @@ const PointCard = ({ point }: IParams) => {
 				</p>
 				{point.time && point.type !== "DESTINATION" && (
 					<p className="mt-0.5 text-muted-foreground text-xs">
-						{point.location.country && point.location.country + " "}
+						{point.location.country && `${point.location.country} `}
 						{format(point.time, "'at' HH:mm", { locale: fr })}
 					</p>
 				)}
 
 				{point.description && (
 					<p className="mt-0.5 text-muted-foreground text-xs">
-						Note: {" " + point.description}
+						Note: {` ${point.description}`}
 					</p>
 				)}
 			</div>

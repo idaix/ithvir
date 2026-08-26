@@ -53,9 +53,6 @@ export function OrganizationLogo({
 		);
 	}
 
-	// const initials = organization?.name?.slice(0, 2).toUpperCase();
-	const normalizedLogo = organization?.logo?.trim() || undefined;
-
 	return (
 		<Avatar
 			className={cn("rounded-full", sizeClasses[size], className)}

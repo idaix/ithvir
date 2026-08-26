@@ -65,15 +65,18 @@ function useClientDetailsDialog() {
 	const [client, setClient] = useClient(null);
 	const [open, setOpen] = useBoolean(false);
 
-	const openDialog = useCallback((c: Client) => {
-		setClient(c);
-		setOpen(true);
-	}, []);
+	const openDialog = useCallback(
+		(c: Client) => {
+			setClient(c);
+			setOpen(true);
+		},
+		[setClient, setOpen],
+	);
 
 	const closeDialog = useCallback(() => {
 		setClient(null);
 		setOpen(false);
-	}, []);
+	}, [setOpen, setClient]);
 
 	return {
 		client,

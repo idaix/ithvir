@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
+
 const BREAKPOINTS = {
 	"2xl": 1536,
 	"3xl": 1600,

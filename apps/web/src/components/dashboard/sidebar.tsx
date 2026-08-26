@@ -78,8 +78,8 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
 			<SidebarContent>
 				<SidebarGroup>
 					<SidebarMenu>
-						{data.navMain.map((item, i) => (
-							<SidebarMenuItem key={i}>
+						{data.navMain.map((item) => (
+							<SidebarMenuItem key={item.url}>
 								<SidebarMenuButton asChild tooltip={item.title}>
 									<Link to={item.url}>
 										{item.icon}

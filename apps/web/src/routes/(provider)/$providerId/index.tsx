@@ -227,7 +227,7 @@ function TripRow({ trip }: { trip: Trip }) {
 	const isLong = (trip.description?.length ?? 0) > 180;
 	const description =
 		!expanded && isLong
-			? `${trip.description!.slice(0, 180).trimEnd()}…`
+			? `${trip.description?.slice(0, 180).trimEnd()}…`
 			: trip.description;
 
 	return (
@@ -322,6 +322,7 @@ function TripRow({ trip }: { trip: Trip }) {
 					<div className="mt-4 flex gap-2 overflow-x-auto">
 						{images.slice(0, 5).map((src, i) => (
 							<img
+								// biome-ignore lint/suspicious/noArrayIndexKey: image src is unique per item
 								key={src + i}
 								src={src}
 								alt=""

@@ -226,7 +226,7 @@ function SlideTransition({
 		if (containerRef.current) {
 			onHeightReady(containerRef.current.offsetHeight);
 		}
-	}, [children, onHeightReady]);
+	}, [onHeightReady]);
 
 	return (
 		<motion.div
@@ -354,7 +354,10 @@ function CheckIcon(props: CheckIconProps) {
 			stroke="currentColor"
 			strokeWidth={2}
 			viewBox="0 0 24 24"
+			role="img"
+			aria-label="Check"
 		>
+			<title>Check</title>
 			<motion.path
 				initial={{ pathLength: 0 }}
 				animate={{ pathLength: 1 }}

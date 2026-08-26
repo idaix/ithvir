@@ -1,10 +1,9 @@
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
-	Map,
+	Map as MapComponent,
 	MapMarker,
 	MarkerContent,
-	MarkerLabel,
 	MarkerPopup,
 } from "@/components/ui/map";
 
@@ -92,7 +91,7 @@ export function DestinationMap({ destinationLocations }: DestinationMapProps) {
 
 	return (
 		<div className="h-125 w-full overflow-hidden rounded-md border">
-			<Map center={center} zoom={zoom} minZoom={zoom}>
+			<MapComponent center={center} zoom={zoom} minZoom={zoom}>
 				{validLocations.map((place) => {
 					const lng = Number.parseFloat(place.location.longitude);
 					const lat = Number.parseFloat(place.location.latitude);
@@ -124,7 +123,7 @@ export function DestinationMap({ destinationLocations }: DestinationMapProps) {
 						</MapMarker>
 					);
 				})}
-			</Map>
+			</MapComponent>
 		</div>
 	);
 }

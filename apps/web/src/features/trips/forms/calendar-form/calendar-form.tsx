@@ -166,43 +166,39 @@ export function CalendarForm({ initialData }: ITripInitialData) {
 					}}
 					className="space-y-5"
 				>
-					<form.AppField
-						name="startingDate"
-						children={(field) => (
+					<form.AppField name="startingDate">
+						{(field) => (
 							<field.DateField
 								label="What's the starting date of your activity?"
 								disabled={{ before: today }}
 							/>
 						)}
-					/>
+					</form.AppField>
 
 					<div className="grid grid-cols-2 gap-2">
-						<form.AppField
-							name="activityStartTime"
-							children={(field) => (
+						<form.AppField name="activityStartTime">
+							{(field) => (
 								<field.TimeField
 									style="normal"
 									label="Activity start time"
 									description="What time does the activity start? (optional)"
 								/>
 							)}
-						/>
+						</form.AppField>
 
-						<form.AppField
-							name="activityEndTime"
-							children={(field) => (
+						<form.AppField name="activityEndTime">
+							{(field) => (
 								<field.TimeField
 									style="normal"
 									label="Activity end time"
 									description="What time does the activity end? (optional)"
 								/>
 							)}
-						/>
+						</form.AppField>
 					</div>
 
-					<form.AppField
-						name="places"
-						children={(field) => (
+					<form.AppField name="places">
+						{(field) => (
 							<field.NumberField
 								style="normal"
 								label="Maximum group size*"
@@ -210,7 +206,7 @@ export function CalendarForm({ initialData }: ITripInitialData) {
 								description="What's the maximum total of people in your activity? This includes those who don't book on Ithvir."
 							/>
 						)}
-					/>
+					</form.AppField>
 				</form>
 			</FormDialog>
 
