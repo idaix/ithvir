@@ -435,7 +435,10 @@ export const TripService = {
 
 	async checkPublishReadiness(
 		tripId: string,
+		organizationId: string,
 	): Promise<{ ready: boolean; missing: string[] }> {
+		await assertTripOwner(tripId, organizationId);
+
 		const trip = await prisma.trip.findUnique({
 			where: { id: tripId },
 			include: {
@@ -479,7 +482,10 @@ export const TripService = {
 	async publish(tripId: string, organizationId: string) {
 		await assertTripOwner(tripId, organizationId);
 
-		const readiness = await TripService.checkPublishReadiness(tripId);
+		const readiness = await TripService.checkPublishReadiness(
+			tripId,
+			organizationId,
+		);
 		if (!readiness.ready) {
 			throw new TRPCError({
 				code: "BAD_REQUEST",
