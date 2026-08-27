@@ -116,7 +116,7 @@ const TripCard = ({ data }: IParams) => {
 	const lowestPrice = getLowestPrice();
 
 	return (
-		<Card className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-primary/60 hover:shadow-black/10 hover:shadow-xl">
+		<Card className="group relative flex cursor-pointer flex-col overflow-hidden transition-all duration-300">
 			{/* Cover image */}
 			<div className="relative h-44 overflow-hidden bg-muted sm:h-48">
 				{coverImage ? (

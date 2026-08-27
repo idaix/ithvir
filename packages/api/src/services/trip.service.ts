@@ -466,8 +466,7 @@ export const TripService = {
 		if (!trip.locations.some((l) => l.type === "MEETING_POINT")) {
 			missing.push("at least one meeting point location");
 		}
-		if (trip.programs.length === 0)
-			missing.push("at least one program day");
+		if (trip.programs.length === 0) missing.push("at least one program day");
 
 		const hasAvailableSchedule = trip.calendars.some(
 			(calendar) => calendar.startingDate > new Date(),
