@@ -71,9 +71,15 @@ pnpm check                       # biome
   Files: `booking.router.ts:109-117`; `booking.service.ts:267-294`
   `updateStatus` takes `organizationId`, verifies on fetched row inside tx; drop router pre-fetch.
 
-- [ ] **T8 — Finding #9: booking create gates (MEDIUM)**
+- [x] **T8 — Finding #9: booking create gates (MEDIUM)** ✅ fixed 2026-08-27
   Files: `booking.service.ts:134-146`
   Block DRAFT/ARCHIVED trips (NOT_FOUND) and FULL calendars (PRECONDITION_FAILED).
+
+  **Outcome (2026-08-27):**
+  - Added trip-status gate: DRAFT/ARCHIVED trips → `NOT_FOUND` (before existing CANCELLED check).
+  - Added FULL calendar gate: `CalendarStatus.FULL` → `PRECONDITION_FAILED`.
+  - Gate order: not-found → draft/archived → full → cancelled → past-start.
+  - Verify: `pnpm test:api` — 79 pass, 4 pre-existing failures unchanged. `pnpm -r check-types` green. Biome correctness clean on touched file.
 
 - [ ] **T9 — Finding #10: centralized Prisma→tRPC error mapping (MEDIUM)**
   Files: `trip.service.ts:173-191, 199-210`; new shared mapper
@@ -128,3 +134,4 @@ pnpm check                       # biome
 | 2026-08-26 | T1 | Added `await` to 3 `assertTripOwner` call sites + regression tests proving cross-org delete/price-mutation/upload-signing blocked. |
 | 2026-08-26 | T2 | Rewrote `organizationProcedure` with live `prisma.member.findFirst`, `FORBIDDEN` errors, `ctx.organization = { id, role }`, `orgAdminProcedure`, dedicated test file. |
 | 2026-08-26 | T3 | Replaced 30 `activeOrganizationId` extractions across 5 routers with `ctx.organization.id`; removed `assertOrgId`, `getActiveOrganizationId` helpers + dead `TRPCError` imports. |
+| 2026-08-27 | T8 | Added DRAFT/ARCHIVED trip gate (NOT_FOUND) and FULL calendar gate (PRECONDITION_FAILED) to `BookingService.create`. |
