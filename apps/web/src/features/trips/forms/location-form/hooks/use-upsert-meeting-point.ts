@@ -70,11 +70,10 @@ export function useUpsertMeetingPoint(
 							...oldData,
 							locations: {
 								...oldData.locations,
-								[itineraryType]: oldData.locations[itineraryType].map(
-									(dest) =>
-										dest.id === context?.tempId
-											? { ...result, isOptimistic: false }
-											: dest,
+								[itineraryType]: oldData.locations[itineraryType].map((dest) =>
+									dest.id === context?.tempId
+										? { ...result, isOptimistic: false }
+										: dest,
 								),
 							},
 						};

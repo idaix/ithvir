@@ -11,12 +11,6 @@ Before editing files for a substantial task:
 
 # AI Agent Instructions
 
-## Code Review Tracker (2026-08-26)
-
-- Full report: `docs/code-review-2026-08-26.md`
-- Fix tasks + workflow: `docs/code-review-fix-tasks.md` (source of truth for progress; check boxes only after user approval)
-- Protocol: one task at a time — recheck → confirm with user → fix alone → verify (`pnpm test:api`, `pnpm -r check-types`, `pnpm check`) → check box. Never start the next task without explicit approval.
-
 ## Package Manager
 
 This repository uses pnpm as the ONLY package manager.

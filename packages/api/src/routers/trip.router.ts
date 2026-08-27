@@ -171,8 +171,11 @@ export const tripRouter = router({
 
 	checkPublishReadiness: organizationProcedure
 		.input(z.object({ tripId: z.string() }))
-		.query(async ({ input }) => {
-			return TripService.checkPublishReadiness(input.tripId);
+		.query(async ({ input, ctx }) => {
+			return TripService.checkPublishReadiness(
+				input.tripId,
+				ctx.organization.id,
+			);
 		}),
 
 	publish: organizationProcedure

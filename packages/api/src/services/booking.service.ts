@@ -131,6 +131,23 @@ export const BookingService = {
 			});
 		}
 
+		if (
+			calendar.trip.status === TripStatus.DRAFT ||
+			calendar.trip.status === TripStatus.ARCHIVED
+		) {
+			throw new TRPCError({
+				code: "NOT_FOUND",
+				message: "Trip not found",
+			});
+		}
+
+		if (calendar.status === CalendarStatus.FULL) {
+			throw new TRPCError({
+				code: "PRECONDITION_FAILED",
+				message: "Schedule is full",
+			});
+		}
+
 		if (calendar.status === CalendarStatus.CANCELLED) {
 			throw new TRPCError({
 				code: "PRECONDITION_FAILED",
