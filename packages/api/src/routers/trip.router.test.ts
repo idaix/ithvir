@@ -22,10 +22,18 @@ vi.mock("../services/trip.service", () => ({
 	},
 }));
 
+vi.mock("../services/trip-stats.service", () => ({
+	TripStatsService: {
+		getByOrganization: vi.fn(),
+	},
+}));
+
 import { TripService } from "../services/trip.service";
+import { TripStatsService } from "../services/trip-stats.service";
 import "../test/prisma-mock";
 import { createCallerFactory } from "..";
 import { prismaMock } from "../test/prisma-mock";
+import type { TripDashboardStats } from "../types/trip-stats";
 import { tripRouter } from "./trip.router";
 
 // ─── Caller setup ─────────────────────────────────────────────────────────────
@@ -72,6 +80,71 @@ describe("tripRouter.getByOrganization", () => {
 		await authedCaller.getByOrganization();
 
 		expect(TripService.getByOrganization).toHaveBeenCalledWith(ORG_ID);
+	});
+});
+
+// ─── getDashboardStats ────────────────────────────────────────────────────────
+
+describe("tripRouter.getDashboardStats", () => {
+	it("throws FORBIDDEN when no active organization", async () => {
+		await expect(noOrgCaller.getDashboardStats()).rejects.toMatchObject({
+			code: "FORBIDDEN",
+		});
+		expect(TripStatsService.getByOrganization).not.toHaveBeenCalled();
+	});
+
+	it("delegates to TripStatsService.getByOrganization with the org id", async () => {
+		vi.mocked(TripStatsService.getByOrganization).mockResolvedValue([]);
+
+		await authedCaller.getDashboardStats();
+
+		expect(TripStatsService.getByOrganization).toHaveBeenCalledWith(ORG_ID);
+	});
+
+	it("returns stats for the current organization", async () => {
+		const stats: TripDashboardStats[] = [
+			{
+				tripId: "trip-1",
+				bookings: {
+					total: 0,
+					pending: 0,
+					confirmed: 0,
+					cancelled: 0,
+					rejected: 0,
+				},
+				participants: { total: 0, pending: 0, confirmed: 0 },
+				revenue: {
+					total: "0",
+					pending: "0",
+					confirmed: "0",
+					cancelled: "0",
+					rejected: "0",
+				},
+				calendars: {
+					total: 0,
+					active: 0,
+					full: 0,
+					cancelled: 0,
+					capacity: 0,
+					bookedSeats: 0,
+					remainingSeats: 0,
+				},
+				nextDeparture: {
+					calendarId: null,
+					startsAt: null,
+					endsAt: null,
+					startsInMs: null,
+					endsInMs: null,
+					isRunning: false,
+					isFull: false,
+				},
+			},
+		];
+		vi.mocked(TripStatsService.getByOrganization).mockResolvedValue(stats);
+
+		const result = await authedCaller.getDashboardStats();
+
+		expect(result).toEqual(stats);
 	});
 });
 

@@ -1,0 +1,356 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "../test/prisma-mock";
+import { prismaMock } from "../test/prisma-mock";
+import type { TripDashboardStats } from "../types/trip-stats";
+
+import { TripStatsService } from "./trip-stats.service";
+
+const ORG_ID = "org-1";
+const TRIP_ID = "trip-1";
+
+const MS_HOUR = 60 * 60 * 1000;
+const MS_DAY = 24 * MS_HOUR;
+
+function mockOrgData(
+	trips: { id: string }[],
+	calendars: unknown[] = [],
+	bookings: unknown[] = [],
+) {
+	prismaMock.trip.findMany.mockResolvedValue(trips as any);
+	prismaMock.tripCalendar.findMany.mockResolvedValue(calendars as any);
+	prismaMock.booking.findMany.mockResolvedValue(bookings as any);
+}
+
+const nowMs = Date.now();
+
+const calendar = (id: string, overrides: Record<string, unknown>) => ({
+	id,
+	tripId: TRIP_ID,
+	startingDate: new Date(nowMs + 10 * MS_DAY),
+	endingDate: new Date(nowMs + 13 * MS_DAY),
+	places: 10,
+	status: "ACTIVE",
+	...overrides,
+});
+
+const booking = (calendarId: string, overrides: Record<string, unknown>) => ({
+	calendarId,
+	status: "CONFIRMED",
+	totalParticipants: 1,
+	totalAmount: 100,
+	...overrides,
+});
+
+beforeEach(() => {
+	vi.clearAllMocks();
+});
+
+async function getSingle(): Promise<TripDashboardStats> {
+	const result = await TripStatsService.getByOrganization(ORG_ID);
+	expect(result).toHaveLength(1);
+	const stats = result[0];
+	if (!stats) throw new Error("expected exactly one stats row");
+	return stats;
+}
+
+// ─── Empty trip ───────────────────────────────────────────────────────────────
+
+describe("TripStatsService.getByOrganization", () => {
+	it("returns zero-filled stats for a trip with no calendars and no bookings", async () => {
+		mockOrgData([{ id: TRIP_ID }]);
+
+		const stats = await getSingle();
+
+		expect(stats).toEqual({
+			tripId: TRIP_ID,
+			bookings: {
+				total: 0,
+				pending: 0,
+				confirmed: 0,
+				cancelled: 0,
+				rejected: 0,
+			},
+			participants: { total: 0, pending: 0, confirmed: 0 },
+			revenue: {
+				total: "0",
+				pending: "0",
+				confirmed: "0",
+				cancelled: "0",
+				rejected: "0",
+			},
+			calendars: {
+				total: 0,
+				active: 0,
+				full: 0,
+				cancelled: 0,
+				capacity: 0,
+				bookedSeats: 0,
+				remainingSeats: 0,
+			},
+			nextDeparture: {
+				calendarId: null,
+				startsAt: null,
+				endsAt: null,
+				startsInMs: null,
+				endsInMs: null,
+				isRunning: false,
+				isFull: false,
+			},
+		} satisfies TripDashboardStats);
+	});
+
+	it("returns an empty array when the organization has no trips", async () => {
+		prismaMock.trip.findMany.mockResolvedValue([]);
+
+		const result = await TripStatsService.getByOrganization(ORG_ID);
+
+		expect(result).toEqual([]);
+	});
+
+	it("excludes archived trips by default and includes them when requested", async () => {
+		mockOrgData([{ id: TRIP_ID }]);
+
+		await TripStatsService.getByOrganization(ORG_ID);
+		expect(prismaMock.trip.findMany).toHaveBeenNthCalledWith(1, {
+			where: {
+				organizationId: ORG_ID,
+				status: { not: "ARCHIVED" },
+			},
+			select: { id: true },
+		});
+
+		await TripStatsService.getByOrganization(ORG_ID, true);
+		expect(prismaMock.trip.findMany).toHaveBeenNthCalledWith(2, {
+			where: {
+				organizationId: ORG_ID,
+				status: undefined,
+			},
+			select: { id: true },
+		});
+	});
+});
+
+// ─── Calendar statuses & capacity ─────────────────────────────────────────────
+
+describe("calendar aggregation", () => {
+	it("counts active, full, and cancelled calendars and computes capacity", async () => {
+		mockOrgData(
+			[{ id: TRIP_ID }],
+			[
+				calendar("cal-active", {}),
+				calendar("cal-full", { status: "FULL", places: 5 }),
+				calendar("cal-cancel", { status: "CANCELLED", places: 8 }),
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.calendars).toEqual({
+			total: 3,
+			active: 1,
+			full: 1,
+			cancelled: 1,
+			capacity: 15,
+			bookedSeats: 0,
+			remainingSeats: 15,
+		});
+	});
+});
+
+// ─── Mixed booking statuses ───────────────────────────────────────────────────
+
+describe("booking aggregation", () => {
+	it("groups bookings/participants/revenue by status across calendars", async () => {
+		mockOrgData(
+			[{ id: TRIP_ID }],
+			[
+				calendar("cal-active", {}),
+				calendar("cal-full", { status: "FULL", places: 5 }),
+				calendar("cal-cancel", { status: "CANCELLED", places: 8 }),
+			],
+			[
+				booking("cal-active", {
+					status: "PENDING",
+					totalParticipants: 2,
+					totalAmount: 200,
+				}),
+				booking("cal-active", {
+					status: "CONFIRMED",
+					totalParticipants: 3,
+					totalAmount: 350.5,
+				}),
+				booking("cal-active", {
+					status: "CONFIRMED",
+					totalParticipants: 1,
+					totalAmount: 100,
+				}),
+				booking("cal-full", {
+					status: "CONFIRMED",
+					totalParticipants: 2,
+					totalAmount: 250,
+				}),
+				booking("cal-full", {
+					status: "REJECTED",
+					totalParticipants: 1,
+					totalAmount: 90,
+				}),
+				booking("cal-cancel", {
+					status: "CANCELLED",
+					totalParticipants: 4,
+					totalAmount: 400,
+				}),
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.bookings).toEqual({
+			total: 6,
+			pending: 1,
+			confirmed: 3,
+			cancelled: 1,
+			rejected: 1,
+		});
+		expect(stats.participants).toEqual({ total: 13, pending: 2, confirmed: 6 });
+
+		// Confirmed revenue excludes pending, cancelled, and rejected amounts.
+		expect(stats.revenue.confirmed).toBe("700.5");
+		expect(stats.revenue.pending).toBe("200");
+		expect(stats.revenue.cancelled).toBe("400");
+		expect(stats.revenue.rejected).toBe("90");
+		expect(stats.revenue.total).toBe("1390.5");
+
+		// Capacity excludes cancelled dates; booked seats count confirmed bookings
+		// only on non-cancelled calendars (2 confirmed bookings on cal-full included).
+		expect(stats.calendars.bookedSeats).toBe(6);
+		expect(stats.calendars.remainingSeats).toBe(9);
+	});
+
+	it("ignores bookings whose calendar is not in the trip set", async () => {
+		mockOrgData(
+			[{ id: TRIP_ID }],
+			[calendar("cal-active", {})],
+			[booking("cal-ghost", {})],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.bookings.total).toBe(0);
+		expect(stats.revenue.total).toBe("0");
+	});
+});
+
+// ─── Departure timing ─────────────────────────────────────────────────────────
+
+describe("next departure computation", () => {
+	it("picks the earliest upcoming non-cancelled departure", async () => {
+		mockOrgData(
+			[{ id: TRIP_ID }],
+			[
+				calendar("cal-late", { startingDate: new Date(nowMs + 20 * MS_DAY) }),
+				calendar("cal-soon", { startingDate: new Date(nowMs + 1 * MS_DAY) }),
+				calendar("cal-cancel", {
+					status: "CANCELLED",
+					startingDate: new Date(nowMs + 1 * MS_DAY),
+				}),
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.nextDeparture.calendarId).toBe("cal-soon");
+		expect(stats.nextDeparture.isRunning).toBe(false);
+		expect(stats.nextDeparture.startsInMs).toBeGreaterThan(0);
+		expect(stats.nextDeparture.startsInMs).toBeLessThan(MS_DAY + 60_000);
+		expect(stats.nextDeparture.endsInMs).toBeNull();
+		expect(stats.nextDeparture.startsAt).toBe(
+			new Date(nowMs + MS_DAY).toISOString(),
+		);
+	});
+
+	it("marks an upcoming FULL date as full", async () => {
+		mockOrgData([{ id: TRIP_ID }], [calendar("cal-full", { status: "FULL" })]);
+
+		const stats = await getSingle();
+
+		expect(stats.nextDeparture.calendarId).toBe("cal-full");
+		expect(stats.nextDeparture.isFull).toBe(true);
+	});
+
+	it("reports the running departure with time to end", async () => {
+		mockOrgData(
+			[{ id: TRIP_ID }],
+			[
+				calendar("cal-running", {
+					startingDate: new Date(nowMs - MS_HOUR),
+					endingDate: new Date(nowMs + 2 * MS_HOUR),
+				}),
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.nextDeparture.calendarId).toBe("cal-running");
+		expect(stats.nextDeparture.isRunning).toBe(true);
+		expect(stats.nextDeparture.startsInMs).toBeNull();
+		expect(stats.nextDeparture.endsInMs).toBeGreaterThan(MS_HOUR);
+		expect(stats.nextDeparture.endsInMs).toBeLessThan(2 * MS_HOUR + 60_000);
+	});
+
+	it("returns nulls when every departure has already ended", async () => {
+		mockOrgData(
+			[{ id: TRIP_ID }],
+			[
+				calendar("cal-ended", {
+					startingDate: new Date(nowMs - 3 * MS_DAY),
+					endingDate: new Date(nowMs - MS_DAY),
+				}),
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.nextDeparture).toEqual({
+			calendarId: null,
+			startsAt: null,
+			endsAt: null,
+			startsInMs: null,
+			endsInMs: null,
+			isRunning: false,
+			isFull: false,
+		});
+	});
+});
+
+// ─── Organization isolation ───────────────────────────────────────────────────
+
+describe("organization isolation", () => {
+	it("scopes trip and booking queries to the organization", async () => {
+		mockOrgData([{ id: TRIP_ID }], [], []);
+
+		await TripStatsService.getByOrganization(ORG_ID);
+
+		expect(prismaMock.trip.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({ organizationId: ORG_ID }),
+			}),
+		);
+		expect(prismaMock.booking.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({
+					calendar: expect.objectContaining({
+						trip: expect.objectContaining({ organizationId: ORG_ID }),
+					}),
+				}),
+			}),
+		);
+		expect(prismaMock.tripCalendar.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({
+					tripId: { in: [TRIP_ID] },
+				}),
+			}),
+		);
+	});
+});

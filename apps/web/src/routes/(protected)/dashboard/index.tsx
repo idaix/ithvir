@@ -1,9 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import DashboardContentLayout from "@/components/dashboard/layout";
 import { DotPattern } from "@/components/patterns/dot-pattern";
 import { Card } from "@/components/ui/card";
+import { computeBusinessPulse } from "@/features/dashboard";
+import { KpiStrip } from "@/features/dashboard/components/kpi-strip";
+import { RecentBookings } from "@/features/dashboard/components/recent-bookings";
+import { TopTrips } from "@/features/dashboard/components/top-trips";
+import { UpcomingDepartures } from "@/features/dashboard/components/upcoming-departures";
 import { EmptyTrip } from "@/features/trips/components/empty";
 import { trpc } from "@/utils/trpc";
 import { useDashboardHeader } from "./route";
@@ -12,18 +17,54 @@ export const Route = createFileRoute("/(protected)/dashboard/")({
 	component: RouteComponent,
 });
 
+function routeSkeleton() {
+	return (
+		<div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+			<div className="grid auto-rows-min grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-4">
+				{["s1", "s2", "s3", "s4"].map((id) => (
+					<div
+						key={id}
+						className="animate-pulse rounded-2xl border border-border p-4"
+					>
+						<div className="mb-2 h-3 w-20 rounded-full bg-muted" />
+						<div className="h-6 w-24 rounded-full bg-muted" />
+						<div className="mt-2 h-3 w-16 rounded-full bg-muted" />
+					</div>
+				))}
+			</div>
+			<div className="animate-pulse rounded-2xl border border-border lg:col-span-2" />
+			<div className="animate-pulse rounded-2xl border border-border" />
+		</div>
+	);
+}
+
 function RouteComponent() {
-	const { session } = Route.useRouteContext();
 	const { setTitle } = useDashboardHeader();
 
 	useEffect(() => {
-		setTitle(`Welcome ${session.data?.user?.name || ""}`);
-	}, [setTitle, session.data?.user?.name]);
+		setTitle("Overview");
+	}, [setTitle]);
 
-	const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
+	const trips = useQuery(trpc.trip.getByOrganizationBasic.queryOptions());
+	const stats = useQuery(trpc.trip.getDashboardStats.queryOptions());
+	const bookings = useQuery(trpc.booking.listByOrganization.queryOptions());
+
+	const titlesById = useMemo(() => {
+		const map = new Map<string, string>();
+		for (const trip of trips.data ?? []) {
+			map.set(trip.id, trip.title);
+		}
+		return map;
+	}, [trips.data]);
+
+	const pulse = useMemo(
+		() => computeBusinessPulse(stats.data, titlesById),
+		[stats.data, titlesById],
+	);
 
 	// Only consider it empty if the fetch is done AND there's no data
 	const isEmpty = !trips.isPending && !trips.data?.length;
+	const isLoading = trips.isPending || stats.isPending || bookings.isPending;
 
 	return (
 		<DashboardContentLayout>
@@ -34,11 +75,21 @@ function RouteComponent() {
 				</Card>
 			)}
 
-			<div className="grid auto-rows-min gap-4 md:grid-cols-3">
-				<Card className="aspect-video" />
-				<Card className="aspect-video" />
-				<Card className="aspect-video" />
-			</div>
+			{!isEmpty && isLoading && routeSkeleton()}
+
+			{!isEmpty && !isLoading && (
+				<>
+					<KpiStrip pulse={pulse} />
+
+					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
+						<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
+							<UpcomingDepartures departures={pulse.upcomingDepartures} />
+							<TopTrips trips={pulse.topTrips} />
+						</div>
+						<RecentBookings bookings={bookings.data ?? []} />
+					</div>
+				</>
+			)}
 		</DashboardContentLayout>
 	);
 }

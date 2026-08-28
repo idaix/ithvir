@@ -78,3 +78,15 @@ export interface UpsertMeetingPointArgs {
 }
 
 export type TripSummary = RouterOutputs["trip"]["getByOrganization"][number];
+
+export type TripStats = RouterOutputs["trip"]["getDashboardStats"][number];
+
+export type TripStatsLookup = ReadonlyMap<string, TripStats>;
+
+export type TripSummaryWithStats = TripSummary & { stats?: TripStats };
+
+export function getTripStatsById(
+	stats: TripStats[] | undefined,
+): TripStatsLookup {
+	return new Map((stats ?? []).map((s) => [s.tripId, s]));
+}

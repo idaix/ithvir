@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { CalendarX2, X } from "lucide-react";
 import React, { useCallback, useMemo } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { trpc } from "@/utils/trpc";
 import { useReservationColumns } from "./columns";
 import { ReservationsDataTable } from "./data-table";
@@ -11,8 +15,15 @@ import {
 import type { Reservation } from "./types";
 import { useReservationActionDialog } from "./use-reservation-action-dialog";
 
-export default function ReservationsDataTablePage() {
+interface ReservationsDataTablePageProps {
+	tripId?: string;
+}
+
+export default function ReservationsDataTablePage({
+	tripId,
+}: ReservationsDataTablePageProps) {
 	const queryClient = useQueryClient();
+	const navigate = useNavigate();
 
 	// Dialog state management
 	const detailsDialog = useReservationDetailsDialog();
@@ -23,14 +34,28 @@ export default function ReservationsDataTablePage() {
 		data: reservations,
 		isLoading,
 		refetch,
-	} = useQuery(trpc.booking.listByOrganization.queryOptions());
+	} = useQuery(trpc.booking.listByOrganization.queryOptions({ tripId }));
+
+	const activeTripTitle = useMemo(() => {
+		if (!tripId) return undefined;
+		const trip = (reservations ?? []).find((r) => r.calendar.trip.id === tripId)
+			?.calendar.trip;
+		return trip?.title;
+	}, [tripId, reservations]);
+
+	const handleClearTripFilter = useCallback(() => {
+		navigate({
+			to: "/dashboard/reservations",
+			search: { tripId: undefined },
+		});
+	}, [navigate]);
 
 	// Mutation for updating reservation status
 	const { mutate: updateStatus, isPending: isUpdating } = useMutation({
 		...trpc.booking.updateStatus.mutationOptions(),
 		onSuccess: () => {
 			queryClient.invalidateQueries({
-				queryKey: trpc.booking.listByOrganization.queryKey(),
+				queryKey: trpc.booking.listByOrganization.queryKey({ tripId }),
 			});
 			actionDialog.closeDialog();
 			detailsDialog.closeDialog();
@@ -72,6 +97,22 @@ export default function ReservationsDataTablePage() {
 
 	return (
 		<>
+			{/* Active trip filter indicator */}
+			{tripId && (
+				<div className="mb-4 flex flex-wrap items-center gap-2">
+					<Badge variant="secondary" className="gap-1.5 px-2.5 py-1">
+						<CalendarX2 className="h-3.5 w-3.5" />
+						{activeTripTitle
+							? `Showing reservations for ${activeTripTitle}`
+							: "Filtered by trip"}
+					</Badge>
+					<Button variant="outline" size="sm" onClick={handleClearTripFilter}>
+						<X className="h-3.5 w-3.5" />
+						Clear filter
+					</Button>
+				</div>
+			)}
+
 			{/* Main Data Table */}
 			<ReservationsDataTable
 				columns={columns}

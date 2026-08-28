@@ -40,12 +40,14 @@ export const bookingRouter = router({
 			z
 				.object({
 					status: z.enum(BookingStatus).optional(),
+					tripId: z.string().optional(),
 				})
 				.optional(),
 		)
 		.query(async ({ input, ctx }) => {
 			return await BookingService.listByOrganization(ctx.organization.id, {
 				status: input?.status,
+				tripId: input?.tripId,
 			});
 		}),
 

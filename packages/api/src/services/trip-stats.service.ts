@@ -1,0 +1,281 @@
+import prisma, { BookingStatus, CalendarStatus, Prisma } from "@ithvir/db";
+import type {
+	TripDashboardStats,
+	TripNextDeparture,
+} from "../types/trip-stats";
+
+type CalendarRow = {
+	id: string;
+	tripId: string;
+	startingDate: Date;
+	endingDate: Date;
+	places: number;
+	status: CalendarStatus;
+};
+
+type StatusAccumulator = {
+	count: number;
+	participants: number;
+	revenue: Prisma.Decimal;
+};
+
+type TripAccumulator = {
+	tripId: string;
+	bookings: {
+		total: number;
+		pending: StatusAccumulator;
+		confirmed: StatusAccumulator;
+		cancelled: StatusAccumulator;
+		rejected: StatusAccumulator;
+	};
+	calendars: {
+		total: number;
+		active: number;
+		full: number;
+		cancelled: number;
+		capacity: number;
+		bookedSeats: number;
+	};
+	liveCalendars: CalendarRow[];
+};
+
+type BookingBucket = keyof Omit<TripAccumulator["bookings"], "total">;
+
+const STATUS_BUCKET: Record<BookingStatus, BookingBucket> = {
+	[BookingStatus.PENDING]: "pending",
+	[BookingStatus.CONFIRMED]: "confirmed",
+	[BookingStatus.CANCELLED]: "cancelled",
+	[BookingStatus.REJECTED]: "rejected",
+};
+
+function emptyStatusAccumulator(): StatusAccumulator {
+	return { count: 0, participants: 0, revenue: new Prisma.Decimal(0) };
+}
+
+function createAccumulator(tripId: string): TripAccumulator {
+	return {
+		tripId,
+		bookings: {
+			total: 0,
+			pending: emptyStatusAccumulator(),
+			confirmed: emptyStatusAccumulator(),
+			cancelled: emptyStatusAccumulator(),
+			rejected: emptyStatusAccumulator(),
+		},
+		calendars: {
+			total: 0,
+			active: 0,
+			full: 0,
+			cancelled: 0,
+			capacity: 0,
+			bookedSeats: 0,
+		},
+		liveCalendars: [],
+	};
+}
+
+function toMoney(value: Prisma.Decimal): string {
+	return value.toString();
+}
+
+/**
+ * The currently running departure wins; otherwise the next upcoming non-cancelled one.
+ * Dates are serialized to ISO strings to match the wire format (no superjson transformer).
+ */
+function computeDeparture(
+	liveCalendars: CalendarRow[],
+	now: Date,
+): TripNextDeparture {
+	const nowMs = now.getTime();
+	const sorted = liveCalendars
+		.slice()
+		.sort((a, b) => a.startingDate.getTime() - b.startingDate.getTime());
+
+	const running = sorted.find(
+		(c) => c.startingDate.getTime() <= nowMs && c.endingDate.getTime() >= nowMs,
+	);
+
+	if (running) {
+		return {
+			calendarId: running.id,
+			startsAt: running.startingDate.toISOString(),
+			endsAt: running.endingDate.toISOString(),
+			startsInMs: null,
+			endsInMs: Math.max(0, running.endingDate.getTime() - nowMs),
+			isRunning: true,
+			isFull: running.status === CalendarStatus.FULL,
+		};
+	}
+
+	const next = sorted.find((c) => c.startingDate.getTime() > nowMs);
+	if (next) {
+		return {
+			calendarId: next.id,
+			startsAt: next.startingDate.toISOString(),
+			endsAt: next.endingDate.toISOString(),
+			startsInMs: Math.max(0, next.startingDate.getTime() - nowMs),
+			endsInMs: null,
+			isRunning: false,
+			isFull: next.status === CalendarStatus.FULL,
+		};
+	}
+
+	return {
+		calendarId: null,
+		startsAt: null,
+		endsAt: null,
+		startsInMs: null,
+		endsInMs: null,
+		isRunning: false,
+		isFull: false,
+	};
+}
+
+function toDashboardStats(acc: TripAccumulator, now: Date): TripDashboardStats {
+	const { bookings, calendars } = acc;
+
+	const totalRevenue = bookings.pending.revenue
+		.add(bookings.confirmed.revenue)
+		.add(bookings.cancelled.revenue)
+		.add(bookings.rejected.revenue);
+
+	return {
+		tripId: acc.tripId,
+		bookings: {
+			total: bookings.total,
+			pending: bookings.pending.count,
+			confirmed: bookings.confirmed.count,
+			cancelled: bookings.cancelled.count,
+			rejected: bookings.rejected.count,
+		},
+		participants: {
+			total:
+				bookings.pending.participants +
+				bookings.confirmed.participants +
+				bookings.cancelled.participants +
+				bookings.rejected.participants,
+			pending: bookings.pending.participants,
+			confirmed: bookings.confirmed.participants,
+		},
+		revenue: {
+			total: toMoney(totalRevenue),
+			pending: toMoney(bookings.pending.revenue),
+			confirmed: toMoney(bookings.confirmed.revenue),
+			cancelled: toMoney(bookings.cancelled.revenue),
+			rejected: toMoney(bookings.rejected.revenue),
+		},
+		calendars: {
+			total: calendars.total,
+			active: calendars.active,
+			full: calendars.full,
+			cancelled: calendars.cancelled,
+			capacity: calendars.capacity,
+			bookedSeats: calendars.bookedSeats,
+			remainingSeats: Math.max(0, calendars.capacity - calendars.bookedSeats),
+		},
+		nextDeparture: computeDeparture(acc.liveCalendars, now),
+	};
+}
+
+export const TripStatsService = {
+	/**
+	 * Per-trip dashboard stats for every non-archived trip owned by the org.
+	 * Zero-filled so published trips with no bookings render clean empty states.
+	 */
+	async getByOrganization(
+		organizationId: string,
+		includeArchived = false,
+	): Promise<TripDashboardStats[]> {
+		const trips = await prisma.trip.findMany({
+			where: {
+				organizationId,
+				status: includeArchived ? undefined : { not: "ARCHIVED" },
+			},
+			select: { id: true },
+		});
+
+		if (trips.length === 0) return [];
+
+		const tripIds = trips.map((trip) => trip.id);
+		const now = new Date();
+
+		const [calendars, bookings] = await Promise.all([
+			prisma.tripCalendar.findMany({
+				where: { tripId: { in: tripIds } },
+				select: {
+					id: true,
+					tripId: true,
+					startingDate: true,
+					endingDate: true,
+					places: true,
+					status: true,
+				},
+			}),
+			prisma.booking.findMany({
+				where: { calendar: { trip: { organizationId } } },
+				select: {
+					calendarId: true,
+					status: true,
+					totalParticipants: true,
+					totalAmount: true,
+				},
+			}),
+		]);
+
+		const calendarById = new Map<string, CalendarRow>(
+			calendars.map((calendar) => [calendar.id, calendar]),
+		);
+		const statsById = new Map<string, TripAccumulator>();
+		for (const trip of trips) {
+			statsById.set(trip.id, createAccumulator(trip.id));
+		}
+
+		for (const calendar of calendars) {
+			const acc = statsById.get(calendar.tripId);
+			if (!acc) continue;
+
+			acc.calendars.total += 1;
+			if (calendar.status === CalendarStatus.ACTIVE) {
+				acc.calendars.active += 1;
+			} else if (calendar.status === CalendarStatus.FULL) {
+				acc.calendars.full += 1;
+			} else if (calendar.status === CalendarStatus.CANCELLED) {
+				acc.calendars.cancelled += 1;
+			}
+
+			// Cancelled dates contribute no capacity, but FULL dates still hold seats.
+			if (calendar.status !== CalendarStatus.CANCELLED) {
+				acc.calendars.capacity += calendar.places;
+				acc.liveCalendars.push(calendar);
+			}
+		}
+
+		for (const booking of bookings) {
+			const calendar = calendarById.get(booking.calendarId);
+			if (!calendar) continue;
+
+			const acc = statsById.get(calendar.tripId);
+			if (!acc) continue;
+
+			const bucket = acc.bookings[STATUS_BUCKET[booking.status]];
+			acc.bookings.total += 1;
+			bucket.count += 1;
+			bucket.participants += booking.totalParticipants;
+			bucket.revenue = bucket.revenue.add(
+				new Prisma.Decimal(booking.totalAmount),
+			);
+
+			if (
+				calendar.status !== CalendarStatus.CANCELLED &&
+				booking.status === BookingStatus.CONFIRMED
+			) {
+				acc.calendars.bookedSeats += booking.totalParticipants;
+			}
+		}
+
+		return trips
+			.map((trip) => statsById.get(trip.id))
+			.filter((acc): acc is TripAccumulator => Boolean(acc))
+			.map((acc) => toDashboardStats(acc, now));
+	},
+};

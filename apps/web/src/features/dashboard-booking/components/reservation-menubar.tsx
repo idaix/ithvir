@@ -19,6 +19,7 @@ export function ReservationMenubar() {
 							render={
 								<Link
 									to="/dashboard/reservations"
+									search={{ tripId: undefined }}
 									activeOptions={{ exact: true }}
 									className={navigationMenuTriggerStyle()}
 									activeProps={{
