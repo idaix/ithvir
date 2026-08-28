@@ -128,6 +128,71 @@ describe("BookingService.create", () => {
 	});
 });
 
+describe("BookingService.listByOrganization", () => {
+	it("scopes bookings to the organization and applies the trip filter", async () => {
+		prismaMock.booking.findMany.mockResolvedValue([mockBooking as any]);
+
+		await BookingService.listByOrganization(ORG_ID, { tripId: "trip-1" });
+
+		expect(prismaMock.booking.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: {
+					calendar: {
+						trip: {
+							organizationId: ORG_ID,
+							id: "trip-1",
+						},
+					},
+					status: undefined,
+				},
+			}),
+		);
+	});
+
+	it("applies both status and trip filters when provided", async () => {
+		prismaMock.booking.findMany.mockResolvedValue([mockBooking as any]);
+
+		await BookingService.listByOrganization(ORG_ID, {
+			tripId: "trip-1",
+			status: BookingStatus.PENDING,
+		});
+
+		expect(prismaMock.booking.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: {
+					calendar: {
+						trip: {
+							organizationId: ORG_ID,
+							id: "trip-1",
+						},
+					},
+					status: BookingStatus.PENDING,
+				},
+			}),
+		);
+	});
+
+	it("returns all bookings for the organization when no filters are provided", async () => {
+		prismaMock.booking.findMany.mockResolvedValue([mockBooking as any]);
+
+		await BookingService.listByOrganization(ORG_ID);
+
+		expect(prismaMock.booking.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: {
+					calendar: {
+						trip: {
+							organizationId: ORG_ID,
+							id: undefined,
+						},
+					},
+					status: undefined,
+				},
+			}),
+		);
+	});
+});
+
 describe("BookingService.updateStatus", () => {
 	it("throws NOT_FOUND if booking doesn't exist", async () => {
 		prismaMock.$transaction.mockImplementation(async (fn: any) =>

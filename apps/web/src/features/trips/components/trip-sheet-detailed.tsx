@@ -1,9 +1,15 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { VariantProps } from "class-variance-authority";
+import { format } from "date-fns";
 import {
 	Activity,
+	Archive,
+	CalendarCheck,
 	CalendarDays,
+	CalendarOff,
+	CalendarPlus,
 	Check,
+	Clock,
 	DollarSign,
 	ExternalLink,
 	Eye,
@@ -19,7 +25,9 @@ import {
 	Pencil,
 	Pin,
 	Plus,
+	Share2,
 	Tag,
+	Users,
 } from "lucide-react";
 import { useState } from "react";
 import { CollapsibleDescription } from "@/components/collapsible-description";
@@ -36,12 +44,12 @@ import {
 	SheetPopup,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import type { TripSummary } from "../type";
+import type { TripStats, TripSummary, TripSummaryWithStats } from "../type";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import { LocationCard } from "./location-card";
 
 interface TripDetailSheetProps {
-	trip: TripSummary | null;
+	trip: TripSummaryWithStats | null;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onDelete?: (id: string) => void;
@@ -126,6 +134,29 @@ export const calculateTripTotal = (
 	return (Number.isNaN(base) ? 0 : base) + addonsTotal;
 };
 
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+export const formatStartsIn = (
+	startsInMs: number | null | undefined,
+): string | null => {
+	if (startsInMs === null || startsInMs === undefined) return null;
+	const ms = Math.max(0, startsInMs);
+	if (ms < DAY_MS) {
+		const hours = Math.max(1, Math.round(ms / HOUR_MS));
+		return `${hours}h`;
+	}
+	const days = Math.ceil(ms / DAY_MS);
+	return `${days}d`;
+};
+
+export const formatBookingDate = (
+	dateStr: string | null | undefined,
+): string | null => {
+	if (!dateStr) return null;
+	return format(new Date(dateStr), "MMM d, yyyy");
+};
+
 export const TripDetailSheet = ({
 	trip,
 	open,
@@ -142,10 +173,8 @@ export const TripDetailSheet = ({
 	const isPublished = trip.status === "PUBLISHED";
 
 	const coverImage =
-		trip.medias
-			.slice()
-			.sort((a, b) => a.order - b.order)
-			.find((m) => m.url)?.url ?? null;
+		trip.medias.toSorted((a, b) => a.order - b.order).find((m) => m.url)?.url ??
+		null;
 
 	const _destinations = trip.locations.DESTINATION?.map((d) =>
 		[d.location.city, d.location.country].filter(Boolean).join(", "),
@@ -178,6 +207,14 @@ export const TripDetailSheet = ({
 		});
 	};
 
+	const handleViewReservations = () => {
+		onOpenChange(false);
+		navigate({
+			to: "/dashboard/reservations",
+			search: { tripId: trip.id },
+		});
+	};
+
 	const priceRange =
 		trip.prices.length > 0
 			? {
@@ -189,6 +226,9 @@ export const TripDetailSheet = ({
 	const hasLocations =
 		(trip.locations.MEETING_POINT && trip.locations.MEETING_POINT.length > 0) ||
 		(trip.locations.DESTINATION && trip.locations.DESTINATION.length > 0);
+
+	const stats: TripStats | undefined = trip.stats;
+	const hasRecords = !!stats && stats.bookings.total > 0;
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
@@ -255,6 +295,21 @@ export const TripDetailSheet = ({
 
 				{/* Scrollable body */}
 				<SheetPanel className="space-y-5 px-6 pb-6">
+					{/* ── Lifecycle overview ─────────────────────────────────────── */}
+					{!isPublished && <ReadinessChecklist trip={trip} />}
+					{isPublished && !hasRecords && (
+						<EmptyStatsState
+							trip={trip}
+							stats={stats}
+							onPreview={handlePreview}
+						/>
+					)}
+					{isPublished && hasRecords && stats && (
+						<StatsOverview stats={stats} trip={trip} />
+					)}
+
+					<Separator />
+
 					{/* Description Section */}
 					<Section icon={<Tag className="h-4 w-4" />} title="Description">
 						{trip.description ? (
@@ -460,8 +515,7 @@ export const TripDetailSheet = ({
 							<div className="space-y-2">
 								<div className="grid grid-cols-4 gap-1.5">
 									{trip.medias
-										.slice()
-										.sort((a, b) => a.order - b.order)
+										.toSorted((a, b) => a.order - b.order)
 										.map((media) => (
 											<div
 												key={media.id}
@@ -540,6 +594,15 @@ export const TripDetailSheet = ({
 							Edit
 						</SheetClose>
 
+						<Button
+							onClick={handleViewReservations}
+							variant="outline"
+							title="View reservations"
+						>
+							<CalendarCheck className="mr-2 h-3 w-3" />
+							View reservations
+						</Button>
+
 						{isPublished && (
 							<Button onClick={handlePreview} title="Preview">
 								<ExternalLink className="h-3 w-3" />
@@ -578,3 +641,378 @@ const Section = ({
 		{children}
 	</div>
 );
+
+// ── Lifecycle helper components ───────────────────────────────────────────────
+
+const StatCell = ({
+	icon,
+	label,
+	value,
+	hint,
+	emphasis,
+}: {
+	icon: React.ReactNode;
+	label: string;
+	value: string;
+	hint?: string;
+	emphasis?: boolean;
+}) => (
+	<div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card p-3">
+		<div className="flex items-center justify-between gap-2">
+			<span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+				{label}
+			</span>
+			<span className="text-muted-foreground/60">{icon}</span>
+		</div>
+		<span
+			className={`font-bold tabular-nums ${emphasis ? "text-primary text-xl" : "text-lg"}`}
+		>
+			{value}
+		</span>
+		{hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
+	</div>
+);
+
+export const StatsOverview = ({
+	stats,
+	trip,
+}: {
+	stats: TripStats;
+	trip: TripSummary;
+}) => {
+	const { bookings, revenue, calendars, participants, nextDeparture } = stats;
+
+	const capacityLabel =
+		calendars.capacity > 0
+			? `${calendars.bookedSeats} / ${calendars.capacity}`
+			: "—";
+	const remainingSeats =
+		calendars.capacity > 0 ? calendars.remainingSeats : null;
+	const capacityPercent =
+		calendars.capacity > 0
+			? Math.round((calendars.bookedSeats / calendars.capacity) * 100)
+			: 0;
+
+	const nextDate = formatBookingDate(nextDeparture?.startsAt);
+	const startsIn = formatStartsIn(nextDeparture?.startsInMs);
+	const endsIn = formatStartsIn(nextDeparture?.endsInMs);
+
+	return (
+		<div className="space-y-3">
+			<div className="grid grid-cols-2 gap-2">
+				<StatCell
+					icon={<DollarSign className="h-3.5 w-3.5" />}
+					label="Confirmed revenue"
+					value={formatPrice(revenue.confirmed)}
+					hint={`${bookings.confirmed} confirmed booking${bookings.confirmed !== 1 ? "s" : ""}`}
+					emphasis
+				/>
+				<StatCell
+					icon={<Users className="h-3.5 w-3.5" />}
+					label="Seats"
+					value={capacityLabel}
+					hint={
+						remainingSeats === null ? undefined : `${remainingSeats} remaining`
+					}
+				/>
+			</div>
+
+			<div className="grid grid-cols-2 gap-2">
+				<StatCell
+					icon={<CalendarDays className="h-3.5 w-3.5" />}
+					label="Bookings"
+					value={String(bookings.total)}
+				/>
+				<StatCell
+					icon={<Users className="h-3.5 w-3.5" />}
+					label="Participants"
+					value={String(participants.total)}
+				/>
+			</div>
+
+			{/* Capacity bar */}
+			{calendars.capacity > 0 && (
+				<div className="space-y-1.5">
+					<div className="flex items-center justify-between text-[10px] text-muted-foreground">
+						<span>Capacity</span>
+						<span className="font-medium tabular-nums">
+							{calendars.bookedSeats} of {calendars.capacity} seats booked
+						</span>
+					</div>
+					<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+						<div
+							className="h-full rounded-full bg-primary transition-all"
+							style={{ width: `${Math.min(100, capacityPercent)}%` }}
+						/>
+					</div>
+				</div>
+			)}
+
+			{/* Next departure / timing */}
+			{nextDeparture && (
+				<div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+					<div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-wider">
+						<Clock className="h-3 w-3" />
+						Timing
+					</div>
+					{nextDeparture.isRunning ? (
+						<div className="flex items-center gap-2 font-semibold text-primary">
+							<Activity className="h-4 w-4" />
+							Running now
+							{endsIn && (
+								<span className="font-normal text-muted-foreground text-xs">
+									· ends in {endsIn}
+								</span>
+							)}
+						</div>
+					) : nextDate ? (
+						<div className="flex items-center gap-2 font-semibold">
+							<CalendarCheck className="h-4 w-4 text-primary" />
+							Next up {nextDate}
+							{startsIn && (
+								<span className="font-normal text-muted-foreground text-xs">
+									· in {startsIn}
+								</span>
+							)}
+						</div>
+					) : (
+						<div className="flex items-center gap-2 font-medium text-muted-foreground">
+							<CalendarOff className="h-4 w-4" />
+							No upcoming dates
+						</div>
+					)}
+					{nextDeparture.isFull && (
+						<span className="mt-1.5 inline-flex">
+							<Badge variant="warning" size="sm">
+								<Users className="h-3 w-3" />
+								Full
+							</Badge>
+						</span>
+					)}
+				</div>
+			)}
+
+			{/* Departures status breakdown */}
+			{calendars.total > 0 && (
+				<div className="space-y-1.5">
+					<p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+						Departures
+					</p>
+					<div className="flex flex-wrap gap-1.5">
+						<Badge variant="success" size="sm">
+							{calendars.active} active
+						</Badge>
+						<Badge variant="warning" size="sm">
+							{calendars.full} full
+						</Badge>
+						<Badge variant="secondary" size="sm">
+							{calendars.cancelled} cancelled
+						</Badge>
+					</div>
+				</div>
+			)}
+
+			{/* Booking status breakdown */}
+			{bookings.total > 0 && (
+				<div className="space-y-1.5">
+					<p className="text-[10px] text-muted-foreground uppercase tracking-wider">
+						Booking status
+					</p>
+					<div className="flex flex-wrap gap-1.5">
+						{bookings.confirmed > 0 && (
+							<Badge variant="success" size="sm">
+								{bookings.confirmed} confirmed
+							</Badge>
+						)}
+						{bookings.pending > 0 && (
+							<Badge variant="info" size="sm">
+								{bookings.pending} pending
+							</Badge>
+						)}
+						{bookings.cancelled > 0 && (
+							<Badge variant="secondary" size="sm">
+								{bookings.cancelled} cancelled
+							</Badge>
+						)}
+						{bookings.rejected > 0 && (
+							<Badge variant="destructive" size="sm">
+								{bookings.rejected} rejected
+							</Badge>
+						)}
+					</div>
+				</div>
+			)}
+
+			{bookings.pending > 0 && (
+				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+					<Clock className="h-3.5 w-3.5 text-warning" />
+					{bookings.pending} pending booking
+					{bookings.pending !== 1 ? "s" : ""} need
+					{bookings.pending === 1 ? "s" : ""} attention
+				</p>
+			)}
+		</div>
+	);
+};
+
+export const EmptyStatsState = ({
+	trip,
+	stats,
+	onPreview,
+}: {
+	trip: TripSummary;
+	stats: TripStats | undefined;
+	onPreview: () => void;
+}) => {
+	const showZeros = !!stats;
+	const z = { total: 0, pending: 0, confirmed: 0, cancelled: 0, rejected: 0 };
+	const bookings = showZeros ? (stats?.bookings ?? z) : z;
+
+	return (
+		<div className="space-y-3">
+			<div className="rounded-xl border border-border/70 border-dashed bg-muted/20 p-4 text-center">
+				<div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+					<CalendarPlus className="h-5 w-5 text-primary" />
+				</div>
+				<p className="font-semibold text-sm">No bookings yet</p>
+				<p className="mt-1 text-muted-foreground text-xs">
+					Share your public trip page to start collecting bookings.
+				</p>
+			</div>
+
+			<div className="grid grid-cols-3 gap-2">
+				<StatCell
+					icon={<DollarSign className="h-3.5 w-3.5" />}
+					label="Revenue"
+					value={showZeros ? formatPrice("0") : "—"}
+				/>
+				<StatCell
+					icon={<Users className="h-3.5 w-3.5" />}
+					label="Bookings"
+					value={showZeros ? String(bookings.total) : "—"}
+				/>
+				<StatCell
+					icon={<CalendarDays className="h-3.5 w-3.5" />}
+					label="Seats"
+					value={showZeros ? "0" : "—"}
+				/>
+			</div>
+
+			<div className="grid grid-cols-2 gap-2">
+				<Button variant="outline" onClick={onPreview}>
+					<ExternalLink className="h-3.5 w-3.5" />
+					View public page
+				</Button>
+				<Button
+					variant="outline"
+					onClick={() =>
+						navigator.clipboard?.writeText(
+							`${window.location.origin}/${trip.organization.slug}/${trip.slug}`,
+						)
+					}
+				>
+					<Share2 className="h-3.5 w-3.5" />
+					Share
+				</Button>
+			</div>
+		</div>
+	);
+};
+
+interface ReadinessItem {
+	label: string;
+	ready: boolean;
+	detail?: string;
+}
+
+export const ReadinessChecklist = ({ trip }: { trip: TripSummary }) => {
+	const coverImage = trip.medias.some((m) => m.url);
+	const hasDestinations = trip.locations.DESTINATION.length > 0;
+	const hasPricing = trip.prices.length > 0;
+	const hasDates = trip.calendars.length > 0;
+
+	const items: ReadinessItem[] = [
+		{
+			label: "Cover image",
+			ready: coverImage,
+			detail: coverImage ? undefined : "Add a photo to attract travelers.",
+		},
+		{
+			label: "Destinations",
+			ready: hasDestinations,
+			detail: hasDestinations
+				? undefined
+				: "Add a meeting point or destination.",
+		},
+		{
+			label: "Pricing",
+			ready: hasPricing,
+			detail: hasPricing ? undefined : "Set at least one price tier.",
+		},
+		{
+			label: "Departure dates",
+			ready: hasDates,
+			detail: hasDates ? undefined : "Add dates travelers can book.",
+		},
+	];
+
+	const readyCount = items.filter((i) => i.ready).length;
+	const allReady = readyCount === items.length;
+
+	return (
+		<div className="space-y-3">
+			<div className="rounded-xl border bg-card p-4">
+				<div className="mb-1 flex items-center justify-between">
+					<p className="font-semibold text-sm">Publish readiness</p>
+					<Badge variant={allReady ? "success" : "warning"} size="sm">
+						{allReady ? <Check className="h-3 w-3" /> : null}
+						{readyCount}/{items.length}
+					</Badge>
+				</div>
+				<p className="text-muted-foreground text-xs">
+					{allReady
+						? "Everything's in place — you're ready to publish."
+						: "Finish the essentials below before going live."}
+				</p>
+
+				<div className="mt-3 space-y-0">
+					{items.map((item) => (
+						<div
+							key={item.label}
+							className="flex items-start gap-2.5 border-border/60 border-b py-2 last:border-0"
+						>
+							<span
+								className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
+									item.ready
+										? "bg-success/15 text-success"
+										: "bg-muted text-muted-foreground"
+								}`}
+							>
+								{item.ready ? (
+									<Check className="h-3 w-3" />
+								) : (
+									<Clock className="h-3 w-3" />
+								)}
+							</span>
+							<div className="min-w-0">
+								<p className="font-medium text-xs">{item.label}</p>
+								{item.detail && (
+									<p className="text-[11px] text-muted-foreground">
+										{item.detail}
+									</p>
+								)}
+							</div>
+						</div>
+					))}
+				</div>
+
+				{!allReady && (
+					<p className="mt-3 flex items-center gap-1.5 text-muted-foreground text-xs">
+						<Archive className="h-3.5 w-3.5" />
+						Use the Edit button below to fill in the gaps.
+					</p>
+				)}
+			</div>
+		</div>
+	);
+};

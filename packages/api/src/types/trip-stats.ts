@@ -1,0 +1,79 @@
+import type { BookingStatus, CalendarStatus } from "@ithvir/db";
+
+/**
+ * Money value serialized for the client.
+ * Prisma Decimal columns arrive as strings over the wire (no superjson transformer).
+ */
+export type MoneyString = string;
+
+/**
+ * Datetime serialized for the client.
+ * Without a transformer, `Date` values are JSON-serialized to ISO-8601 strings.
+ */
+export type IsoDateTimeString = string;
+
+export type TripBookingCounts = {
+	total: number;
+	pending: number;
+	confirmed: number;
+	cancelled: number;
+	rejected: number;
+};
+
+export type TripParticipantCounts = {
+	total: number;
+	pending: number;
+	confirmed: number;
+};
+
+export type TripRevenueTotals = {
+	total: MoneyString;
+	pending: MoneyString;
+	confirmed: MoneyString;
+	cancelled: MoneyString;
+	rejected: MoneyString;
+};
+
+export type TripCalendarCounts = {
+	total: number;
+	active: number;
+	full: number;
+	cancelled: number;
+	capacity: number;
+	bookedSeats: number;
+	remainingSeats: number;
+};
+
+/**
+ * The single most operationally relevant departure for the provider:
+ * the currently running departure if one is active, otherwise the next upcoming one.
+ *
+ * - `calendarId` is `null` when the trip has no upcoming/running dates.
+ * - When `isRunning` is true, `startsInMs` is `null` and `endsInMs` is time to end.
+ * - When `isRunning` is false, `endsInMs` is `null` and `startsInMs` is time to start.
+ */
+export type TripNextDeparture = {
+	calendarId: string | null;
+	startsAt: IsoDateTimeString | null;
+	endsAt: IsoDateTimeString | null;
+	startsInMs: number | null;
+	endsInMs: number | null;
+	isRunning: boolean;
+	isFull: boolean;
+};
+
+/**
+ * Trip-level operational stats, zero-filled so empty states require no client guesswork.
+ * Booking statuses mirror `BookingStatus`; calendar statuses mirror `CalendarStatus`.
+ */
+export type TripDashboardStats = {
+	tripId: string;
+	bookings: TripBookingCounts;
+	participants: TripParticipantCounts;
+	revenue: TripRevenueTotals;
+	calendars: TripCalendarCounts;
+	nextDeparture: TripNextDeparture;
+};
+
+export type BookingStatStatus = BookingStatus;
+export type CalendarStatStatus = CalendarStatus;

@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import DashboardContentLayout from "@/components/dashboard/layout";
 import { EmptyTrip } from "@/features/trips/components/empty";
 import TripCard from "@/features/trips/components/trip-card";
 import { TripDetailSheet } from "@/features/trips/components/trip-sheet-detailed";
-import type { TripSummary } from "@/features/trips/type";
+import {
+	getTripStatsById,
+	type TripSummaryWithStats,
+} from "@/features/trips/type";
 import { trpc } from "@/utils/trpc";
 import { useDashboardHeader } from "../route";
 
@@ -18,10 +21,24 @@ export const Route = createFileRoute("/(protected)/dashboard/trips/")({
 function RouteComponent() {
 	const queryClient = useQueryClient();
 	const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
-	const isEmpty = !trips.data?.length;
+	const stats = useQuery(trpc.trip.getDashboardStats.queryOptions());
 	const { setTitle } = useDashboardHeader();
 
-	const [selectedTrip, setSelectedTrip] = useState<TripSummary | null>(null);
+	const statsById = useMemo(() => getTripStatsById(stats.data), [stats.data]);
+
+	const tripSummaries = useMemo(
+		() =>
+			(trips.data ?? []).map((trip) => ({
+				...trip,
+				stats: statsById.get(trip.id),
+			})),
+		[trips.data, statsById],
+	);
+	const isEmpty = !tripSummaries.length;
+
+	const [selectedTrip, setSelectedTrip] = useState<TripSummaryWithStats | null>(
+		null,
+	);
 	const [sheetOpen, setSheetOpen] = useState(false);
 
 	const deleteMutation = useMutation(
@@ -30,6 +47,9 @@ function RouteComponent() {
 				toast.success("Trip deleted");
 				queryClient.invalidateQueries(
 					trpc.trip.getByOrganization.queryOptions(),
+				);
+				queryClient.invalidateQueries(
+					trpc.trip.getDashboardStats.queryOptions(),
 				);
 				setSelectedTrip(null);
 				setSheetOpen(false);
@@ -45,7 +65,7 @@ function RouteComponent() {
 		setTitle("My Trips");
 	}, [setTitle]);
 
-	const handleCardClick = (trip: TripSummary) => {
+	const handleCardClick = (trip: TripSummaryWithStats) => {
 		setSelectedTrip(trip);
 		setSheetOpen(true);
 	};
@@ -60,7 +80,7 @@ function RouteComponent() {
 			{/* Page header */}
 			<div className="mb-6 flex items-center justify-between">
 				<p className="text-muted-foreground text-sm">
-					{trips.data?.length ?? 0} trip{trips.data?.length !== 1 ? "s" : ""}{" "}
+					{tripSummaries.length} trip{tripSummaries.length !== 1 ? "s" : ""}{" "}
 					created
 				</p>
 
@@ -80,7 +100,7 @@ function RouteComponent() {
 
 			{/* Grid */}
 			{!isEmpty && (
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
 					{/* Add new — dashed card */}
 					<Link
 						to="/dashboard/trips/create/$tripId"
@@ -96,7 +116,7 @@ function RouteComponent() {
 					</Link>
 
 					{/* Trip cards — no Link wrapper, click opens sheet */}
-					{trips.data?.map((trip) => (
+					{tripSummaries.map((trip) => (
 						<button
 							key={trip.id}
 							type="button"

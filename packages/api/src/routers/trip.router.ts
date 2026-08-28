@@ -6,6 +6,7 @@ import {
 	TripPreviewService,
 	TripService,
 } from "../services/trip.service";
+import { TripStatsService } from "../services/trip-stats.service";
 
 export const tripRouter = router({
 	getByOrganization: organizationProcedure.query(async ({ ctx }) => {
@@ -13,6 +14,10 @@ export const tripRouter = router({
 	}),
 	getByOrganizationBasic: organizationProcedure.query(async ({ ctx }) => {
 		return await TripService.getByOrganizationBasic(ctx.organization.id);
+	}),
+
+	getDashboardStats: organizationProcedure.query(async ({ ctx }) => {
+		return await TripStatsService.getByOrganization(ctx.organization.id);
 	}),
 
 	getByTripId: organizationProcedure

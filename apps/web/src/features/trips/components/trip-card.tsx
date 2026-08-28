@@ -3,19 +3,51 @@ import { format } from "date-fns";
 import {
 	Activity,
 	Calendar,
+	CalendarOff,
 	Check,
+	Clock,
 	FileText,
 	Flag,
 	Globe,
 	ImageOff,
+	Users,
 } from "lucide-react";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import type { TripSummary } from "../type";
+import type { TripSummary, TripSummaryWithStats } from "../type";
 
 interface IParams {
-	data: TripSummary;
+	data: TripSummaryWithStats;
 }
+
+const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+interface Alert {
+	label: string;
+	variant: VariantProps<typeof badgeVariants>["variant"];
+	icon: React.ReactNode;
+}
+
+const formatStartsIn = (startsInMs: number): string => {
+	const ms = Math.max(0, startsInMs);
+	if (ms < DAY_MS) {
+		const hours = Math.max(1, Math.round(ms / HOUR_MS));
+		return `Starts in ${hours}h`;
+	}
+	const days = Math.ceil(ms / DAY_MS);
+	return `Starts in ${days} days`;
+};
+
+const formatBookingSummary = (
+	stats: NonNullable<TripSummaryWithStats["stats"]>,
+): string | null => {
+	const parts: string[] = [];
+	const { confirmed, pending } = stats.bookings;
+	if (confirmed > 0) parts.push(`${confirmed} confirmed`);
+	if (pending > 0) parts.push(`${pending} pending`);
+	return parts.length > 0 ? parts.join(" · ") : null;
+};
 
 const statusConfig: Record<
 	TripSummary["status"],
@@ -56,6 +88,8 @@ const TripCard = ({ data }: IParams) => {
 	if (!data) return null;
 
 	const now = new Date();
+	const stats = data.stats;
+	const nextDeparture = stats?.nextDeparture;
 
 	const activeCalendars = (data.calendars ?? []).filter(
 		(c) => c.status === "ACTIVE" || c.status === "FULL",
@@ -83,6 +117,114 @@ const TripCard = ({ data }: IParams) => {
 	const nextCalendar = activeCalendars.find(
 		(c) => new Date(c.startingDate) > now,
 	);
+
+	const calendarTotal = stats?.calendars.total ?? 0;
+	const cancelledTotal = stats?.calendars.cancelled ?? 0;
+	const noLiveDates = stats
+		? calendarTotal === 0 || cancelledTotal === calendarTotal
+		: false;
+	const hasEnded = stats
+		? calendarTotal > 0 &&
+			cancelledTotal < calendarTotal &&
+			nextDeparture?.calendarId === null
+		: false;
+
+	const capacityLabel =
+		stats && stats.calendars.capacity > 0
+			? `${stats.calendars.bookedSeats} / ${stats.calendars.capacity} seats`
+			: null;
+
+	const bookingsLabel = stats ? formatBookingSummary(stats) : null;
+
+	const alerts: Alert[] = [];
+	if (stats) {
+		if (data.status === "PUBLISHED") {
+			if (noLiveDates) {
+				alerts.push({
+					label: "No dates",
+					variant: "warning",
+					icon: <CalendarOff className="h-3 w-3" />,
+				});
+			} else if (hasEnded) {
+				alerts.push({
+					label: "Ended",
+					variant: "secondary",
+					icon: <Check className="h-3 w-3" />,
+				});
+			}
+		}
+		if (nextDeparture?.isFull) {
+			alerts.push({
+				label: "Full",
+				variant: "warning",
+				icon: <Users className="h-3 w-3" />,
+			});
+		}
+		if (stats.bookings.pending > 0) {
+			alerts.push({
+				label: `${stats.bookings.pending} pending`,
+				variant: "info",
+				icon: <Clock className="h-3 w-3" />,
+			});
+		}
+	}
+
+	let statusLine: React.ReactNode | null = null;
+	if (stats) {
+		if (nextDeparture?.isRunning) {
+			statusLine = (
+				<span className="flex items-center gap-1 font-semibold text-primary">
+					<Activity className="h-3.5 w-3.5" />
+					Running now
+				</span>
+			);
+		} else if (
+			nextDeparture?.startsInMs !== null &&
+			nextDeparture?.startsInMs !== undefined
+		) {
+			statusLine = (
+				<span className="flex items-center gap-1">
+					<Calendar className="h-3.5 w-3.5" />
+					{formatStartsIn(nextDeparture.startsInMs)}
+				</span>
+			);
+		} else if (noLiveDates) {
+			statusLine = (
+				<span className="flex items-center gap-1">
+					<CalendarOff className="h-3.5 w-3.5" />
+					No dates
+				</span>
+			);
+		} else if (lastEndDate) {
+			statusLine = (
+				<span className="flex items-center gap-1">
+					<Check className="h-3.5 w-3.5" />
+					Completed {format(new Date(lastEndDate), "MMM d, yyyy")}
+				</span>
+			);
+		}
+	} else if (allCompleted && lastEndDate) {
+		statusLine = (
+			<span className="flex items-center gap-1">
+				<Check className="h-3.5 w-3.5" />
+				Completed {format(new Date(lastEndDate), "MMM d, yyyy")}
+			</span>
+		);
+	} else if (hasStarted && !allCompleted) {
+		statusLine = (
+			<span className="flex items-center gap-1">
+				<Activity className="h-3.5 w-3.5" />
+				Started {format(new Date(startedCalendar.startingDate), "MMM d, yyyy")}
+			</span>
+		);
+	} else if (nextCalendar) {
+		statusLine = (
+			<span className="flex items-center gap-1">
+				<Calendar className="h-3.5 w-3.5" />
+				Next {format(new Date(nextCalendar.startingDate), "MMM d, yyyy")}
+			</span>
+		);
+	}
 
 	const coverImage =
 		data.medias
@@ -171,27 +313,39 @@ const TripCard = ({ data }: IParams) => {
 				<p className="truncate font-medium text-muted-foreground text-xs">
 					📍 {getDestinationSummary()}
 				</p>
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-					{allCompleted && lastEndDate && (
-						<span className="flex items-center gap-1">
-							<Check className="h-3 w-3" />
-							Completed {format(new Date(lastEndDate), "MMM d, yyyy")}
-						</span>
-					)}
-					{hasStarted && !allCompleted && (
-						<span className="flex items-center gap-1">
-							<Activity className="h-3 w-3" />
-							Started{" "}
-							{format(new Date(startedCalendar.startingDate), "MMM d, yyyy")}
-						</span>
-					)}
-					{nextCalendar && (
-						<span className="flex items-center gap-1">
-							<Calendar className="h-3 w-3" />
-							Next {format(new Date(nextCalendar.startingDate), "MMM d, yyyy")}
-						</span>
-					)}
-				</div>
+
+				{statusLine && (
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
+						{statusLine}
+					</div>
+				)}
+
+				{/* Compact health strip */}
+				{stats && (capacityLabel || bookingsLabel || alerts.length > 0) && (
+					<div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-border/60 border-t pt-2">
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+							{capacityLabel && (
+								<span className="flex items-center gap-1 font-medium text-foreground tabular-nums">
+									<Users className="h-3.5 w-3.5 text-muted-foreground" />
+									{capacityLabel}
+								</span>
+							)}
+							{bookingsLabel && (
+								<span className="text-muted-foreground">{bookingsLabel}</span>
+							)}
+						</div>
+						{alerts.length > 0 && (
+							<div className="flex flex-wrap items-center gap-1">
+								{alerts.map((alert) => (
+									<Badge key={alert.label} variant={alert.variant} size="sm">
+										{alert.icon}
+										{alert.label}
+									</Badge>
+								))}
+							</div>
+						)}
+					</div>
+				)}
 			</div>
 		</Card>
 	);

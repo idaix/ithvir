@@ -69,13 +69,14 @@ export const BookingService = {
 
 	async listByOrganization(
 		organizationId: string,
-		filters?: { status?: BookingStatus },
+		filters?: { status?: BookingStatus; tripId?: string },
 	) {
 		return await prisma.booking.findMany({
 			where: {
 				calendar: {
 					trip: {
 						organizationId,
+						id: filters?.tripId,
 					},
 				},
 				status: filters?.status,
