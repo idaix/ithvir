@@ -100,12 +100,12 @@ function RouteComponent() {
 
 			{/* Grid */}
 			{!isEmpty && (
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+				<div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					{/* Add new — dashed card */}
 					<Link
 						to="/dashboard/trips/create/$tripId"
 						params={{ tripId: "new" }}
-						className="group flex min-h-55 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border border-dashed bg-muted/20 transition-all duration-200 hover:border-primary/60 hover:bg-muted/40"
+						className="group col-span-1 flex min-h-55 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border border-dashed bg-muted/20 transition-all duration-200 hover:border-primary/60 hover:bg-muted/40"
 					>
 						<div className="flex size-10 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
 							<PlusIcon className="size-5 text-primary" />
@@ -120,8 +120,8 @@ function RouteComponent() {
 						<button
 							key={trip.id}
 							type="button"
+							className="[all:unset]"
 							onClick={() => handleCardClick(trip)}
-							className="w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							<TripCard data={trip} />
 						</button>

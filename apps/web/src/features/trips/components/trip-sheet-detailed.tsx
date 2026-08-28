@@ -37,9 +37,7 @@ import { Separator } from "@/components/ui/separator";
 import {
 	Sheet,
 	SheetClose,
-	SheetDescription,
 	SheetFooter,
-	SheetHeader,
 	SheetPanel,
 	SheetPopup,
 	SheetTitle,
@@ -271,30 +269,8 @@ export const TripDetailSheet = ({
 					</div>
 				</div>
 
-				{/* Header — meta row */}
-				<SheetHeader className="px-6 pt-4 pb-2">
-					<SheetDescription
-						render={
-							<div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-								{trip.numberOfDays > 0 && (
-									<span className="flex items-center gap-1.5 text-muted-foreground">
-										<CalendarDays className="h-3.5 w-3.5" />
-										{trip.numberOfDays} day{trip.numberOfDays !== 1 ? "s" : ""}
-									</span>
-								)}
-
-								<span className="flex items-center gap-1.5 text-muted-foreground">
-									<MapPin className="h-3.5 w-3.5" />
-									{trip.locations?.DESTINATION.length ?? 0} destination
-									{trip.locations?.DESTINATION.length !== 1 ? "s" : ""}
-								</span>
-							</div>
-						}
-					/>
-				</SheetHeader>
-
 				{/* Scrollable body */}
-				<SheetPanel className="space-y-5 px-6 pb-6">
+				<SheetPanel className="space-y-5">
 					{/* ── Lifecycle overview ─────────────────────────────────────── */}
 					{!isPublished && <ReadinessChecklist trip={trip} />}
 					{isPublished && !hasRecords && (
@@ -675,7 +651,6 @@ const StatCell = ({
 
 export const StatsOverview = ({
 	stats,
-	trip,
 }: {
 	stats: TripStats;
 	trip: TripSummary;

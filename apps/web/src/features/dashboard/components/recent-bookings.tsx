@@ -1,7 +1,14 @@
 import { format } from "date-fns";
 import { History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import {
+	Card,
+	CardFrame,
+	CardFrameDescription,
+	CardFrameHeader,
+	CardFrameTitle,
+	CardPanel,
+} from "@/components/ui/card";
 import type { RouterOutputs } from "@/utils/trpc";
 
 export type RecentBooking =
@@ -26,48 +33,56 @@ const STATUS_LABEL: Record<RecentBooking["status"], string> = {
 
 export function RecentBookings({ bookings }: { bookings: RecentBooking[] }) {
 	return (
-		<Card className="gap-0 p-0">
-			<div className="flex items-center gap-2 border-b px-4 py-3">
-				<History className="size-4 text-muted-foreground" />
-				<h2 className="font-semibold text-sm">Recent bookings</h2>
-			</div>
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<History className="size-4 text-muted-foreground" />
+					<CardFrameTitle>Recent bookings</CardFrameTitle>
+				</div>
+				<CardFrameDescription>
+					Latest booking requests across your trips.
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card className="gap-0">
+				<CardPanel className="p-0">
+					{bookings.length === 0 ? (
+						<p className="p-6 text-center text-muted-foreground text-sm">
+							No bookings yet. Share your trips to start receiving requests.
+						</p>
+					) : (
+						<ul className="divide-y">
+							{bookings.map((booking) => (
+								<li
+									key={booking.id}
+									className="flex items-center justify-between gap-3 px-6 py-3"
+								>
+									<div className="min-w-0">
+										<p className="truncate font-medium text-sm">
+											{booking.fullName}
+										</p>
+										<p className="truncate text-muted-foreground text-xs">
+											{booking.calendar.trip.title}
+										</p>
+										<p className="text-muted-foreground text-xs">
+											{format(new Date(booking.createdAt), "MMM d, yyyy")}
+										</p>
+									</div>
 
-			{bookings.length === 0 ? (
-				<p className="px-4 py-6 text-center text-muted-foreground text-sm">
-					No bookings yet. Share your trips to start receiving requests.
-				</p>
-			) : (
-				<ul className="divide-y">
-					{bookings.map((booking) => (
-						<li
-							key={booking.id}
-							className="flex items-center justify-between gap-3 px-4 py-3"
-						>
-							<div className="min-w-0">
-								<p className="truncate font-medium text-sm">
-									{booking.fullName}
-								</p>
-								<p className="truncate text-muted-foreground text-xs">
-									{booking.calendar.trip.title}
-								</p>
-								<p className="text-muted-foreground text-xs">
-									{format(new Date(booking.createdAt), "MMM d, yyyy")}
-								</p>
-							</div>
-
-							<div className="flex shrink-0 flex-col items-end gap-1">
-								<Badge variant={STATUS_VARIANT[booking.status]} size="sm">
-									{STATUS_LABEL[booking.status]}
-								</Badge>
-								<span className="text-muted-foreground text-xs tabular-nums">
-									{booking.totalParticipants} seat
-									{booking.totalParticipants !== 1 ? "s" : ""}
-								</span>
-							</div>
-						</li>
-					))}
-				</ul>
-			)}
-		</Card>
+									<div className="flex shrink-0 flex-col items-end gap-1">
+										<Badge variant={STATUS_VARIANT[booking.status]} size="sm">
+											{STATUS_LABEL[booking.status]}
+										</Badge>
+										<span className="text-muted-foreground text-xs tabular-nums">
+											{booking.totalParticipants} seat
+											{booking.totalParticipants !== 1 ? "s" : ""}
+										</span>
+									</div>
+								</li>
+							))}
+						</ul>
+					)}
+				</CardPanel>
+			</Card>
+		</CardFrame>
 	);
 }
