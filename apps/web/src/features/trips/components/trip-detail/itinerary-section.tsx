@@ -1,10 +1,20 @@
 import { format } from "date-fns";
-import { MapPin } from "lucide-react";
+import { ClockIcon, MapPin } from "lucide-react";
 import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+	Timeline,
+	TimelineContent,
+	TimelineDate,
+	TimelineHeader,
+	TimelineIndicator,
+	TimelineItem,
+	TimelineSeparator,
+	TimelineTitle,
+} from "@/components/ui/timeline";
 import { DestinationMap } from "@/features/landing-page/components/map";
 import type { TripLocation, TripProgram } from "@/features/trips/type";
 
@@ -37,8 +47,10 @@ export default function TripItinerarySection({
 
 			<div className="mt-4 space-y-1">
 				{programs.map((program) => {
-					const hasActivities =
-						program.itineraries && program.itineraries.length > 0;
+					const itineraries = [...(program.itineraries ?? [])].sort(
+						(a, b) => a.order - b.order,
+					);
+					const hasActivities = itineraries.length > 0;
 
 					return (
 						<Collapsible key={program.id} open>
@@ -57,8 +69,8 @@ export default function TripItinerarySection({
 										</span>
 										{hasActivities && (
 											<span className="hidden text-muted-foreground text-xs sm:block">
-												{program.itineraries.length}{" "}
-												{program.itineraries.length === 1 ? "stop" : "stops"}
+												{itineraries.length}{" "}
+												{itineraries.length === 1 ? "stop" : "stops"}
 											</span>
 										)}
 									</button>
@@ -66,57 +78,49 @@ export default function TripItinerarySection({
 							/>
 
 							<CollapsibleContent>
-								{/* Timeline content — subtle vertical line, no cards */}
 								<div className="pb-6">
-									<div className="relative ml-3 space-y-0">
-										{/* Vertical connecting line */}
-										<div className="absolute top-2 bottom-2 left-1.25 w-px bg-border" />
+									{hasActivities ? (
+										<Timeline
+											defaultValue={itineraries.length}
+											className="w-full"
+										>
+											{itineraries.map((itinerary, index) => (
+												<TimelineItem key={itinerary.id} step={index - 1}>
+													<TimelineHeader>
+														{itinerary.time && (
+															<TimelineDate className="mb-0 flex items-center gap-1 font-normal">
+																<ClockIcon className="size-3 shrink-0" />
+																{format(new Date(itinerary.time), "HH:mm")}
+															</TimelineDate>
+														)}
+														<TimelineTitle>
+															{itinerary.description ||
+																itinerary.title ||
+																"Activity"}
+														</TimelineTitle>
+													</TimelineHeader>
 
-										{program.itineraries
-											?.sort((a, b) => a.order - b.order)
-											.map((itinerary, idx, arr) => {
-												const _isLast = idx === arr.length - 1;
+													<TimelineIndicator />
+													<TimelineSeparator />
 
-												return (
-													<div
-														key={itinerary.id}
-														className="relative pb-8 pl-8 last:pb-0"
-													>
-														{/* Timeline dot */}
-														<div className="absolute top-1.5 left-0 h-2.75 w-2.75 rounded-full border-2 border-background bg-info ring-1 ring-border" />
-
-														{/* Activity content — no card, no border */}
-														<div className="space-y-1.5">
-															<div className="flex items-baseline gap-3">
-																{itinerary.time && (
-																	<span className="font-medium text-muted-foreground text-xs tabular-nums">
-																		{format(new Date(itinerary.time), "HH:mm")}
-																	</span>
-																)}
-																<h4 className="font-semibold text-foreground text-sm">
-																	{itinerary.title || "Activity"}
-																</h4>
+													{itinerary.tripLocation && (
+														<TimelineContent>
+															<div className="flex items-center text-muted-foreground">
+																<MapPin className="me-1.5 size-4 shrink-0" />
+																<span className="truncate text-xs">
+																	{itinerary.tripLocation.name}
+																</span>
 															</div>
-
-															{itinerary.description && (
-																<p className="max-w-prose text-sm leading-relaxed">
-																	{itinerary.description}
-																</p>
-															)}
-
-															{itinerary.tripLocation && (
-																<div className="flex items-center pt-1 text-muted-foreground">
-																	<MapPin className="me-1.5 h-4 w-4" />
-																	<span className="truncate text-xs">
-																		{itinerary.tripLocation.name}
-																	</span>
-																</div>
-															)}
-														</div>
-													</div>
-												);
-											})}
-									</div>
+														</TimelineContent>
+													)}
+												</TimelineItem>
+											))}
+										</Timeline>
+									) : (
+										<div className="py-2 text-muted-foreground text-sm">
+											No activities planned for this day.
+										</div>
+									)}
 								</div>
 							</CollapsibleContent>
 						</Collapsible>
