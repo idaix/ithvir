@@ -11,6 +11,10 @@ enum ActorType {
   SYSTEM
 }
 
+enum BookingSource {
+  SYSTEM
+  AGENT
+}
 
 model Booking {
   id                String         @id @default(cuid())
@@ -19,6 +23,7 @@ model Booking {
   phone             String
   email             String?
   status            BookingStatus  @default(PENDING)
+  source            BookingSource  @default(SYSTEM)
   totalParticipants Int
   totalAmount       Decimal        @db.Decimal(10, 2)
   createdAt         DateTime       @default(now())

@@ -1,32 +1,45 @@
-import { BookingStatus } from "@ithvir/db";
+import { BookingSource, BookingStatus } from "@ithvir/db";
 import z from "zod";
 import { organizationProcedure, publicProcedure, router } from "../index";
 import { BookingService } from "../services/booking.service";
 
+const createBookingInputSchema = z.object({
+	calendarId: z.string(),
+	fullName: z.string().min(1, "Name is required"),
+	phone: z.string().min(1, "Phone is required"),
+	email: z.email("Invalid email address"),
+	participants: z.array(
+		z.object({
+			priceId: z.string(),
+			quantity: z.number().int().nonnegative(),
+		}),
+	),
+	addons: z.array(
+		z.object({
+			addonId: z.string(),
+			quantity: z.number().int().nonnegative(),
+		}),
+	),
+});
+
 export const bookingRouter = router({
 	create: publicProcedure
-		.input(
-			z.object({
-				calendarId: z.string(),
-				fullName: z.string().min(1, "Name is required"),
-				phone: z.string().min(1, "Phone is required"),
-				email: z.email("Invalid email address"),
-				participants: z.array(
-					z.object({
-						priceId: z.string(),
-						quantity: z.number().int().nonnegative(),
-					}),
-				),
-				addons: z.array(
-					z.object({
-						addonId: z.string(),
-						quantity: z.number().int().nonnegative(),
-					}),
-				),
-			}),
-		)
+		.input(createBookingInputSchema)
 		.mutation(async ({ input }) => {
-			return await BookingService.create(input);
+			return await BookingService.create({
+				...input,
+				source: BookingSource.SYSTEM,
+			});
+		}),
+
+	createByAgent: organizationProcedure
+		.input(createBookingInputSchema)
+		.mutation(async ({ input, ctx }) => {
+			return await BookingService.create({
+				...input,
+				source: BookingSource.AGENT,
+				organizationId: ctx.organization.id,
+			});
 		}),
 
 	getById: organizationProcedure
