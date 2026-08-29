@@ -1,5 +1,6 @@
 import prisma, {
 	ActorType,
+	BookingSource,
 	BookingStatus,
 	CalendarStatus,
 	Prisma,
@@ -20,6 +21,8 @@ export type CreateBookingInput = {
 		addonId: string;
 		quantity: number;
 	}[];
+	source: BookingSource;
+	organizationId?: string;
 };
 
 export type UpdateBookingStatusInput = {
@@ -110,7 +113,8 @@ export const BookingService = {
 	},
 
 	async create(input: CreateBookingInput) {
-		const { calendarId, fullName, phone, email, participants, addons } = input;
+		const { calendarId, fullName, phone, email, participants, addons, source } =
+			input;
 
 		// 1. Fetch calendar details and associated trip prices/addons
 		const calendar = await prisma.tripCalendar.findUnique({
@@ -129,6 +133,17 @@ export const BookingService = {
 			throw new TRPCError({
 				code: "NOT_FOUND",
 				message: "Trip schedule not found",
+			});
+		}
+
+		// Ensure the booking cannot reference data belonging to another organization
+		if (
+			input.organizationId &&
+			calendar.trip.organizationId !== input.organizationId
+		) {
+			throw new TRPCError({
+				code: "FORBIDDEN",
+				message: "You do not have access to this trip schedule",
 			});
 		}
 
@@ -244,6 +259,7 @@ export const BookingService = {
 					phone: phone.trim(),
 					email: email.trim().toLowerCase(),
 					status: BookingStatus.PENDING,
+					source,
 					totalParticipants,
 					totalAmount,
 				},
@@ -273,8 +289,14 @@ export const BookingService = {
 					bookingId: booking.id,
 					fromStatus: null,
 					toStatus: BookingStatus.PENDING,
-					actorType: ActorType.GUEST,
-					reason: "Booking submitted by guest",
+					actorType:
+						source === BookingSource.AGENT
+							? ActorType.ORG_MEMBER
+							: ActorType.GUEST,
+					reason:
+						source === BookingSource.AGENT
+							? "Booking created by agent"
+							: "Booking submitted by guest",
 				},
 			});
 

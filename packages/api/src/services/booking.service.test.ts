@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../test/prisma-mock";
-import { BookingStatus, CalendarStatus, Prisma, TripStatus } from "@ithvir/db";
+import {
+	BookingSource,
+	BookingStatus,
+	CalendarStatus,
+	Prisma,
+	TripStatus,
+} from "@ithvir/db";
 import { prismaMock } from "../test/prisma-mock";
 import { BookingService } from "./booking.service";
 
@@ -69,6 +75,7 @@ describe("BookingService.create", () => {
 				email: "john@example.com",
 				participants: [],
 				addons: [],
+				source: BookingSource.SYSTEM,
 			}),
 		).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
@@ -87,6 +94,7 @@ describe("BookingService.create", () => {
 				email: "john@example.com",
 				participants: [{ priceId: "p-adult", quantity: 2 }],
 				addons: [],
+				source: BookingSource.SYSTEM,
 			}),
 		).rejects.toMatchObject({ code: "BAD_REQUEST" });
 	});
@@ -109,6 +117,7 @@ describe("BookingService.create", () => {
 				{ priceId: "p-child", quantity: 0 },
 			],
 			addons: [{ addonId: "a-lunch", quantity: 1 }],
+			source: BookingSource.SYSTEM,
 		});
 
 		expect(prismaMock.booking.create).toHaveBeenCalledWith(
@@ -117,14 +126,83 @@ describe("BookingService.create", () => {
 					calendarId: CALENDAR_ID,
 					fullName: "Alice Smith",
 					totalParticipants: 2,
+					source: BookingSource.SYSTEM,
 				}),
 			}),
 		);
 
 		expect(prismaMock.bookingParticipant.createMany).toHaveBeenCalledOnce();
 		expect(prismaMock.bookingAddon.createMany).toHaveBeenCalledOnce();
-		expect(prismaMock.bookingStatusEvent.create).toHaveBeenCalledOnce();
+		expect(prismaMock.bookingStatusEvent.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: expect.objectContaining({
+					actorType: "GUEST",
+					reason: "Booking submitted by guest",
+				}),
+			}),
+		);
 		expect(result.id).toBe(BOOKING_ID);
+	});
+
+	it("stores AGENT source and logs an ORG_MEMBER event for agent-created bookings", async () => {
+		prismaMock.tripCalendar.findUnique.mockResolvedValue(mockCalendar as any);
+		prismaMock.$transaction.mockImplementation(async (fn: any) =>
+			fn(prismaMock),
+		);
+		prismaMock.booking.create.mockResolvedValue(mockBooking as any);
+
+		await BookingService.create({
+			calendarId: CALENDAR_ID,
+			fullName: "Bob Agent",
+			phone: "+99887766",
+			email: "bob@example.com",
+			participants: [{ priceId: "p-adult", quantity: 1 }],
+			addons: [],
+			source: BookingSource.AGENT,
+		});
+
+		expect(prismaMock.booking.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: expect.objectContaining({
+					source: BookingSource.AGENT,
+				}),
+			}),
+		);
+
+		expect(prismaMock.bookingStatusEvent.create).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: expect.objectContaining({
+					actorType: "ORG_MEMBER",
+					reason: "Booking created by agent",
+				}),
+			}),
+		);
+	});
+
+	it("throws FORBIDDEN when the calendar belongs to another organization", async () => {
+		prismaMock.tripCalendar.findUnique.mockResolvedValue({
+			...mockCalendar,
+			trip: {
+				...mockCalendar.trip,
+				organizationId: "org-other",
+			},
+		} as any);
+
+		await expect(
+			BookingService.create({
+				calendarId: CALENDAR_ID,
+				fullName: "Alice Smith",
+				phone: "+12345678",
+				email: "alice@example.com",
+				participants: [{ priceId: "p-adult", quantity: 1 }],
+				addons: [],
+				source: BookingSource.AGENT,
+				organizationId: ORG_ID,
+			}),
+		).rejects.toMatchObject({
+			code: "FORBIDDEN",
+			message: "You do not have access to this trip schedule",
+		});
 	});
 });
 

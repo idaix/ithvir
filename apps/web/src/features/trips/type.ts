@@ -1,6 +1,11 @@
 import type { RouterOutputs } from "@/utils/trpc";
 
 export type Trip = NonNullable<RouterOutputs["trip"]["getByTripId"]>;
+
+export type PublishedTrip = RouterOutputs["trip"]["getPublished"];
+export type TripLocation = PublishedTrip["locations"][number];
+export type TripCalendar = PublishedTrip["calendars"][number];
+export type TripProgram = PublishedTrip["programs"][number];
 export type PointType = "MEETING_POINT" | "DROP_OFF_POINT" | "DESTINATION";
 export interface ITripForm {
 	initialData: Trip | null;

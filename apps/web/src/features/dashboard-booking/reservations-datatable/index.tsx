@@ -1,19 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarX2, X } from "lucide-react";
+import { CalendarX2, Plus, X } from "lucide-react";
 import React, { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/utils/trpc";
 import { useReservationColumns } from "./columns";
+import { CreateReservationSheet } from "./create-reservation-sheet";
 import { ReservationsDataTable } from "./data-table";
 import {
 	ReservationActionConfirmDialog,
 	ReservationDetailsDialog,
 } from "./dialogs";
+import { useReservationActionDialog } from "./hooks/use-reservation-action-dialog";
 import type { Reservation } from "./types";
-import { useReservationActionDialog } from "./use-reservation-action-dialog";
+import { useCreateReservationSheet } from "./use-create-reservation-sheet";
 
 interface ReservationsDataTablePageProps {
 	tripId?: string;
@@ -28,6 +30,7 @@ export default function ReservationsDataTablePage({
 	// Dialog state management
 	const detailsDialog = useReservationDetailsDialog();
 	const actionDialog = useReservationActionDialog();
+	const createSheet = useCreateReservationSheet();
 
 	// Data fetching
 	const {
@@ -113,6 +116,19 @@ export default function ReservationsDataTablePage({
 				</div>
 			)}
 
+			{/* Header */}
+			<div className="mb-4 flex items-center justify-between">
+				<p className="text-muted-foreground text-sm">
+					{(reservations ?? []).length} reservation
+					{(reservations ?? []).length !== 1 ? "s" : ""}
+				</p>
+				<Button onClick={createSheet.onOpen}>
+					<Plus className="size-4" />
+					<span className="hidden sm:inline">Create reservation</span>
+					<span className="sm:hidden">Create</span>
+				</Button>
+			</div>
+
 			{/* Main Data Table */}
 			<ReservationsDataTable
 				columns={columns}
@@ -147,6 +163,9 @@ export default function ReservationsDataTablePage({
 				onConfirm={handleActionConfirm}
 				isLoading={isUpdating}
 			/>
+
+			{/* Create Reservation Sheet */}
+			<CreateReservationSheet />
 		</>
 	);
 }
