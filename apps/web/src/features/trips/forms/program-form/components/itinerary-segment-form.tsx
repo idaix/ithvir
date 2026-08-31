@@ -26,7 +26,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { type RouterInputs, trpc } from "@/utils/trpc";
+import type { RouterInputs } from "@/utils/trpc";
 import type { MeetingPoint } from "../../../type";
 import { useAppForm } from "../../use-trip-form";
 import type { ItinerarySegment } from "./itinerary-timeline";
