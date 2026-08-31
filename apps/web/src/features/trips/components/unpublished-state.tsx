@@ -21,7 +21,7 @@ export function UnpublishedState({
 	);
 
 	return (
-		<div className="flex flex-col items-center justify-center space-y-4 rounded-xl border bg-card py-8 text-center">
+		<div className="flex flex-col items-center justify-center space-y-4 rounded-xl py-8 text-center">
 			<div className="rounded-full bg-primary/10 p-4">
 				<Rocket className="h-10 w-10 text-primary" />
 			</div>

@@ -7,6 +7,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import type { MeetingPoint } from "../../../type";
+import type { ItinerarySegmentInput } from "./itinerary-segment-form";
 import { ItinerarySegmentForm } from "./itinerary-segment-form";
 import { type ItinerarySegment, ItineraryTimeline } from "./itinerary-timeline";
 
@@ -25,7 +26,10 @@ interface DayProgramProps {
 	tripLocations: MeetingPoint[];
 	titleValue: string;
 	titleField: ReactNode;
-	onUpsertItinerary: (data: any, dayTitle?: string) => Promise<any>;
+	onUpsertItinerary: (
+		data: ItinerarySegmentInput,
+		dayTitle?: string,
+	) => Promise<unknown>;
 	onDeleteItinerary: (id: string) => void;
 	isUpsertingItinerary: boolean;
 	deletingItineraryId: string | null;
@@ -64,7 +68,7 @@ export const DayProgram = memo(function DayProgram({
 	}, []);
 
 	const handleUpsertForDay = useCallback(
-		(data: any) => onUpsertItinerary(data, titleValue),
+		(data: ItinerarySegmentInput) => onUpsertItinerary(data, titleValue),
 		[onUpsertItinerary, titleValue],
 	);
 

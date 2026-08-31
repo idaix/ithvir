@@ -2,26 +2,30 @@ import { useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { queryClient, trpc } from "@/utils/trpc";
+import { queryClient, type RouterOutputs, trpc } from "@/utils/trpc";
 import type { ITripInitialData, MeetingPoint } from "../../type";
 import { useStepper } from "../stepper";
 import StepperAction from "../stepper-action";
 import { DayProgram } from "./components/day-program";
+import type { ItinerarySegmentInput } from "./components/itinerary-segment-form";
+import type { ItinerarySegment } from "./components/itinerary-timeline";
 import { useDeleteItinerary } from "./hooks/use-delete-itinerary";
 import { useForm } from "./hooks/use-form";
 import { useFormMutation } from "./hooks/use-mutation";
 import { useUpsertItinerary } from "./hooks/use-upsert-itinerary";
 import { useUpsertProgram } from "./hooks/use-upsert-program";
 
+type TripProgramDay = RouterOutputs["tripProgram"]["getByTripId"][number];
+
 // Hoisted static defaults (vercel: 5.5, 6.3)
-const EMPTY_PROGRAMS: any[] = [];
+const EMPTY_PROGRAMS: TripProgramDay[] = [];
 const EMPTY_LOCATIONS: MeetingPoint[] = [];
 
 interface ProgramDay {
 	id: string;
 	dayNumber: number;
 	title: string;
-	itineraries: any[];
+	itineraries: ItinerarySegment[];
 }
 
 export function ProgramForm({ initialData }: ITripInitialData) {
@@ -126,15 +130,7 @@ function ProgramFormContent({
 		() =>
 			async (
 				dayNumber: number,
-				data: {
-					id?: string;
-					programId: string;
-					title?: string;
-					description?: string;
-					time?: Date;
-					locationId: string;
-					order?: number;
-				},
+				data: ItinerarySegmentInput,
 				dayTitle?: string,
 			) => {
 				const activeProgramDataForDay = programByDay.get(dayNumber);
@@ -203,11 +199,11 @@ function ProgramFormContent({
 						<form.AppField key={day} name={`days[${day - 1}].title`}>
 							{(field) => (
 								<DayProgram
-									program={programForDay as any}
+									program={programForDay}
 									dayNumber={day}
 									tripId={initialData.id}
 									startingLocation={startingLocationName}
-									tripLocations={allTripLocations as any}
+									tripLocations={allTripLocations as MeetingPoint[]}
 									titleValue={field.state.value}
 									titleField={
 										<field.TextField

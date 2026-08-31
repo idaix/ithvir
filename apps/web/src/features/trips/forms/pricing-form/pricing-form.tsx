@@ -257,10 +257,10 @@ export function PricingForm({ initialData }: ITripInitialData) {
 					{prices.map((tier, index) => (
 						<div
 							key={tier.id}
-							className="flex items-start gap-3 border-border border-b py-2 pb-4 last:border-b-0"
+							className="flex w-full flex-wrap items-end gap-2 border-border border-b py-2 pb-4 *:flex-b-50 *:grow last:border-b-0"
 						>
 							{/* Enable Toggle (only for Child and Infant; Adult is checked and disabled) */}
-							<div className="flex h-9 items-center justify-center pt-7">
+							<div className="flex h-9 items-center justify-center">
 								<Checkbox
 									checked={tier.enabled}
 									disabled={tier.name === "Adult"}
@@ -334,7 +334,7 @@ export function PricingForm({ initialData }: ITripInitialData) {
 							</div>
 
 							{/* Price Input */}
-							<div className="min-w-30 flex-1">
+							<div className="w-20 shrink-0">
 								<label
 									htmlFor={`price-${tier.name}`}
 									className="mb-1 block font-medium text-[11px] text-muted-foreground uppercase tracking-wider"
