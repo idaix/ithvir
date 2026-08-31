@@ -221,7 +221,7 @@ export function ItinerarySegmentForm({
 
 				<DialogFooter variant="bare">
 					<DialogClose
-						className="flex-1"
+						className="sm:flex-1"
 						render={
 							<Button variant="ghost" type="button">
 								Cancel
@@ -232,7 +232,7 @@ export function ItinerarySegmentForm({
 						{(hasLocation) => (
 							<Button
 								form="itinerary-segment-form"
-								className="flex-1"
+								className="sm:flex-1"
 								type="submit"
 								variant="default"
 								disabled={!hasLocation || isSaving}

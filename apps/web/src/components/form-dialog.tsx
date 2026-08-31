@@ -48,7 +48,7 @@ export function FormDialog({
 
 			<DialogFooter variant="bare">
 				<DialogClose
-					className="flex-1"
+					className="sm:flex-1"
 					render={
 						<Button variant="ghost" type="button" onClick={onCancel}>
 							Cancel
@@ -57,7 +57,7 @@ export function FormDialog({
 				/>
 				<Button
 					form={formId}
-					className="flex-1"
+					className="sm:flex-1"
 					type="submit"
 					variant="default"
 					disabled={!canSubmit || isPending}

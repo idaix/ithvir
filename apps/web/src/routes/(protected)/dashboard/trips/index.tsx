@@ -105,7 +105,7 @@ function RouteComponent() {
 					<Link
 						to="/dashboard/trips/create/$tripId"
 						params={{ tripId: "new" }}
-						className="group col-span-1 flex min-h-55 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border border-dashed bg-muted/20 transition-all duration-200 hover:border-primary/60 hover:bg-muted/40"
+						className="group col-span-1 hidden min-h-55 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border border-dashed bg-muted/20 transition-all duration-200 hover:border-primary/60 hover:bg-muted/40 sm:flex"
 					>
 						<div className="flex size-10 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
 							<PlusIcon className="size-5 text-primary" />
