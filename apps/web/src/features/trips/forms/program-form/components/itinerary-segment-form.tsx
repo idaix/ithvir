@@ -26,24 +26,20 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { type RouterInputs, trpc } from "@/utils/trpc";
 import type { MeetingPoint } from "../../../type";
 import { useAppForm } from "../../use-trip-form";
 import type { ItinerarySegment } from "./itinerary-timeline";
+
+export type ItinerarySegmentInput =
+	RouterInputs["tripProgram"]["upsertItinerary"];
 
 interface ItinerarySegmentFormProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	tripLocations: MeetingPoint[];
 	editingSegment: ItinerarySegment | null;
-	onSubmit: (data: {
-		id?: string;
-		programId: string;
-		title?: string;
-		description?: string;
-		time?: Date;
-		locationId: string;
-		order?: number;
-	}) => Promise<any>;
+	onSubmit: (data: ItinerarySegmentInput) => Promise<unknown>;
 	isPending: boolean;
 	programId: string;
 }
