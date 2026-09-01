@@ -1,5 +1,7 @@
 import prisma, { BookingStatus, CalendarStatus, Prisma } from "@ithvir/db";
 import type {
+	CalendarView,
+	TripCalendarOverview,
 	TripDashboardStats,
 	TripNextDeparture,
 } from "../types/trip-stats";
@@ -277,5 +279,80 @@ export const TripStatsService = {
 			.map((trip) => statsById.get(trip.id))
 			.filter((acc): acc is TripAccumulator => Boolean(acc))
 			.map((acc) => toDashboardStats(acc, now));
+	},
+
+	/**
+	 * Returns, for every non-archived trip, the currently running calendar and/or
+	 * the next upcoming one. Used by the dashboard overview's "Active & next trips".
+	 * Trips with neither are omitted.
+	 */
+	async getCalendarOverview(
+		organizationId: string,
+	): Promise<TripCalendarOverview[]> {
+		const calendars = await prisma.tripCalendar.findMany({
+			where: {
+				trip: { organizationId, status: { not: "ARCHIVED" } },
+				status: { not: CalendarStatus.CANCELLED },
+			},
+			include: {
+				trip: { select: { id: true, title: true } },
+				bookings: {
+					where: { status: BookingStatus.CONFIRMED },
+					select: { totalParticipants: true },
+				},
+			},
+		});
+
+		const rows = new Map<string, TripCalendarOverview>();
+		const now = Date.now();
+
+		for (const calendar of calendars) {
+			const calendarId = calendar.id;
+			const tripId = calendar.trip.id;
+			const bookedSeats = calendar.bookings.reduce(
+				(sum, booking) => sum + booking.totalParticipants,
+				0,
+			);
+			const view: CalendarView = {
+				calendarId,
+				startsAt: calendar.startingDate.toISOString(),
+				endsAt: calendar.endingDate.toISOString(),
+				capacity: calendar.places,
+				bookedSeats,
+				remainingSeats: Math.max(0, calendar.places - bookedSeats),
+				confirmedBookings: calendar.bookings.length,
+				isFull: bookedSeats >= calendar.places,
+			};
+
+			const tripIdStr = String(tripId);
+			const row = rows.get(tripIdStr);
+			const startingMs = calendar.startingDate.getTime();
+			const isActive =
+				startingMs <= now && calendar.endingDate.getTime() >= now;
+
+			if (!row) {
+				const overview: TripCalendarOverview = {
+					tripId: tripIdStr,
+					tripTitle: calendar.trip.title,
+				};
+				if (isActive) {
+					overview.activeCalendar = view;
+				} else if (startingMs > now) {
+					overview.nextCalendar = view;
+				}
+				if (overview.activeCalendar || overview.nextCalendar) {
+					rows.set(tripIdStr, overview);
+				}
+				continue;
+			}
+
+			if (isActive) {
+				row.activeCalendar = view;
+			} else if (startingMs > now && !row.nextCalendar) {
+				row.nextCalendar = view;
+			}
+		}
+
+		return [...rows.values()];
 	},
 };

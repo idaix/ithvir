@@ -354,3 +354,115 @@ describe("organization isolation", () => {
 		);
 	});
 });
+
+// ─── Calendar overview ────────────────────────────────────────────────────────
+
+describe("TripStatsService.getCalendarOverview", () => {
+	function overviewCalendar(
+		id: string,
+		overrides: Record<string, unknown> = {},
+	) {
+		return {
+			id,
+			startingDate: new Date(nowMs + 10 * MS_DAY),
+			endingDate: new Date(nowMs + 13 * MS_DAY),
+			places: 10,
+			trip: { id: TRIP_ID, title: "Trip 1" },
+			bookings: [] as { totalParticipants: number }[],
+			...overrides,
+		} as any;
+	}
+
+	it("returns the active calendar and the next upcoming one for each trip", async () => {
+		prismaMock.tripCalendar.findMany.mockResolvedValue([
+			overviewCalendar("cal-active", {
+				startingDate: new Date(nowMs - MS_HOUR),
+				endingDate: new Date(nowMs + MS_DAY),
+				bookings: [{ totalParticipants: 3 }],
+			}),
+			overviewCalendar("cal-next", {
+				startingDate: new Date(nowMs + 2 * MS_DAY),
+				endingDate: new Date(nowMs + 4 * MS_DAY),
+				bookings: [{ totalParticipants: 1 }, { totalParticipants: 2 }],
+			}),
+		]);
+
+		const result = await TripStatsService.getCalendarOverview(ORG_ID);
+
+		expect(result).toHaveLength(1);
+		const row = result[0];
+		expect(row?.tripId).toBe(TRIP_ID);
+		expect(row?.tripTitle).toBe("Trip 1");
+
+		expect(row?.activeCalendar).toMatchObject({
+			calendarId: "cal-active",
+			capacity: 10,
+			bookedSeats: 3,
+			remainingSeats: 7,
+			confirmedBookings: 1,
+			isFull: false,
+		});
+
+		expect(row?.nextCalendar).toMatchObject({
+			calendarId: "cal-next",
+			capacity: 10,
+			bookedSeats: 3,
+			remainingSeats: 7,
+			confirmedBookings: 2,
+			isFull: false,
+		});
+	});
+
+	it("marks a full next calendar and excludes cancelled dates", async () => {
+		prismaMock.tripCalendar.findMany.mockResolvedValue([
+			overviewCalendar("cal-full", {
+				status: "FULL",
+				startingDate: new Date(nowMs + MS_DAY),
+				places: 2,
+				bookings: [{ totalParticipants: 1 }, { totalParticipants: 1 }],
+			}),
+			overviewCalendar("cal-cancel", {
+				status: "CANCELLED",
+				startingDate: new Date(nowMs + MS_DAY),
+			}),
+		]);
+
+		const result = await TripStatsService.getCalendarOverview(ORG_ID);
+
+		expect(result).toHaveLength(1);
+		expect(result[0]?.nextCalendar?.calendarId).toBe("cal-full");
+		expect(result[0]?.nextCalendar?.isFull).toBe(true);
+		expect(result[0]?.nextCalendar?.remainingSeats).toBe(0);
+	});
+
+	it("omits trips with neither an active nor upcoming calendar", async () => {
+		prismaMock.tripCalendar.findMany.mockResolvedValue([
+			overviewCalendar("cal-past", {
+				startingDate: new Date(nowMs - 4 * MS_DAY),
+				endingDate: new Date(nowMs - 2 * MS_DAY),
+			}),
+		]);
+
+		const result = await TripStatsService.getCalendarOverview(ORG_ID);
+
+		expect(result).toEqual([]);
+	});
+
+	it("scopes the calendar query to non-archived trips and non-cancelled calendars", async () => {
+		prismaMock.tripCalendar.findMany.mockResolvedValue([]);
+
+		await TripStatsService.getCalendarOverview(ORG_ID);
+
+		expect(prismaMock.tripCalendar.findMany).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: expect.objectContaining({
+					trip: expect.objectContaining({
+						organizationId: ORG_ID,
+						status: { not: "ARCHIVED" },
+					}),
+					status: { not: "CANCELLED" },
+				}),
+			}),
+		);
+	});
+});

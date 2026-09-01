@@ -4,11 +4,12 @@ import { useEffect, useMemo } from "react";
 import DashboardContentLayout from "@/components/dashboard/layout";
 import { DotPattern } from "@/components/patterns/dot-pattern";
 import { Card } from "@/components/ui/card";
-import { computeBusinessPulse } from "@/features/dashboard";
+import { computeBusinessPulse, getMonthlyRevenue } from "@/features/dashboard";
+import { ActiveNextTrips } from "@/features/dashboard/components/active-next-trips";
 import { KpiStrip } from "@/features/dashboard/components/kpi-strip";
+import { QuickActions } from "@/features/dashboard/components/quick-actions";
 import { RecentBookings } from "@/features/dashboard/components/recent-bookings";
-import { TopTrips } from "@/features/dashboard/components/top-trips";
-import { UpcomingDepartures } from "@/features/dashboard/components/upcoming-departures";
+import { RevenueChart } from "@/features/dashboard/components/revenue-chart";
 import { EmptyTrip } from "@/features/trips/components/empty";
 import { trpc } from "@/utils/trpc";
 import { useDashboardHeader } from "./route";
@@ -32,8 +33,14 @@ function routeSkeleton() {
 					</div>
 				))}
 			</div>
-			<div className="animate-pulse rounded-2xl border border-border lg:col-span-2" />
-			<div className="animate-pulse rounded-2xl border border-border" />
+			<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
+				<div className="animate-pulse rounded-2xl border border-border" />
+				<div className="animate-pulse rounded-2xl border border-border" />
+			</div>
+			<div className="grid auto-rows-min grid-cols-1 gap-4">
+				<div className="animate-pulse rounded-2xl border border-border" />
+				<div className="animate-pulse rounded-2xl border border-border" />
+			</div>
 		</div>
 	);
 }
@@ -47,6 +54,7 @@ function RouteComponent() {
 
 	const trips = useQuery(trpc.trip.getByOrganizationBasic.queryOptions());
 	const stats = useQuery(trpc.trip.getDashboardStats.queryOptions());
+	const calendarOverview = useQuery(trpc.trip.getCalendarOv.queryOptions());
 	const bookings = useQuery(trpc.booking.listByOrganization.queryOptions());
 
 	const titlesById = useMemo(() => {
@@ -62,9 +70,18 @@ function RouteComponent() {
 		[stats.data, titlesById],
 	);
 
+	const monthlyRevenue = useMemo(
+		() => getMonthlyRevenue(bookings.data ?? []),
+		[bookings.data],
+	);
+
 	// Only consider it empty if the fetch is done AND there's no data
 	const isEmpty = !trips.isPending && !trips.data?.length;
-	const isLoading = trips.isPending || stats.isPending || bookings.isPending;
+	const isLoading =
+		trips.isPending ||
+		stats.isPending ||
+		calendarOverview.isPending ||
+		bookings.isPending;
 
 	return (
 		<DashboardContentLayout>
@@ -74,19 +91,20 @@ function RouteComponent() {
 					<EmptyTrip />
 				</Card>
 			)}
-
 			{!isEmpty && isLoading && routeSkeleton()}
-
 			{!isEmpty && !isLoading && (
 				<>
 					<KpiStrip pulse={pulse} />
 
 					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
 						<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
-							<UpcomingDepartures departures={pulse.upcomingDepartures} />
-							<TopTrips trips={pulse.topTrips} />
+							<ActiveNextTrips trips={calendarOverview.data ?? []} />
+							<RevenueChart data={monthlyRevenue} />
 						</div>
-						<RecentBookings bookings={bookings.data ?? []} />
+						<div className="grid auto-rows-min grid-cols-1 gap-4">
+							<QuickActions />
+							<RecentBookings bookings={bookings.data ?? []} />
+						</div>
 					</div>
 				</>
 			)}

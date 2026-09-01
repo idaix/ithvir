@@ -1,4 +1,6 @@
+import { format, startOfMonth, subMonths } from "date-fns";
 import type { TripStats } from "@/features/trips/type";
+import type { RecentBooking } from "./components/recent-bookings";
 
 /**
  * A single business-wide up next departure. Comes either from a running trip
@@ -16,14 +18,6 @@ export type UpcomingDeparture = {
 	endsAt: string | null;
 };
 
-export type TopTrip = {
-	tripId: string;
-	tripTitle: string;
-	mediaUrl?: string;
-	confirmedRevenue: number;
-	confirmedBookings: number;
-};
-
 /**
  * Business-wide pulse computed client-side from the per-trip stats endpoint.
  * Deliberately pure: keeps the home dashboard free of a second aggregation
@@ -36,7 +30,6 @@ export type BusinessPulse = {
 	totalCapacity: number;
 	tripsWithDates: number;
 	upcomingDepartures: UpcomingDeparture[];
-	topTrips: TopTrip[];
 };
 
 export function toMoneyNumber(value: string): number {
@@ -51,7 +44,6 @@ export const EMPTY_PULSE: BusinessPulse = {
 	totalCapacity: 0,
 	tripsWithDates: 0,
 	upcomingDepartures: [],
-	topTrips: [],
 };
 
 function toUpcomingDeparture(
@@ -102,7 +94,6 @@ export function computeBusinessPulse(
 		totalCapacity: 0,
 		tripsWithDates: 0,
 		upcomingDepartures: [],
-		topTrips: [],
 	};
 
 	for (const stat of stats) {
@@ -127,16 +118,49 @@ export function computeBusinessPulse(
 		return ka.runningFirst - kb.runningFirst || ka.time - kb.time;
 	});
 
-	pulse.topTrips = stats
-		.filter((stat) => toMoneyNumber(stat.revenue.confirmed) > 0)
-		.map((stat) => ({
-			tripId: stat.tripId,
-			tripTitle: titlesById.get(stat.tripId) ?? "Untitled trip",
-			confirmedRevenue: toMoneyNumber(stat.revenue.confirmed),
-			confirmedBookings: stat.bookings.confirmed,
-		}))
-		.sort((a, b) => b.confirmedRevenue - a.confirmedRevenue)
-		.slice(0, 5);
-
 	return pulse;
+}
+
+/**
+ * A single month bucket on the confirmed revenue chart.
+ * `month` is the YYYY-MM key; `label` is a human friendly month label.
+ */
+export type MonthlyRevenue = {
+	month: string;
+	label: string;
+	revenue: number;
+};
+
+/**
+ * Groups CONFIRMED bookings by the month of their `createdAt` and returns a
+ * zero-filled series of the last `months` months (oldest first). Missing months
+ * in the window are filled with zero so the chart renders contiguous bars.
+ */
+export function getMonthlyRevenue(
+	bookings: RecentBooking[] = [],
+	months = 6,
+): MonthlyRevenue[] {
+	const today = startOfMonth(new Date());
+	const buckets = new Map<string, { label: string; revenue: number }>();
+
+	for (let i = months - 1; i >= 0; i -= 1) {
+		const monthStart = subMonths(today, i);
+		const key = format(monthStart, "yyyy-MM");
+		buckets.set(key, { label: format(monthStart, "MMM yy"), revenue: 0 });
+	}
+
+	for (const booking of bookings) {
+		if (booking.status !== "CONFIRMED") continue;
+		const monthStart = startOfMonth(new Date(booking.createdAt));
+		const key = format(monthStart, "yyyy-MM");
+		const bucket = buckets.get(key);
+		if (!bucket) continue;
+		bucket.revenue += toMoneyNumber(booking.totalAmount);
+	}
+
+	return [...buckets.entries()].map(([month, { label, revenue }]) => ({
+		month,
+		label,
+		revenue,
+	}));
 }

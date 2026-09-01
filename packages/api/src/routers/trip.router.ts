@@ -19,6 +19,9 @@ export const tripRouter = router({
 	getDashboardStats: organizationProcedure.query(async ({ ctx }) => {
 		return await TripStatsService.getByOrganization(ctx.organization.id);
 	}),
+	getCalendarOv: organizationProcedure.query(async ({ ctx }) => {
+		return await TripStatsService.getCalendarOverview(ctx.organization.id);
+	}),
 
 	getByTripId: organizationProcedure
 		.input(z.object({ id: z.string() }))

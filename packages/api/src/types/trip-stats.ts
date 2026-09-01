@@ -75,5 +75,30 @@ export type TripDashboardStats = {
 	nextDeparture: TripNextDeparture;
 };
 
+/**
+ * A single operationally relevant calendar shown on the dashboard overview:
+ * either the currently running departure or the next upcoming one.
+ */
+export type CalendarView = {
+	calendarId: string;
+	startsAt: IsoDateTimeString;
+	endsAt: IsoDateTimeString;
+	capacity: number;
+	bookedSeats: number;
+	remainingSeats: number;
+	confirmedBookings: number;
+	isFull: boolean;
+};
+
+/**
+ * The active and/or next calendar for a single trip, used by `trip.getCalendarOverview`.
+ */
+export type TripCalendarOverview = {
+	tripId: string;
+	tripTitle: string;
+	activeCalendar?: CalendarView;
+	nextCalendar?: CalendarView;
+};
+
 export type BookingStatStatus = BookingStatus;
 export type CalendarStatStatus = CalendarStatus;
