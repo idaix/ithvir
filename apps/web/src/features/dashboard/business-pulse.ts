@@ -122,6 +122,50 @@ export function computeBusinessPulse(
 }
 
 /**
+ * A single row of the per-trip "Trip performance" table, drawn from one
+ * `TripStats` entry. Keeps the per-trip granularity the aggregated pulse drops.
+ */
+export type TripPerformanceRow = {
+	tripId: string;
+	tripTitle: string;
+	confirmedRevenue: number;
+	pendingBookings: number;
+	confirmedBookings: number;
+	bookedSeats: number;
+	capacity: number;
+	nextDeparture: UpcomingDeparture | null;
+};
+
+/**
+ * Maps each per-trip stat to a display row for the trip performance table,
+ * most profitable first. Untitled trips fall back to "Untitled trip".
+ */
+export function getTripPerformanceRows(
+	stats: TripStats[] = [],
+	titlesById: ReadonlyMap<string, string> = new Map(),
+): TripPerformanceRow[] {
+	return stats
+		.map((stat) => {
+			const tripTitle = titlesById.get(stat.tripId) ?? "Untitled trip";
+			return {
+				tripId: stat.tripId,
+				tripTitle,
+				confirmedRevenue: toMoneyNumber(stat.revenue.confirmed),
+				pendingBookings: stat.bookings.pending,
+				confirmedBookings: stat.bookings.confirmed,
+				bookedSeats: stat.calendars.bookedSeats,
+				capacity: stat.calendars.capacity,
+				nextDeparture: toUpcomingDeparture(stat, tripTitle),
+			};
+		})
+		.sort((a, b) => {
+			const revenueDiff = b.confirmedRevenue - a.confirmedRevenue;
+			if (revenueDiff !== 0) return revenueDiff;
+			return a.tripTitle.localeCompare(b.tripTitle);
+		});
+}
+
+/**
  * A single month bucket on the confirmed revenue chart.
  * `month` is the YYYY-MM key; `label` is a human friendly month label.
  */

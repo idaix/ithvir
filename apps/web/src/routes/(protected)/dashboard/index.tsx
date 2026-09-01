@@ -4,12 +4,17 @@ import { useEffect, useMemo } from "react";
 import DashboardContentLayout from "@/components/dashboard/layout";
 import { DotPattern } from "@/components/patterns/dot-pattern";
 import { Card } from "@/components/ui/card";
-import { computeBusinessPulse, getMonthlyRevenue } from "@/features/dashboard";
+import {
+	computeBusinessPulse,
+	getMonthlyRevenue,
+	getTripPerformanceRows,
+} from "@/features/dashboard";
 import { ActiveNextTrips } from "@/features/dashboard/components/active-next-trips";
 import { KpiStrip } from "@/features/dashboard/components/kpi-strip";
 import { QuickActions } from "@/features/dashboard/components/quick-actions";
 import { RecentBookings } from "@/features/dashboard/components/recent-bookings";
 import { RevenueChart } from "@/features/dashboard/components/revenue-chart";
+import { TripPerformance } from "@/features/dashboard/components/trip-performance";
 import { EmptyTrip } from "@/features/trips/components/empty";
 import { trpc } from "@/utils/trpc";
 import { useDashboardHeader } from "./route";
@@ -75,6 +80,11 @@ function RouteComponent() {
 		[bookings.data],
 	);
 
+	const tripPerformanceRows = useMemo(
+		() => getTripPerformanceRows(stats.data, titlesById),
+		[stats.data, titlesById],
+	);
+
 	// Only consider it empty if the fetch is done AND there's no data
 	const isEmpty = !trips.isPending && !trips.data?.length;
 	const isLoading =
@@ -104,6 +114,10 @@ function RouteComponent() {
 						<div className="grid auto-rows-min grid-cols-1 gap-4">
 							<RecentBookings bookings={bookings.data ?? []} />
 							<QuickActions />
+						</div>
+
+						<div className="lg:col-span-3">
+							<TripPerformance rows={tripPerformanceRows} />
 						</div>
 					</div>
 				</>

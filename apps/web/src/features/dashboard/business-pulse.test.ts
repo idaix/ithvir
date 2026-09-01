@@ -4,6 +4,7 @@ import {
 	computeBusinessPulse,
 	EMPTY_PULSE,
 	getMonthlyRevenue,
+	getTripPerformanceRows,
 	toMoneyNumber,
 } from "./business-pulse";
 import type { RecentBooking } from "./components/recent-bookings";
@@ -168,6 +169,72 @@ describe("computeBusinessPulse", () => {
 		);
 
 		expect(pulse.upcomingDepartures[0]?.isFull).toBe(true);
+	});
+});
+
+// ─── Trip performance rows ────────────────────────────────────────────────────
+
+describe("getTripPerformanceRows", () => {
+	it("returns an empty list when given no stats", () => {
+		expect(getTripPerformanceRows()).toEqual([]);
+	});
+
+	it("maps per-trip stats into rows, most profitable first", () => {
+		const a = emptyStats("a");
+		a.revenue.confirmed = "2000";
+		a.bookings.pending = 2;
+		a.bookings.confirmed = 3;
+		a.calendars.capacity = 24;
+		a.calendars.bookedSeats = 18;
+
+		const b = emptyStats("b");
+		b.revenue.confirmed = "1500";
+
+		const titles = new Map([
+			["a", "Trip A"],
+			["b", "Trip B"],
+			["c", "Trip C"],
+		]);
+
+		const rows = getTripPerformanceRows([emptyStats("c"), a, b], titles);
+
+		expect(rows.map((r) => r.tripId)).toEqual(["a", "b", "c"]);
+		expect(rows[0]).toMatchObject({
+			tripTitle: "Trip A",
+			confirmedRevenue: 2000,
+			pendingBookings: 2,
+			confirmedBookings: 3,
+			bookedSeats: 18,
+			capacity: 24,
+			nextDeparture: null,
+		});
+	});
+
+	it("carries the next departure through", () => {
+		const stat = emptyStats("x");
+		stat.nextDeparture = {
+			calendarId: "c1",
+			startsAt: "2026-05-10T00:00:00.000Z",
+			endsAt: "2026-05-13T00:00:00.000Z",
+			startsInMs: 3 * DAY,
+			endsInMs: null,
+			isRunning: false,
+			isFull: true,
+		};
+
+		const [row] = getTripPerformanceRows([stat], new Map([["x", "Trip X"]]));
+
+		expect(row?.nextDeparture).toMatchObject({
+			tripTitle: "Trip X",
+			startsAt: "2026-05-10T00:00:00.000Z",
+			isRunning: false,
+			isFull: true,
+		});
+	});
+
+	it("falls back to Untitled trip for missing titles", () => {
+		const [row] = getTripPerformanceRows([emptyStats("a")]);
+		expect(row?.tripTitle).toBe("Untitled trip");
 	});
 });
 
