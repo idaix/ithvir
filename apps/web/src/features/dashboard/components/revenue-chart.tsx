@@ -1,5 +1,5 @@
 import { TrendingUp } from "lucide-react";
-import { Bar, BarChart } from "recharts";
+import { Area, AreaChart, CartesianGrid } from "recharts";
 import {
 	Card,
 	CardContent,
@@ -31,7 +31,7 @@ export function RevenueChart({ data }: { data: MonthlyRevenue[] }) {
 	const total = data.reduce((sum, month) => sum + month.revenue, 0);
 
 	return (
-		<CardFrame className="gap-0">
+		<CardFrame>
 			<CardFrameHeader>
 				<div className="flex items-center gap-2">
 					<TrendingUp className="size-4 text-muted-foreground" />
@@ -41,28 +41,45 @@ export function RevenueChart({ data }: { data: MonthlyRevenue[] }) {
 					{currencyFormatter(total)} in the last {data.length} months.
 				</CardFrameDescription>
 			</CardFrameHeader>
-			<Card className="gap-0">
-				<CardContent className="pb-0">
-					<ChartContainer config={chartConfig} className="h-56">
-						<BarChart
+
+			<Card>
+				<CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+					<ChartContainer config={chartConfig} className="h-56 w-full">
+						<AreaChart
 							data={data}
-							margin={{ left: 0, right: 0, top: 8, bottom: 0 }}
+							margin={{ left: 12, right: 12, top: 8, bottom: 5 }}
 						>
+							<defs>
+								<linearGradient id="fillRevenue" x1="0" y1="0" x2="0" y2="1">
+									<stop
+										offset="5%"
+										stopColor="var(--color-revenue)"
+										stopOpacity={0.8}
+									/>
+									<stop
+										offset="95%"
+										stopColor="var(--color-revenue)"
+										stopOpacity={0.1}
+									/>
+								</linearGradient>
+							</defs>
+							<CartesianGrid vertical={false} />
 							<ChartTooltip
 								cursor={false}
 								content={
 									<ChartTooltipContent
-										nameKey="revenue"
-										labelKey="label"
-										formatter={(value) => [
-											currencyFormatter(Number(value)),
-											"Revenue",
-										]}
+										formatter={(value) => currencyFormatter(Number(value))}
+										indicator="dot"
 									/>
 								}
 							/>
-							<Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
-						</BarChart>
+							<Area
+								dataKey="revenue"
+								type="linear"
+								fill="url(#fillRevenue)"
+								stroke="var(--color-revenue)"
+							/>
+						</AreaChart>
 					</ChartContainer>
 				</CardContent>
 			</Card>

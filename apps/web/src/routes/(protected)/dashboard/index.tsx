@@ -102,8 +102,8 @@ function RouteComponent() {
 							<RevenueChart data={monthlyRevenue} />
 						</div>
 						<div className="grid auto-rows-min grid-cols-1 gap-4">
-							<QuickActions />
 							<RecentBookings bookings={bookings.data ?? []} />
+							<QuickActions />
 						</div>
 					</div>
 				</>

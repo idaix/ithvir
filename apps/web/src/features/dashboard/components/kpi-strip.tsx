@@ -1,5 +1,11 @@
 import { CalendarClock, Clock3, Users, Wallet } from "lucide-react";
-import { Card, CardPanel } from "@/components/ui/card";
+import {
+	Card,
+	CardFrame,
+	CardFrameHeader,
+	CardFrameTitle,
+	CardPanel,
+} from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
 import type { BusinessPulse } from "../business-pulse";
 
@@ -18,20 +24,26 @@ function KpiStat({
 	hint?: React.ReactNode;
 }) {
 	return (
-		<Card className="gap-1">
-			<CardPanel className="flex flex-1 flex-col gap-1 p-4">
-				<div className="mb-1 flex items-center gap-1.5 text-muted-foreground">
-					{icon}
-					<span className="font-medium text-xs">{label}</span>
-				</div>
-				<div className="font-semibold text-2xl tabular-nums tracking-tight">
-					{value}
-				</div>
-				{hint && (
-					<div className="mt-0.5 text-muted-foreground text-xs">{hint}</div>
-				)}
-			</CardPanel>
-		</Card>
+		<CardFrame>
+			<CardFrameHeader>
+				<CardFrameTitle>
+					<div className="flex items-center gap-1.5 text-muted-foreground">
+						{icon}
+						<span className="font-medium text-xs">{label}</span>
+					</div>
+				</CardFrameTitle>
+			</CardFrameHeader>
+			<Card>
+				<CardPanel className="flex flex-1 flex-col gap-1">
+					<div className="font-semibold text-2xl tabular-nums tracking-tight">
+						{value}
+					</div>
+					{hint && (
+						<div className="mt-0.5 text-muted-foreground text-xs">{hint}</div>
+					)}
+				</CardPanel>
+			</Card>
+		</CardFrame>
 	);
 }
 
