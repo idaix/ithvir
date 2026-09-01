@@ -6,6 +6,7 @@ import { DotPattern } from "@/components/patterns/dot-pattern";
 import { Card } from "@/components/ui/card";
 import {
 	computeBusinessPulse,
+	computeRevenueBreakdown,
 	getMonthlyRevenue,
 	getTripPerformanceRows,
 } from "@/features/dashboard";
@@ -80,6 +81,11 @@ function RouteComponent() {
 		[bookings.data],
 	);
 
+	const revenueBreakdown = useMemo(
+		() => computeRevenueBreakdown(stats.data),
+		[stats.data],
+	);
+
 	const tripPerformanceRows = useMemo(
 		() => getTripPerformanceRows(stats.data, titlesById),
 		[stats.data, titlesById],
@@ -109,7 +115,10 @@ function RouteComponent() {
 					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
 						<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
 							<ActiveNextTrips trips={calendarOverview.data ?? []} />
-							<RevenueChart data={monthlyRevenue} />
+							<RevenueChart
+								data={monthlyRevenue}
+								breakdown={revenueBreakdown}
+							/>
 						</div>
 						<div className="grid auto-rows-min grid-cols-1 gap-4">
 							<RecentBookings bookings={bookings.data ?? []} />

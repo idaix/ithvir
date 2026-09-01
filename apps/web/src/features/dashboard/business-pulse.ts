@@ -46,6 +46,45 @@ export const EMPTY_PULSE: BusinessPulse = {
 	upcomingDepartures: [],
 };
 
+/**
+ * Cross-trip revenue split by booking status, computed from the per-trip stats.
+ * `confirmed` is money already booked; `pending` is demand awaiting a response;
+ * `cancelled` and `rejected` are demand that fell through.
+ */
+export type RevenueBreakdown = {
+	confirmed: number;
+	pending: number;
+	cancelled: number;
+	rejected: number;
+};
+
+export const EMPTY_REVENUE_BREAKDOWN: RevenueBreakdown = {
+	confirmed: 0,
+	pending: 0,
+	cancelled: 0,
+	rejected: 0,
+};
+
+export function computeRevenueBreakdown(
+	stats: TripStats[] = [],
+): RevenueBreakdown {
+	const breakdown: RevenueBreakdown = {
+		confirmed: 0,
+		pending: 0,
+		cancelled: 0,
+		rejected: 0,
+	};
+
+	for (const stat of stats) {
+		breakdown.confirmed += toMoneyNumber(stat.revenue.confirmed);
+		breakdown.pending += toMoneyNumber(stat.revenue.pending);
+		breakdown.cancelled += toMoneyNumber(stat.revenue.cancelled);
+		breakdown.rejected += toMoneyNumber(stat.revenue.rejected);
+	}
+
+	return breakdown;
+}
+
 function toUpcomingDeparture(
 	stats: TripStats,
 	title: string,

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { TripStats } from "@/features/trips/type";
 import {
 	computeBusinessPulse,
+	computeRevenueBreakdown,
 	EMPTY_PULSE,
+	EMPTY_REVENUE_BREAKDOWN,
 	getMonthlyRevenue,
 	getTripPerformanceRows,
 	toMoneyNumber,
@@ -169,6 +171,37 @@ describe("computeBusinessPulse", () => {
 		);
 
 		expect(pulse.upcomingDepartures[0]?.isFull).toBe(true);
+	});
+});
+
+// ─── Revenue breakdown ────────────────────────────────────────────────────────
+
+describe("computeRevenueBreakdown", () => {
+	it("returns an empty breakdown when given no stats", () => {
+		expect(computeRevenueBreakdown()).toEqual(EMPTY_REVENUE_BREAKDOWN);
+	});
+
+	it("sums each revenue status across all trips", () => {
+		const a = emptyStats("a");
+		a.revenue.confirmed = "1000";
+		a.revenue.pending = "300";
+		a.revenue.cancelled = "120.50";
+		a.revenue.rejected = "0";
+
+		const b = emptyStats("b");
+		b.revenue.confirmed = "500";
+		b.revenue.pending = "0";
+		b.revenue.cancelled = "40";
+		b.revenue.rejected = "10.25";
+
+		const breakdown = computeRevenueBreakdown([a, b]);
+
+		expect(breakdown).toEqual({
+			confirmed: 1500,
+			pending: 300,
+			cancelled: 160.5,
+			rejected: 10.25,
+		});
 	});
 });
 
