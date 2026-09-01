@@ -3,9 +3,10 @@ import type { TripStats } from "@/features/trips/type";
 import {
 	computeBusinessPulse,
 	EMPTY_PULSE,
-	type TopTrip,
+	getMonthlyRevenue,
 	toMoneyNumber,
 } from "./business-pulse";
+import type { RecentBooking } from "./components/recent-bookings";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -168,40 +169,76 @@ describe("computeBusinessPulse", () => {
 
 		expect(pulse.upcomingDepartures[0]?.isFull).toBe(true);
 	});
+});
 
-	it("ranks top trips by confirmed revenue, taking the top 5", () => {
-		const stats: TripStats[] = [];
-		const titles = new Map<string, string>();
-		for (let i = 1; i <= 6; i += 1) {
-			const id = `trip-${i}`;
-			const s = emptyStats(id);
-			s.revenue.confirmed = String(i * 100);
-			s.bookings.confirmed = i;
-			stats.push(s);
-			titles.set(id, `Trip ${i}`);
-		}
+// ─── Monthly revenue ──────────────────────────────────────────────────────────
 
-		const pulse = computeBusinessPulse(stats, titles);
+describe("getMonthlyRevenue", () => {
+	const booking = (overrides: Record<string, unknown>): RecentBooking =>
+		({
+			status: "CONFIRMED",
+			totalAmount: "0",
+			...overrides,
+		}) as unknown as RecentBooking;
 
-		expect(pulse.topTrips).toHaveLength(5);
-		expect(pulse.topTrips[0]?.tripId).toBe("trip-6");
-		expect(pulse.topTrips.map((t: TopTrip) => t.tripId)).toEqual([
-			"trip-6",
-			"trip-5",
-			"trip-4",
-			"trip-3",
-			"trip-2",
+	const toDates = (offset: number) =>
+		new Date(
+			new Date().getFullYear(),
+			new Date().getMonth() + offset,
+			15,
+		).toISOString();
+
+	it("groups confirmed bookings by month, ignoring other statuses", () => {
+		const data = getMonthlyRevenue([
+			booking({
+				status: "CONFIRMED",
+				totalAmount: "1000",
+				createdAt: toDates(0),
+			}),
+			booking({
+				status: "CONFIRMED",
+				totalAmount: "500",
+				createdAt: toDates(0),
+			}),
+			booking({
+				status: "PENDING",
+				totalAmount: "9999",
+				createdAt: toDates(0),
+			}),
 		]);
+
+		const expectedMonth = new Date().toISOString().slice(0, 7);
+		expect(data.find((b) => b.month === expectedMonth)?.revenue).toBe(1500);
 	});
 
-	it("excludes trips with no confirmed revenue from top trips", () => {
-		const a = emptyStats("a");
-		a.revenue.confirmed = "0";
-		const b = emptyStats("b");
-		b.revenue.confirmed = "250";
+	it("returns the requested number of months, oldest first, zero-filled", () => {
+		const data = getMonthlyRevenue(
+			[booking({ totalAmount: "200", createdAt: toDates(0) })],
+			4,
+		);
 
-		const pulse = computeBusinessPulse([a, b], new Map());
+		expect(data).toHaveLength(4);
+		expect(data[0]?.revenue).toBe(0);
+		expect(data.every((b, i) => i === 0 || b.month > data[i - 1].month)).toBe(
+			true,
+		);
+		expect(data[3]?.revenue).toBe(200);
+	});
 
-		expect(pulse.topTrips.map((t) => t.tripId)).toEqual(["b"]);
+	it("excludes revenue from bookings outside the window", () => {
+		const data = getMonthlyRevenue(
+			[booking({ totalAmount: "9999", createdAt: toDates(-12) })],
+			3,
+		);
+
+		expect(data).toHaveLength(3);
+		expect(data.every((b) => b.revenue === 0)).toBe(true);
+	});
+
+	it("returns an empty all-zero series when given no bookings", () => {
+		const data = getMonthlyRevenue([], 3);
+
+		expect(data).toHaveLength(3);
+		expect(data.every((b) => b.revenue === 0)).toBe(true);
 	});
 });

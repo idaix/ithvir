@@ -1,9 +1,11 @@
+import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { History } from "lucide-react";
+import { ArrowRight, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
 	Card,
 	CardFrame,
+	CardFrameAction,
 	CardFrameDescription,
 	CardFrameHeader,
 	CardFrameTitle,
@@ -42,6 +44,16 @@ export function RecentBookings({ bookings }: { bookings: RecentBooking[] }) {
 				<CardFrameDescription>
 					Latest booking requests across your trips.
 				</CardFrameDescription>
+				<CardFrameAction>
+					<Link
+						to="/dashboard/reservations"
+						search={{ tripId: undefined }}
+						className="inline-flex items-center gap-1 text-muted-foreground text-sm transition-colors hover:text-foreground"
+					>
+						View all
+						<ArrowRight className="size-3.5" />
+					</Link>
+				</CardFrameAction>
 			</CardFrameHeader>
 			<Card className="gap-0">
 				<CardPanel className="p-0">
@@ -51,7 +63,7 @@ export function RecentBookings({ bookings }: { bookings: RecentBooking[] }) {
 						</p>
 					) : (
 						<ul className="divide-y">
-							{bookings.map((booking) => (
+							{bookings.slice(0, 5).map((booking) => (
 								<li
 									key={booking.id}
 									className="flex items-center justify-between gap-3 px-6 py-3"
