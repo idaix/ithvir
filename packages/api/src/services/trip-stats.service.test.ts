@@ -87,6 +87,12 @@ describe("TripStatsService.getByOrganization", () => {
 				capacity: 0,
 				bookedSeats: 0,
 				remainingSeats: 0,
+				health: {
+					activeDates: 0,
+					fullDates: 0,
+					cancelledDates: 0,
+					remainingCapacity: 0,
+				},
 			},
 			nextDeparture: {
 				calendarId: null,
@@ -154,6 +160,12 @@ describe("calendar aggregation", () => {
 			capacity: 15,
 			bookedSeats: 0,
 			remainingSeats: 15,
+			health: {
+				activeDates: 1,
+				fullDates: 1,
+				cancelledDates: 1,
+				remainingCapacity: 15,
+			},
 		});
 	});
 });
@@ -225,6 +237,12 @@ describe("booking aggregation", () => {
 		// only on non-cancelled calendars (2 confirmed bookings on cal-full included).
 		expect(stats.calendars.bookedSeats).toBe(6);
 		expect(stats.calendars.remainingSeats).toBe(9);
+		expect(stats.calendars.health).toEqual({
+			activeDates: 1,
+			fullDates: 1,
+			cancelledDates: 1,
+			remainingCapacity: 9,
+		});
 	});
 
 	it("ignores bookings whose calendar is not in the trip set", async () => {

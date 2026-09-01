@@ -34,6 +34,17 @@ export type TripRevenueTotals = {
 	rejected: MoneyString;
 };
 
+/**
+ * Calendar-health counters: how many dates sit in each operational state
+ * and how much capacity is left. Semantically named for dashboard "health" rows.
+ */
+export type TripCalendarHealth = {
+	activeDates: number;
+	fullDates: number;
+	cancelledDates: number;
+	remainingCapacity: number;
+};
+
 export type TripCalendarCounts = {
 	total: number;
 	active: number;
@@ -42,6 +53,7 @@ export type TripCalendarCounts = {
 	capacity: number;
 	bookedSeats: number;
 	remainingSeats: number;
+	health: TripCalendarHealth;
 };
 
 /**

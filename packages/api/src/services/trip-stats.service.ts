@@ -141,6 +141,11 @@ function toDashboardStats(acc: TripAccumulator, now: Date): TripDashboardStats {
 		.add(bookings.cancelled.revenue)
 		.add(bookings.rejected.revenue);
 
+	const remainingCapacity = Math.max(
+		0,
+		calendars.capacity - calendars.bookedSeats,
+	);
+
 	return {
 		tripId: acc.tripId,
 		bookings: {
@@ -173,7 +178,13 @@ function toDashboardStats(acc: TripAccumulator, now: Date): TripDashboardStats {
 			cancelled: calendars.cancelled,
 			capacity: calendars.capacity,
 			bookedSeats: calendars.bookedSeats,
-			remainingSeats: Math.max(0, calendars.capacity - calendars.bookedSeats),
+			remainingSeats: remainingCapacity,
+			health: {
+				activeDates: calendars.active,
+				fullDates: calendars.full,
+				cancelledDates: calendars.cancelled,
+				remainingCapacity,
+			},
 		},
 		nextDeparture: computeDeparture(acc.liveCalendars, now),
 	};

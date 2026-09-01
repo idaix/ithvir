@@ -43,6 +43,12 @@ const emptyStats = (tripId: string): TripStats => ({
 		capacity: 0,
 		bookedSeats: 0,
 		remainingSeats: 0,
+		health: {
+			activeDates: 0,
+			fullDates: 0,
+			cancelledDates: 0,
+			remainingCapacity: 0,
+		},
 	},
 	nextDeparture: {
 		calendarId: null,
