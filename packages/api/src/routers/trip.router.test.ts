@@ -28,8 +28,15 @@ vi.mock("../services/trip-stats.service", () => ({
 	},
 }));
 
+vi.mock("../services/trip-view.service", () => ({
+	TripViewService: {
+		record: vi.fn(),
+	},
+}));
+
 import { TripService } from "../services/trip.service";
 import { TripStatsService } from "../services/trip-stats.service";
+import { TripViewService } from "../services/trip-view.service";
 import "../test/prisma-mock";
 import { createCallerFactory } from "..";
 import { prismaMock } from "../test/prisma-mock";
@@ -58,6 +65,11 @@ function makeCaller(organizationId: string | null = ORG_ID) {
 
 const authedCaller = makeCaller(ORG_ID);
 const noOrgCaller = makeCaller(null);
+
+// Public callers — no session required (visitors)
+const visitorCaller = createCallerFactory(tripRouter)({
+	request: { ip: "203.0.113.7", userAgent: "Chrome/120" },
+} as any);
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -128,6 +140,12 @@ describe("tripRouter.getDashboardStats", () => {
 					capacity: 0,
 					bookedSeats: 0,
 					remainingSeats: 0,
+					health: {
+						activeDates: 0,
+						fullDates: 0,
+						cancelledDates: 0,
+						remainingCapacity: 0,
+					},
 				},
 				nextDeparture: {
 					calendarId: null,
@@ -138,6 +156,7 @@ describe("tripRouter.getDashboardStats", () => {
 					isRunning: false,
 					isFull: false,
 				},
+				views: { total: 0, uniqueVisitors: 0 },
 			},
 		];
 		vi.mocked(TripStatsService.getByOrganization).mockResolvedValue(stats);
@@ -235,5 +254,50 @@ describe("tripRouter.upsertPrices", () => {
 			},
 			ORG_ID,
 		);
+	});
+});
+
+// ─── recordView ───────────────────────────────────────────────────────────────
+
+describe("tripRouter.recordView", () => {
+	it("delegates to TripViewService.record with slug, identity, and request info", async () => {
+		vi.mocked(TripViewService.record).mockResolvedValue({ recorded: true });
+
+		const result = await visitorCaller.recordView({
+			organizationSlug: "org-slug",
+			tripSlug: "trip-slug",
+			sessionId: "sess-1",
+			referrer: "https://example.com",
+		});
+
+		expect(result).toEqual({ recorded: true });
+		expect(TripViewService.record).toHaveBeenCalledWith({
+			organizationSlug: "org-slug",
+			tripSlug: "trip-slug",
+			sessionId: "sess-1",
+			referrer: "https://example.com",
+			ip: "203.0.113.7",
+			userAgent: "Chrome/120",
+		});
+	});
+
+	it("works without a session and forwards visitor metadata", async () => {
+		const noSessionCaller = createCallerFactory(tripRouter)({
+			request: { ip: null, userAgent: null },
+		} as any);
+
+		await noSessionCaller.recordView({
+			organizationSlug: "org-slug",
+			tripSlug: "trip-slug",
+		});
+
+		expect(TripViewService.record).toHaveBeenCalledWith({
+			organizationSlug: "org-slug",
+			tripSlug: "trip-slug",
+			sessionId: undefined,
+			referrer: undefined,
+			ip: null,
+			userAgent: null,
+		});
 	});
 });

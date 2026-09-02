@@ -20,6 +20,7 @@ function mockOrgData(
 	prismaMock.trip.findMany.mockResolvedValue(trips as any);
 	prismaMock.tripCalendar.findMany.mockResolvedValue(calendars as any);
 	prismaMock.booking.findMany.mockResolvedValue(bookings as any);
+	(prismaMock.tripView.groupBy as any).mockResolvedValue([]);
 }
 
 const nowMs = Date.now();
@@ -87,6 +88,12 @@ describe("TripStatsService.getByOrganization", () => {
 				capacity: 0,
 				bookedSeats: 0,
 				remainingSeats: 0,
+				health: {
+					activeDates: 0,
+					fullDates: 0,
+					cancelledDates: 0,
+					remainingCapacity: 0,
+				},
 			},
 			nextDeparture: {
 				calendarId: null,
@@ -97,6 +104,7 @@ describe("TripStatsService.getByOrganization", () => {
 				isRunning: false,
 				isFull: false,
 			},
+			views: { total: 0, uniqueVisitors: 0 },
 		} satisfies TripDashboardStats);
 	});
 
@@ -154,6 +162,12 @@ describe("calendar aggregation", () => {
 			capacity: 15,
 			bookedSeats: 0,
 			remainingSeats: 15,
+			health: {
+				activeDates: 1,
+				fullDates: 1,
+				cancelledDates: 1,
+				remainingCapacity: 15,
+			},
 		});
 	});
 });
@@ -225,6 +239,12 @@ describe("booking aggregation", () => {
 		// only on non-cancelled calendars (2 confirmed bookings on cal-full included).
 		expect(stats.calendars.bookedSeats).toBe(6);
 		expect(stats.calendars.remainingSeats).toBe(9);
+		expect(stats.calendars.health).toEqual({
+			activeDates: 1,
+			fullDates: 1,
+			cancelledDates: 1,
+			remainingCapacity: 9,
+		});
 	});
 
 	it("ignores bookings whose calendar is not in the trip set", async () => {
@@ -238,6 +258,76 @@ describe("booking aggregation", () => {
 
 		expect(stats.bookings.total).toBe(0);
 		expect(stats.revenue.total).toBe("0");
+	});
+});
+
+// ─── Views & visitors ─────────────────────────────────────────────────────────
+
+describe("view aggregation", () => {
+	function mockViewGroups(
+		viewTotals: { tripId: string; _count: { _all: number } }[],
+		identities: {
+			tripId: string;
+			sessionId: string | null;
+			ipHash: string | null;
+		}[],
+	) {
+		(prismaMock.tripView.groupBy as any)
+			.mockResolvedValueOnce(viewTotals)
+			.mockResolvedValueOnce(identities);
+	}
+
+	it("counts total views and unique visitors per trip", async () => {
+		mockOrgData([{ id: TRIP_ID }]);
+		mockViewGroups(
+			[{ tripId: TRIP_ID, _count: { _all: 7 } }],
+			[
+				{ tripId: TRIP_ID, sessionId: "sess-a", ipHash: "h1" },
+				{ tripId: TRIP_ID, sessionId: "sess-b", ipHash: "h2" },
+				{ tripId: TRIP_ID, sessionId: null, ipHash: "h3" },
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.views.total).toBe(7);
+		expect(stats.views.uniqueVisitors).toBe(3);
+	});
+
+	it("treats each distinct identity combo as one visitor", async () => {
+		mockOrgData([{ id: TRIP_ID }]);
+		mockViewGroups(
+			[{ tripId: TRIP_ID, _count: { _all: 2 } }],
+			[
+				{ tripId: TRIP_ID, sessionId: "sess-x", ipHash: "h1" },
+				// Same hashed ip but no session id — still a separate identity combo.
+				{ tripId: TRIP_ID, sessionId: null, ipHash: "h1" },
+			],
+		);
+
+		const stats = await getSingle();
+
+		expect(stats.views.total).toBe(2);
+		expect(stats.views.uniqueVisitors).toBe(2);
+	});
+
+	it("scopes the view queries to the org's trips", async () => {
+		mockOrgData([{ id: TRIP_ID }], [], []);
+
+		await TripStatsService.getByOrganization(ORG_ID);
+
+		expect(prismaMock.tripView.groupBy).toHaveBeenCalledWith(
+			expect.objectContaining({
+				by: ["tripId"],
+				where: { tripId: { in: [TRIP_ID] } },
+			}),
+		);
+		expect(prismaMock.tripView.groupBy).toHaveBeenCalledWith(
+			expect.objectContaining({
+				by: ["tripId", "sessionId", "ipHash"],
+				where: { tripId: { in: [TRIP_ID] } },
+			}),
+		);
 	});
 });
 

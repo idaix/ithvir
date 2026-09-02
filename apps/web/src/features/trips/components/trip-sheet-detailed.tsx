@@ -32,6 +32,7 @@ import {
 import { useState } from "react";
 import { CollapsibleDescription } from "@/components/collapsible-description";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
+import { BlockChart } from "@/components/ui/block-chart";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -655,7 +656,8 @@ export const StatsOverview = ({
 	stats: TripStats;
 	trip: TripSummary;
 }) => {
-	const { bookings, revenue, calendars, participants, nextDeparture } = stats;
+	const { bookings, revenue, calendars, participants, nextDeparture, views } =
+		stats;
 
 	const capacityLabel =
 		calendars.capacity > 0
@@ -663,10 +665,6 @@ export const StatsOverview = ({
 			: "—";
 	const remainingSeats =
 		calendars.capacity > 0 ? calendars.remainingSeats : null;
-	const capacityPercent =
-		calendars.capacity > 0
-			? Math.round((calendars.bookedSeats / calendars.capacity) * 100)
-			: 0;
 
 	const nextDate = formatBookingDate(nextDeparture?.startsAt);
 	const startsIn = formatStartsIn(nextDeparture?.startsInMs);
@@ -705,6 +703,19 @@ export const StatsOverview = ({
 				/>
 			</div>
 
+			<div className="grid grid-cols-2 gap-2">
+				<StatCell
+					icon={<Eye className="h-3.5 w-3.5" />}
+					label="Views"
+					value={String(views.total)}
+				/>
+				<StatCell
+					icon={<Users className="h-3.5 w-3.5" />}
+					label="Unique visitors"
+					value={String(views.uniqueVisitors)}
+				/>
+			</div>
+
 			{/* Capacity bar */}
 			{calendars.capacity > 0 && (
 				<div className="space-y-1.5">
@@ -714,12 +725,10 @@ export const StatsOverview = ({
 							{calendars.bookedSeats} of {calendars.capacity} seats booked
 						</span>
 					</div>
-					<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-						<div
-							className="h-full rounded-full bg-primary transition-all"
-							style={{ width: `${Math.min(100, capacityPercent)}%` }}
-						/>
-					</div>
+					<BlockChart
+						filled={calendars.bookedSeats}
+						total={calendars.capacity}
+					/>
 				</div>
 			)}
 
@@ -842,6 +851,7 @@ export const EmptyStatsState = ({
 	const showZeros = !!stats;
 	const z = { total: 0, pending: 0, confirmed: 0, cancelled: 0, rejected: 0 };
 	const bookings = showZeros ? (stats?.bookings ?? z) : z;
+	const viewCount = showZeros ? (stats?.views.total ?? 0) : null;
 
 	return (
 		<div className="space-y-3">
@@ -855,7 +865,7 @@ export const EmptyStatsState = ({
 				</p>
 			</div>
 
-			<div className="grid grid-cols-3 gap-2">
+			<div className="grid grid-cols-2 gap-2">
 				<StatCell
 					icon={<DollarSign className="h-3.5 w-3.5" />}
 					label="Revenue"
@@ -866,10 +876,17 @@ export const EmptyStatsState = ({
 					label="Bookings"
 					value={showZeros ? String(bookings.total) : "—"}
 				/>
+			</div>
+			<div className="grid grid-cols-2 gap-2">
 				<StatCell
 					icon={<CalendarDays className="h-3.5 w-3.5" />}
 					label="Seats"
 					value={showZeros ? "0" : "—"}
+				/>
+				<StatCell
+					icon={<Eye className="h-3.5 w-3.5" />}
+					label="Views"
+					value={viewCount === null ? "—" : String(viewCount)}
 				/>
 			</div>
 

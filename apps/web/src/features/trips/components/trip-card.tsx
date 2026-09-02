@@ -6,6 +6,7 @@ import {
 	CalendarOff,
 	Check,
 	Clock,
+	Eye,
 	FileText,
 	Flag,
 	Globe,
@@ -176,6 +177,11 @@ const TripCard = ({ data }: IParams) => {
 
 	const bookingsLabel = stats ? formatBookingSummary(stats) : null;
 
+	const viewsLabel =
+		stats && stats.views.total > 0
+			? `${stats.views.total} view${stats.views.total !== 1 ? "s" : ""}`
+			: null;
+
 	const alerts: Alert[] = [];
 	if (stats) {
 		if (data.status === "PUBLISHED") {
@@ -322,33 +328,40 @@ const TripCard = ({ data }: IParams) => {
 				)}
 			</CardContent>
 			{/* Compact health strip */}
-			{stats && (capacityLabel || bookingsLabel || alerts.length > 0) && (
-				<CardFooter className="border-t">
-					<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-							{capacityLabel && (
-								<span className="flex items-center gap-1 font-medium text-foreground tabular-nums">
-									<Users className="size-3.5 text-muted-foreground" />
-									{capacityLabel}
-								</span>
-							)}
-							{bookingsLabel && (
-								<span className="text-muted-foreground">{bookingsLabel}</span>
+			{stats &&
+				(capacityLabel || bookingsLabel || viewsLabel || alerts.length > 0) && (
+					<CardFooter className="border-t">
+						<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+							<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+								{capacityLabel && (
+									<span className="flex items-center gap-1 font-medium text-foreground tabular-nums">
+										<Users className="size-3.5 text-muted-foreground" />
+										{capacityLabel}
+									</span>
+								)}
+								{bookingsLabel && (
+									<span className="text-muted-foreground">{bookingsLabel}</span>
+								)}
+								{viewsLabel && (
+									<span className="flex items-center gap-1 text-muted-foreground">
+										<Eye className="size-3.5" />
+										{viewsLabel}
+									</span>
+								)}
+							</div>
+							{alerts.length > 0 && (
+								<div className="flex flex-wrap items-center gap-1">
+									{alerts.map((alert) => (
+										<Badge key={alert.label} variant={alert.variant} size="sm">
+											{alert.icon}
+											{alert.label}
+										</Badge>
+									))}
+								</div>
 							)}
 						</div>
-						{alerts.length > 0 && (
-							<div className="flex flex-wrap items-center gap-1">
-								{alerts.map((alert) => (
-									<Badge key={alert.label} variant={alert.variant} size="sm">
-										{alert.icon}
-										{alert.label}
-									</Badge>
-								))}
-							</div>
-						)}
-					</div>
-				</CardFooter>
-			)}
+					</CardFooter>
+				)}
 		</Card>
 	);
 };

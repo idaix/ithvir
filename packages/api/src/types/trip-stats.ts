@@ -34,6 +34,17 @@ export type TripRevenueTotals = {
 	rejected: MoneyString;
 };
 
+/**
+ * Calendar-health counters: how many dates sit in each operational state
+ * and how much capacity is left. Semantically named for dashboard "health" rows.
+ */
+export type TripCalendarHealth = {
+	activeDates: number;
+	fullDates: number;
+	cancelledDates: number;
+	remainingCapacity: number;
+};
+
 export type TripCalendarCounts = {
 	total: number;
 	active: number;
@@ -42,6 +53,7 @@ export type TripCalendarCounts = {
 	capacity: number;
 	bookedSeats: number;
 	remainingSeats: number;
+	health: TripCalendarHealth;
 };
 
 /**
@@ -63,6 +75,17 @@ export type TripNextDeparture = {
 };
 
 /**
+ * Anonymous trip-interest metrics from public page views.
+ * `total` counts every recorded view; `uniqueVisitors` counts distinct identities
+ * (session id if available, otherwise hashed IP). No personally identifiable
+ * visitor data is ever surfaced.
+ */
+export type TripViewCounts = {
+	total: number;
+	uniqueVisitors: number;
+};
+
+/**
  * Trip-level operational stats, zero-filled so empty states require no client guesswork.
  * Booking statuses mirror `BookingStatus`; calendar statuses mirror `CalendarStatus`.
  */
@@ -73,6 +96,7 @@ export type TripDashboardStats = {
 	revenue: TripRevenueTotals;
 	calendars: TripCalendarCounts;
 	nextDeparture: TripNextDeparture;
+	views: TripViewCounts;
 };
 
 /**

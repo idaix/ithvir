@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 
 export function QuickActions() {
 	return (
-		<div className="grid grid-cols-2 gap-1">
+		<div className="flex flex-wrap gap-2">
 			<Button
 				variant="outline"
 				size="xl"
+				className="flex-1"
 				render={
 					<Link to="/dashboard/trips/create/$tripId" params={{ tripId: "new" }}>
 						<PlusIcon className="size-4" /> Create trip
@@ -17,6 +18,7 @@ export function QuickActions() {
 			<Button
 				variant="outline"
 				size="xl"
+				className="flex-1"
 				render={
 					<Link to="/dashboard/reservations" search={{ tripId: undefined }}>
 						<PlusIcon className="size-4" /> Create reservation

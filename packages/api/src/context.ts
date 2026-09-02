@@ -6,7 +6,18 @@ export async function createContext({ req }: CreateFastifyContextOptions) {
 	const session = await auth.api.getSession({
 		headers: fromNodeHeaders(req.headers),
 	});
-	return { session };
+
+	// expose ip and user agent for views tracking
+	return {
+		session,
+		request: {
+			ip: typeof req.ip === "string" ? req.ip : null,
+			userAgent:
+				typeof req.headers["user-agent"] === "string"
+					? req.headers["user-agent"]
+					: null,
+		},
+	};
 }
 
 export type Context = Awaited<ReturnType<typeof createContext>>;

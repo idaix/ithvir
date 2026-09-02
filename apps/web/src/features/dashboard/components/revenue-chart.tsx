@@ -15,7 +15,11 @@ import {
 	ChartTooltipContent,
 } from "@/components/ui/chart";
 import { formatCurrency } from "@/lib/utils";
-import type { MonthlyRevenue } from "../business-pulse";
+import {
+	EMPTY_REVENUE_BREAKDOWN,
+	type MonthlyRevenue,
+	type RevenueBreakdown,
+} from "../business-pulse";
 
 const currencyFormatter = (amount: number) =>
 	formatCurrency({ amount, currency: "DZD" });
@@ -27,8 +31,26 @@ const chartConfig = {
 	},
 } satisfies ChartConfig;
 
-export function RevenueChart({ data }: { data: MonthlyRevenue[] }) {
+function BreakdownRow({ label, value }: { label: string; value: number }) {
+	return (
+		<div className="flex flex-col gap-0.5">
+			<span className="text-muted-foreground text-xs">{label}</span>
+			<span className="font-semibold tabular-nums tracking-tight">
+				{currencyFormatter(value)}
+			</span>
+		</div>
+	);
+}
+
+export function RevenueChart({
+	data,
+	breakdown = EMPTY_REVENUE_BREAKDOWN,
+}: {
+	data: MonthlyRevenue[];
+	breakdown?: RevenueBreakdown;
+}) {
 	const total = data.reduce((sum, month) => sum + month.revenue, 0);
+	const cancelled = breakdown.cancelled + breakdown.rejected;
 
 	return (
 		<CardFrame>
@@ -44,6 +66,11 @@ export function RevenueChart({ data }: { data: MonthlyRevenue[] }) {
 
 			<Card>
 				<CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+					<div className="grid grid-cols-3 gap-2">
+						<BreakdownRow label="Booked" value={breakdown.confirmed} />
+						<BreakdownRow label="Pending" value={breakdown.pending} />
+						<BreakdownRow label="Cancelled" value={cancelled} />
+					</div>
 					<ChartContainer config={chartConfig} className="h-56 w-full">
 						<AreaChart
 							data={data}

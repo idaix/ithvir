@@ -1,7 +1,8 @@
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { TRPCClientError } from "@trpc/client";
 import { MapPin } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ImageGallery from "@/components/gallery";
 import { Separator } from "@/components/ui/separator";
 import Footer from "@/features/landing-page/components/footer";
@@ -13,6 +14,7 @@ import TripMeetingPointsSection from "@/features/trips/components/trip-detail/me
 import TripMobileBookingBar from "@/features/trips/components/trip-detail/mobile-booking-bar";
 import TripStickyHeader from "@/features/trips/components/trip-detail/sticky-header";
 import TripTitleMeta from "@/features/trips/components/trip-detail/title-meta";
+import { getOrCreateVisitorId } from "@/lib/visitor";
 import { queryClient, trpc } from "@/utils/trpc";
 
 export const Route = createFileRoute(
@@ -74,6 +76,21 @@ function RouteComponent() {
 	const [isBookingOpen, setIsBookingOpen] = useState(false);
 	const [selectedCalendarId, setSelectedCalendarId] = useState("");
 	const [isSaved, setIsSaved] = useState(false);
+
+	const recordView = useMutation(trpc.trip.recordView.mutationOptions());
+	const viewRecordedRef = useRef(false);
+
+	useEffect(() => {
+		if (viewRecordedRef.current) return;
+		viewRecordedRef.current = true;
+
+		recordView.mutate({
+			organizationSlug: data.organization.slug,
+			tripSlug: data.slug,
+			sessionId: getOrCreateVisitorId(),
+			referrer: typeof document !== "undefined" ? document.referrer : null,
+		});
+	}, [data.organization.slug, data.slug, recordView]);
 
 	// All images from schema
 	const allImages = useMemo(() => {

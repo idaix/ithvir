@@ -7,6 +7,7 @@ import {
 	TripService,
 } from "../services/trip.service";
 import { TripStatsService } from "../services/trip-stats.service";
+import { TripViewService } from "../services/trip-view.service";
 
 export const tripRouter = router({
 	getByOrganization: organizationProcedure.query(async ({ ctx }) => {
@@ -21,6 +22,9 @@ export const tripRouter = router({
 	}),
 	getCalendarOv: organizationProcedure.query(async ({ ctx }) => {
 		return await TripStatsService.getCalendarOverview(ctx.organization.id);
+	}),
+	getMonthlyViews: organizationProcedure.query(async ({ ctx }) => {
+		return await TripStatsService.getMonthlyViewCounts(ctx.organization.id);
 	}),
 
 	getByTripId: organizationProcedure
@@ -217,6 +221,26 @@ export const tripRouter = router({
 		)
 		.query(async ({ input }) => {
 			return TripService.getPublishedByOrganization(input.organizationSlug);
+		}),
+
+	recordView: publicProcedure
+		.input(
+			z.object({
+				organizationSlug: z.string(),
+				tripSlug: z.string(),
+				sessionId: z.string().max(200).nullish(),
+				referrer: z.string().max(2000).nullish(),
+			}),
+		)
+		.mutation(async ({ input, ctx }) => {
+			return TripViewService.record({
+				organizationSlug: input.organizationSlug,
+				tripSlug: input.tripSlug,
+				sessionId: input.sessionId,
+				referrer: input.referrer,
+				ip: ctx.request.ip,
+				userAgent: ctx.request.userAgent,
+			});
 		}),
 
 	generatePreviewToken: organizationProcedure

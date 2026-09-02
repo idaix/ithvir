@@ -35,6 +35,12 @@ const EMPTY_STATS: TripDashboardStats = {
 		capacity: 0,
 		bookedSeats: 0,
 		remainingSeats: 0,
+		health: {
+			activeDates: 0,
+			fullDates: 0,
+			cancelledDates: 0,
+			remainingCapacity: 0,
+		},
 	},
 	nextDeparture: {
 		calendarId: null,
@@ -44,6 +50,10 @@ const EMPTY_STATS: TripDashboardStats = {
 		endsInMs: null,
 		isRunning: false,
 		isFull: false,
+	},
+	views: {
+		total: 0,
+		uniqueVisitors: 0,
 	},
 };
 
