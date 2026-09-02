@@ -42,6 +42,10 @@ const makeStats = (overrides: Partial<TripStats> = {}): TripStats => ({
 		isRunning: false,
 		isFull: false,
 	},
+	views: {
+		total: 0,
+		uniqueVisitors: 0,
+	},
 	...overrides,
 });
 

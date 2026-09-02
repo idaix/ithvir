@@ -39,6 +39,13 @@ type TripAccumulator = {
 		bookedSeats: number;
 	};
 	liveCalendars: CalendarRow[];
+	views: ViewAccumulator;
+};
+
+type ViewAccumulator = {
+	total: number;
+	sessionVisitors: number;
+	ipOnlyVisitors: number;
 };
 
 type BookingBucket = keyof Omit<TripAccumulator["bookings"], "total">;
@@ -73,6 +80,11 @@ function createAccumulator(tripId: string): TripAccumulator {
 			bookedSeats: 0,
 		},
 		liveCalendars: [],
+		views: {
+			total: 0,
+			sessionVisitors: 0,
+			ipOnlyVisitors: 0,
+		},
 	};
 }
 
@@ -187,6 +199,10 @@ function toDashboardStats(acc: TripAccumulator, now: Date): TripDashboardStats {
 			},
 		},
 		nextDeparture: computeDeparture(acc.liveCalendars, now),
+		views: {
+			total: acc.views.total,
+			uniqueVisitors: acc.views.sessionVisitors + acc.views.ipOnlyVisitors,
+		},
 	};
 }
 
@@ -212,28 +228,39 @@ export const TripStatsService = {
 		const tripIds = trips.map((trip) => trip.id);
 		const now = new Date();
 
-		const [calendars, bookings] = await Promise.all([
-			prisma.tripCalendar.findMany({
-				where: { tripId: { in: tripIds } },
-				select: {
-					id: true,
-					tripId: true,
-					startingDate: true,
-					endingDate: true,
-					places: true,
-					status: true,
-				},
-			}),
-			prisma.booking.findMany({
-				where: { calendar: { trip: { organizationId } } },
-				select: {
-					calendarId: true,
-					status: true,
-					totalParticipants: true,
-					totalAmount: true,
-				},
-			}),
-		]);
+		const [calendars, bookings, viewTotals, viewIdentities] = await Promise.all(
+			[
+				prisma.tripCalendar.findMany({
+					where: { tripId: { in: tripIds } },
+					select: {
+						id: true,
+						tripId: true,
+						startingDate: true,
+						endingDate: true,
+						places: true,
+						status: true,
+					},
+				}),
+				prisma.booking.findMany({
+					where: { calendar: { trip: { organizationId } } },
+					select: {
+						calendarId: true,
+						status: true,
+						totalParticipants: true,
+						totalAmount: true,
+					},
+				}),
+				prisma.tripView.groupBy({
+					by: ["tripId"],
+					where: { tripId: { in: tripIds } },
+					_count: { _all: true },
+				}),
+				prisma.tripView.groupBy({
+					by: ["tripId", "sessionId", "ipHash"],
+					where: { tripId: { in: tripIds } },
+				}),
+			],
+		);
 
 		const calendarById = new Map<string, CalendarRow>(
 			calendars.map((calendar) => [calendar.id, calendar]),
@@ -241,6 +268,25 @@ export const TripStatsService = {
 		const statsById = new Map<string, TripAccumulator>();
 		for (const trip of trips) {
 			statsById.set(trip.id, createAccumulator(trip.id));
+		}
+
+		for (const row of viewTotals) {
+			const acc = statsById.get(row.tripId);
+			if (!acc) continue;
+			acc.views.total += row._count._all;
+		}
+
+		for (const row of viewIdentities) {
+			const acc = statsById.get(row.tripId);
+			if (!acc) continue;
+			// Each groupBy row is one distinct (tripId, sessionId, ipHash) combo.
+			// Prefer session id as the identity; hashed IP only counts when no
+			// session id exists so a single visitor is never double-counted.
+			if (row.sessionId) {
+				acc.views.sessionVisitors += 1;
+			} else if (row.ipHash) {
+				acc.views.ipOnlyVisitors += 1;
+			}
 		}
 
 		for (const calendar of calendars) {

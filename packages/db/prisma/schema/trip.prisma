@@ -49,6 +49,7 @@ model Trip {
   programs     TripProgram[]
   addons       TripAddon[]
   cancellationPolicies CancellationPolicy[]
+  views        TripView[]
 
   @@map("trip")
 }
@@ -181,5 +182,26 @@ model CancellationPolicy {
 
   @@unique([tripId, daysBefore])
   @@map("cancellation_policy")
+}
+
+// ─── TripView ─────────────────────────────────────────────────────────────────
+// Anonymous per-page-view record used for trip interest analytics.
+// Never stores raw IPs or personally identifiable visitor data.
+model TripView {
+  id        String   @id @default(cuid())
+  tripId    String
+  sessionId String?
+  ipHash    String?
+  userAgent String?
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
+  @@index([tripId, sessionId])
+  @@index([tripId, ipHash])
+  @@map("trip_view")
 }
 

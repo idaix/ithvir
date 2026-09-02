@@ -59,6 +59,10 @@ const emptyStats = (tripId: string): TripStats => ({
 		isRunning: false,
 		isFull: false,
 	},
+	views: {
+		total: 0,
+		uniqueVisitors: 0,
+	},
 });
 
 describe("toMoneyNumber", () => {

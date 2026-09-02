@@ -51,6 +51,10 @@ const EMPTY_STATS: TripDashboardStats = {
 		isRunning: false,
 		isFull: false,
 	},
+	views: {
+		total: 0,
+		uniqueVisitors: 0,
+	},
 };
 
 describe("tripStats contract", () => {

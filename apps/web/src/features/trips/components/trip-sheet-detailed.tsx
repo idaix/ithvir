@@ -655,7 +655,8 @@ export const StatsOverview = ({
 	stats: TripStats;
 	trip: TripSummary;
 }) => {
-	const { bookings, revenue, calendars, participants, nextDeparture } = stats;
+	const { bookings, revenue, calendars, participants, nextDeparture, views } =
+		stats;
 
 	const capacityLabel =
 		calendars.capacity > 0
@@ -702,6 +703,19 @@ export const StatsOverview = ({
 					icon={<Users className="h-3.5 w-3.5" />}
 					label="Participants"
 					value={String(participants.total)}
+				/>
+			</div>
+
+			<div className="grid grid-cols-2 gap-2">
+				<StatCell
+					icon={<Eye className="h-3.5 w-3.5" />}
+					label="Views"
+					value={String(views.total)}
+				/>
+				<StatCell
+					icon={<Users className="h-3.5 w-3.5" />}
+					label="Unique visitors"
+					value={String(views.uniqueVisitors)}
 				/>
 			</div>
 
@@ -842,6 +856,7 @@ export const EmptyStatsState = ({
 	const showZeros = !!stats;
 	const z = { total: 0, pending: 0, confirmed: 0, cancelled: 0, rejected: 0 };
 	const bookings = showZeros ? (stats?.bookings ?? z) : z;
+	const viewCount = showZeros ? (stats?.views.total ?? 0) : null;
 
 	return (
 		<div className="space-y-3">
@@ -855,7 +870,7 @@ export const EmptyStatsState = ({
 				</p>
 			</div>
 
-			<div className="grid grid-cols-3 gap-2">
+			<div className="grid grid-cols-2 gap-2">
 				<StatCell
 					icon={<DollarSign className="h-3.5 w-3.5" />}
 					label="Revenue"
@@ -866,10 +881,17 @@ export const EmptyStatsState = ({
 					label="Bookings"
 					value={showZeros ? String(bookings.total) : "—"}
 				/>
+			</div>
+			<div className="grid grid-cols-2 gap-2">
 				<StatCell
 					icon={<CalendarDays className="h-3.5 w-3.5" />}
 					label="Seats"
 					value={showZeros ? "0" : "—"}
+				/>
+				<StatCell
+					icon={<Eye className="h-3.5 w-3.5" />}
+					label="Views"
+					value={viewCount === null ? "—" : String(viewCount)}
 				/>
 			</div>
 
