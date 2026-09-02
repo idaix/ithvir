@@ -32,6 +32,7 @@ import {
 import { useState } from "react";
 import { CollapsibleDescription } from "@/components/collapsible-description";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
+import { BlockChart } from "@/components/ui/block-chart";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -664,10 +665,6 @@ export const StatsOverview = ({
 			: "—";
 	const remainingSeats =
 		calendars.capacity > 0 ? calendars.remainingSeats : null;
-	const capacityPercent =
-		calendars.capacity > 0
-			? Math.round((calendars.bookedSeats / calendars.capacity) * 100)
-			: 0;
 
 	const nextDate = formatBookingDate(nextDeparture?.startsAt);
 	const startsIn = formatStartsIn(nextDeparture?.startsInMs);
@@ -728,12 +725,10 @@ export const StatsOverview = ({
 							{calendars.bookedSeats} of {calendars.capacity} seats booked
 						</span>
 					</div>
-					<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-						<div
-							className="h-full rounded-full bg-primary transition-all"
-							style={{ width: `${Math.min(100, capacityPercent)}%` }}
-						/>
-					</div>
+					<BlockChart
+						filled={calendars.bookedSeats}
+						total={calendars.capacity}
+					/>
 				</div>
 			)}
 
