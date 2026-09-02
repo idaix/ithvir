@@ -412,4 +412,84 @@ export const TripStatsService = {
 
 		return [...rows.values()];
 	},
+
+	/**
+	 * Monthly page-view totals for every trip owned by the org.
+	 * Zero-filled for the last `months` months (oldest first).
+	 */
+	async getMonthlyViewCounts(
+		organizationId: string,
+		months = 6,
+	): Promise<{ month: string; label: string; count: number }[]> {
+		const MONTH_NAMES = [
+			"Jan",
+			"Feb",
+			"Mar",
+			"Apr",
+			"May",
+			"Jun",
+			"Jul",
+			"Aug",
+			"Sep",
+			"Oct",
+			"Nov",
+			"Dec",
+		];
+
+		const toMonthKey = (d: Date) =>
+			`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+
+		const toMonthLabel = (d: Date) =>
+			`${MONTH_NAMES[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`;
+
+		const startOfMonth = (d: Date) => {
+			const r = new Date(d);
+			r.setUTCDate(1);
+			r.setUTCHours(0, 0, 0, 0);
+			return r;
+		};
+
+		const subMonths = (d: Date, n: number) => {
+			const r = new Date(d);
+			r.setUTCMonth(r.getUTCMonth() - n);
+			return r;
+		};
+
+		const now = new Date();
+		const currentMonthStart = startOfMonth(now);
+		const buckets = new Map<string, { label: string; count: number }>();
+
+		for (let i = months - 1; i >= 0; i--) {
+			const monthStart = startOfMonth(subMonths(currentMonthStart, i));
+			const key = toMonthKey(monthStart);
+			buckets.set(key, { label: toMonthLabel(monthStart), count: 0 });
+		}
+
+		const oldestMonth = startOfMonth(subMonths(currentMonthStart, months - 1));
+
+		const rows: { month: string; count: bigint }[] = await prisma.$queryRaw`
+				SELECT
+					to_char(date_trunc('month', tv."createdAt"), 'YYYY-MM') AS month,
+					COUNT(*)::bigint AS count
+				FROM "trip_view" tv
+				JOIN "trip" t ON t.id = tv."tripId"
+				WHERE t."organizationId" = ${organizationId}
+					AND tv."createdAt" >= ${oldestMonth}
+				GROUP BY date_trunc('month', tv."createdAt")
+				ORDER BY date_trunc('month', tv."createdAt")
+			`;
+
+		for (const row of rows) {
+			const bucket = buckets.get(row.month);
+			if (bucket) {
+				bucket.count = Number(row.count);
+			}
+		}
+
+		return [...buckets.entries()].map(([month, { label, count }]) => ({
+			month,
+			label,
+			count,
+		}));
+	},
 };

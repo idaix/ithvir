@@ -1,4 +1,5 @@
 import { Clock3, Eye, Users, Wallet } from "lucide-react";
+import { Area, AreaChart } from "recharts";
 import {
 	Card,
 	CardFrame,
@@ -6,8 +7,13 @@ import {
 	CardFrameTitle,
 	CardPanel,
 } from "@/components/ui/card";
+import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 import { formatCurrency } from "@/lib/utils";
-import type { BusinessPulse } from "../business-pulse";
+import type {
+	BusinessPulse,
+	MonthlyBookings,
+	MonthlyViews,
+} from "../business-pulse";
 
 const currencyFormatter = (amount: number) =>
 	formatCurrency({ amount, currency: "DZD" });
@@ -17,11 +23,17 @@ function KpiStat({
 	label,
 	value,
 	hint,
+	sparkline,
 }: {
 	icon: React.ReactNode;
 	label: string;
 	value: React.ReactNode;
 	hint?: React.ReactNode;
+	sparkline?: {
+		id: string;
+		data: { month: string; value: number }[];
+		color: string;
+	};
 }) {
 	return (
 		<CardFrame>
@@ -34,12 +46,59 @@ function KpiStat({
 				</CardFrameTitle>
 			</CardFrameHeader>
 			<Card>
-				<CardPanel className="flex flex-1 flex-col gap-1">
-					<div className="font-semibold text-2xl tabular-nums tracking-tight">
-						{value}
+				<CardPanel className="flex items-end">
+					<div className="flex w-full flex-1 flex-col gap-1">
+						<div className="font-semibold text-2xl tabular-nums tracking-tight">
+							{value}
+						</div>
+						{hint && (
+							<div className="mt-0.5 text-muted-foreground text-xs">{hint}</div>
+						)}
 					</div>
-					{hint && (
-						<div className="mt-0.5 text-muted-foreground text-xs">{hint}</div>
+					{sparkline && sparkline.data.length > 0 && (
+						<div className="mt-1 h-8">
+							<ChartContainer
+								config={
+									{
+										[sparkline.id]: { color: sparkline.color },
+									} satisfies ChartConfig
+								}
+								className="h-full"
+							>
+								<AreaChart
+									data={sparkline.data}
+									margin={{ top: 2, right: 0, left: 0, bottom: 8 }}
+								>
+									<defs>
+										<linearGradient
+											id={`spark-${sparkline.id}`}
+											x1="0"
+											y1="0"
+											x2="0"
+											y2="1"
+										>
+											<stop
+												offset="5%"
+												stopColor={sparkline.color}
+												stopOpacity={0.3}
+											/>
+											<stop
+												offset="95%"
+												stopColor={sparkline.color}
+												stopOpacity={0.05}
+											/>
+										</linearGradient>
+									</defs>
+									<Area
+										dataKey="value"
+										type="monotone"
+										fill={`url(#spark-${sparkline.id})`}
+										stroke={sparkline.color}
+										strokeWidth={1.5}
+									/>
+								</AreaChart>
+							</ChartContainer>
+						</div>
 					)}
 				</CardPanel>
 			</Card>
@@ -47,14 +106,31 @@ function KpiStat({
 	);
 }
 
-export function KpiStrip({ pulse }: { pulse: BusinessPulse }) {
+export function KpiStrip({
+	pulse,
+	monthlyBookings,
+	monthlyViews,
+}: {
+	pulse: BusinessPulse;
+	monthlyBookings?: MonthlyBookings[];
+	monthlyViews?: MonthlyViews[];
+}) {
 	const remainingSeats = Math.max(
 		0,
 		pulse.totalCapacity - pulse.totalSeatsBooked,
 	);
 
+	const bookingSparkline = monthlyBookings?.map((m) => ({
+		month: m.month,
+		value: m.count,
+	}));
+	const viewSparkline = monthlyViews?.map((m) => ({
+		month: m.month,
+		value: m.count,
+	}));
+
 	return (
-		<div className="grid auto-rows-min grid-cols-2 gap-4 lg:grid-cols-4">
+		<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
 			<KpiStat
 				icon={<Wallet className="size-3.5" />}
 				label="Confirmed revenue"
@@ -65,9 +141,17 @@ export function KpiStrip({ pulse }: { pulse: BusinessPulse }) {
 				icon={<Clock3 className="size-3.5" />}
 				label="Pending bookings"
 				value={pulse.totalPendingBookings}
-				hint="Awaiting your response"
+				hint="Awaiting"
+				sparkline={
+					bookingSparkline && bookingSparkline.length > 0
+						? {
+								id: "bookings",
+								data: bookingSparkline,
+								color: "var(--chart-2)",
+							}
+						: undefined
+				}
 			/>
-
 			<KpiStat
 				icon={<Users className="size-3.5" />}
 				label="Seats"
@@ -79,6 +163,11 @@ export function KpiStrip({ pulse }: { pulse: BusinessPulse }) {
 				label="Views"
 				value={pulse.totalViews}
 				hint={`${pulse.totalUniqueVisitors} unique`}
+				sparkline={
+					viewSparkline && viewSparkline.length > 0
+						? { id: "views", data: viewSparkline, color: "var(--chart-1)" }
+						: undefined
+				}
 			/>
 		</div>
 	);

@@ -223,6 +223,18 @@ export type MonthlyRevenue = {
 	revenue: number;
 };
 
+export type MonthlyBookings = {
+	month: string;
+	label: string;
+	count: number;
+};
+
+export type MonthlyViews = {
+	month: string;
+	label: string;
+	count: number;
+};
+
 /**
  * Groups CONFIRMED bookings by the month of their `createdAt` and returns a
  * zero-filled series of the last `months` months (oldest first). Missing months
@@ -254,5 +266,36 @@ export function getMonthlyRevenue(
 		month,
 		label,
 		revenue,
+	}));
+}
+
+/**
+ * Zero-filled monthly booking counts (all statuses) for the last `months` months.
+ */
+export function getMonthlyBookings(
+	bookings: RecentBooking[] = [],
+	months = 6,
+): MonthlyBookings[] {
+	const today = startOfMonth(new Date());
+	const buckets = new Map<string, { label: string; count: number }>();
+
+	for (let i = months - 1; i >= 0; i -= 1) {
+		const monthStart = subMonths(today, i);
+		const key = format(monthStart, "yyyy-MM");
+		buckets.set(key, { label: format(monthStart, "MMM yy"), count: 0 });
+	}
+
+	for (const booking of bookings) {
+		const monthStart = startOfMonth(new Date(booking.createdAt));
+		const key = format(monthStart, "yyyy-MM");
+		const bucket = buckets.get(key);
+		if (!bucket) continue;
+		bucket.count += 1;
+	}
+
+	return [...buckets.entries()].map(([month, { label, count }]) => ({
+		month,
+		label,
+		count,
 	}));
 }

@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import {
 	computeBusinessPulse,
 	computeRevenueBreakdown,
+	getMonthlyBookings,
 	getMonthlyRevenue,
 	getTripPerformanceRows,
 } from "@/features/dashboard";
@@ -62,6 +63,7 @@ function RouteComponent() {
 	const stats = useQuery(trpc.trip.getDashboardStats.queryOptions());
 	const calendarOverview = useQuery(trpc.trip.getCalendarOv.queryOptions());
 	const bookings = useQuery(trpc.booking.listByOrganization.queryOptions());
+	const monthlyViews = useQuery(trpc.trip.getMonthlyViews.queryOptions());
 
 	const titlesById = useMemo(() => {
 		const map = new Map<string, string>();
@@ -91,13 +93,19 @@ function RouteComponent() {
 		[stats.data, titlesById],
 	);
 
+	const monthlyBookings = useMemo(
+		() => getMonthlyBookings(bookings.data ?? []),
+		[bookings.data],
+	);
+
 	// Only consider it empty if the fetch is done AND there's no data
 	const isEmpty = !trips.isPending && !trips.data?.length;
 	const isLoading =
 		trips.isPending ||
 		stats.isPending ||
 		calendarOverview.isPending ||
-		bookings.isPending;
+		bookings.isPending ||
+		monthlyViews.isPending;
 
 	return (
 		<DashboardContentLayout>
@@ -110,7 +118,11 @@ function RouteComponent() {
 			{!isEmpty && isLoading && routeSkeleton()}
 			{!isEmpty && !isLoading && (
 				<>
-					<KpiStrip pulse={pulse} />
+					<KpiStrip
+						pulse={pulse}
+						monthlyBookings={monthlyBookings}
+						monthlyViews={monthlyViews.data}
+					/>
 
 					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
 						<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">

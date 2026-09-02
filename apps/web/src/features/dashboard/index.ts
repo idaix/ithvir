@@ -1,6 +1,8 @@
 export type {
 	BusinessPulse,
+	MonthlyBookings,
 	MonthlyRevenue,
+	MonthlyViews,
 	RevenueBreakdown,
 	TripPerformanceRow,
 	UpcomingDeparture,
@@ -10,6 +12,7 @@ export {
 	computeRevenueBreakdown,
 	EMPTY_PULSE,
 	EMPTY_REVENUE_BREAKDOWN,
+	getMonthlyBookings,
 	getMonthlyRevenue,
 	getTripPerformanceRows,
 } from "./business-pulse";
