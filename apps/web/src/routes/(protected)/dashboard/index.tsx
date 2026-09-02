@@ -302,7 +302,22 @@ function routeSkeleton() {
 }
 
 function RouteComponent() {
+	const { session } = Route.useRouteContext();
 	const { setTitle } = useDashboardHeader();
+
+	const user = session.data?.user;
+
+	const greeting = useMemo(() => {
+		const hour = new Date().getHours();
+		if (hour < 12) return "Good morning";
+		if (hour < 18) return "Good afternoon";
+		return "Good evening";
+	}, []);
+
+	const firstName = useMemo(
+		() => user?.name?.split(" ")[0] ?? "",
+		[user?.name],
+	);
 
 	useEffect(() => {
 		setTitle("Overview");
@@ -358,6 +373,10 @@ function RouteComponent() {
 
 	return (
 		<DashboardContentLayout>
+			<h1>
+				{greeting}
+				{firstName && `, ${firstName}`}
+			</h1>
 			{isEmpty && (
 				<Card className="overflow-hidden">
 					<DotPattern glow={true} className="mx-auto my-auto h-[98%] w-[98%]" />
