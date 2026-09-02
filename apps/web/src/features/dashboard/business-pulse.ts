@@ -28,6 +28,8 @@ export type BusinessPulse = {
 	totalPendingBookings: number;
 	totalSeatsBooked: number;
 	totalCapacity: number;
+	totalViews: number;
+	totalUniqueVisitors: number;
 	tripsWithDates: number;
 	upcomingDepartures: UpcomingDeparture[];
 };
@@ -42,6 +44,8 @@ export const EMPTY_PULSE: BusinessPulse = {
 	totalPendingBookings: 0,
 	totalSeatsBooked: 0,
 	totalCapacity: 0,
+	totalViews: 0,
+	totalUniqueVisitors: 0,
 	tripsWithDates: 0,
 	upcomingDepartures: [],
 };
@@ -131,6 +135,8 @@ export function computeBusinessPulse(
 		totalPendingBookings: 0,
 		totalSeatsBooked: 0,
 		totalCapacity: 0,
+		totalViews: 0,
+		totalUniqueVisitors: 0,
 		tripsWithDates: 0,
 		upcomingDepartures: [],
 	};
@@ -142,6 +148,9 @@ export function computeBusinessPulse(
 		pulse.totalPendingBookings += stat.bookings.pending;
 		pulse.totalSeatsBooked += stat.calendars.bookedSeats;
 		pulse.totalCapacity += stat.calendars.capacity;
+
+		pulse.totalViews += stat.views.total;
+		pulse.totalUniqueVisitors += stat.views.uniqueVisitors;
 
 		if (stat.calendars.total > 0) {
 			pulse.tripsWithDates += 1;

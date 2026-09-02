@@ -1,4 +1,4 @@
-import { CalendarClock, Clock3, Users, Wallet } from "lucide-react";
+import { Clock3, Eye, Users, Wallet } from "lucide-react";
 import {
 	Card,
 	CardFrame,
@@ -67,19 +67,18 @@ export function KpiStrip({ pulse }: { pulse: BusinessPulse }) {
 				value={pulse.totalPendingBookings}
 				hint="Awaiting your response"
 			/>
-			<KpiStat
-				icon={<CalendarClock className="size-3.5" />}
-				label="Upcoming departures"
-				value={pulse.upcomingDepartures.length}
-				hint={`${pulse.tripsWithDates} trip${
-					pulse.tripsWithDates !== 1 ? "s" : ""
-				} with dates`}
-			/>
+
 			<KpiStat
 				icon={<Users className="size-3.5" />}
 				label="Seats"
 				value={`${pulse.totalSeatsBooked} / ${pulse.totalCapacity}`}
 				hint={`${remainingSeats} available`}
+			/>
+			<KpiStat
+				icon={<Eye className="size-3.5" />}
+				label="Views"
+				value={pulse.totalViews}
+				hint={`${pulse.totalUniqueVisitors} unique`}
 			/>
 		</div>
 	);

@@ -105,6 +105,8 @@ describe("computeBusinessPulse", () => {
 		expect(pulse.totalSeatsBooked).toBe(21);
 		expect(pulse.totalCapacity).toBe(36);
 		expect(pulse.tripsWithDates).toBe(1);
+		expect(pulse.totalViews).toBe(0);
+		expect(pulse.totalUniqueVisitors).toBe(0);
 	});
 
 	it("orders upcoming departures by urgency, running trips first", () => {
