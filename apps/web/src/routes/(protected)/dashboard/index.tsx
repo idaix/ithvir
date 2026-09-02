@@ -114,19 +114,16 @@ function RouteComponent() {
 
 					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
 						<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
-							<ActiveNextTrips trips={calendarOverview.data ?? []} />
 							<RevenueChart
 								data={monthlyRevenue}
 								breakdown={revenueBreakdown}
 							/>
+							<TripPerformance rows={tripPerformanceRows} />
 						</div>
 						<div className="grid auto-rows-min grid-cols-1 gap-4">
+							<ActiveNextTrips trips={calendarOverview.data ?? []} />
 							<RecentBookings bookings={bookings.data ?? []} />
 							<QuickActions />
-						</div>
-
-						<div className="lg:col-span-3">
-							<TripPerformance rows={tripPerformanceRows} />
 						</div>
 					</div>
 				</>
