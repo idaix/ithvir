@@ -3,7 +3,24 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import DashboardContentLayout from "@/components/dashboard/layout";
 import { DotPattern } from "@/components/patterns/dot-pattern";
-import { Card } from "@/components/ui/card";
+import {
+	Card,
+	CardContent,
+	CardFrame,
+	CardFrameDescription,
+	CardFrameHeader,
+	CardFrameTitle,
+	CardPanel,
+} from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
 import {
 	computeBusinessPulse,
 	computeRevenueBreakdown,
@@ -25,30 +42,262 @@ export const Route = createFileRoute("/(protected)/dashboard/")({
 	component: RouteComponent,
 });
 
+function KpiSkeleton() {
+	return (
+		<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			{["s1", "s2", "s3", "s4"].map((id) => (
+				<CardFrame key={id}>
+					<CardFrameHeader>
+						<CardFrameTitle>
+							<div className="flex items-center gap-1.5">
+								<Skeleton className="size-3.5 rounded-sm" />
+								<Skeleton className="h-3 w-16" />
+							</div>
+						</CardFrameTitle>
+					</CardFrameHeader>
+					<Card>
+						<CardPanel className="flex items-end">
+							<div className="flex w-full flex-1 flex-col gap-1">
+								<Skeleton className="h-7 w-28" />
+								<Skeleton className="mt-0.5 h-3 w-16" />
+							</div>
+							{(id === "s2" || id === "s4") && (
+								<Skeleton className="h-8 w-16 rounded-sm" />
+							)}
+						</CardPanel>
+					</Card>
+				</CardFrame>
+			))}
+		</div>
+	);
+}
+
+function RevenueChartSkeleton() {
+	return (
+		<CardFrame>
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-32" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-48" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card>
+				<CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+					<div className="grid grid-cols-3 gap-2">
+						<div className="flex flex-col gap-0.5">
+							<Skeleton className="h-3 w-12" />
+							<Skeleton className="h-4 w-20" />
+						</div>
+						<div className="flex flex-col gap-0.5">
+							<Skeleton className="h-3 w-12" />
+							<Skeleton className="h-4 w-16" />
+						</div>
+						<div className="flex flex-col gap-0.5">
+							<Skeleton className="h-3 w-16" />
+							<Skeleton className="h-4 w-20" />
+						</div>
+					</div>
+					<Skeleton className="mt-4 h-56 w-full rounded-lg" />
+				</CardContent>
+			</Card>
+		</CardFrame>
+	);
+}
+
+function TripPerformanceSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-32" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-64" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Table variant="card">
+				<TableHeader>
+					<TableRow>
+						<TableHead className="ps-6">
+							<Skeleton className="h-3 w-10" />
+						</TableHead>
+						<TableHead>
+							<Skeleton className="h-3 w-14" />
+						</TableHead>
+						<TableHead>
+							<Skeleton className="h-3 w-16" />
+						</TableHead>
+						<TableHead>
+							<Skeleton className="h-3 w-10" />
+						</TableHead>
+						<TableHead className="pe-6">
+							<Skeleton className="h-3 w-24" />
+						</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{[1, 2, 3].map((i) => (
+						<TableRow key={i}>
+							<TableCell className="ps-6">
+								<Skeleton className="h-4 w-36" />
+							</TableCell>
+							<TableCell>
+								<Skeleton className="h-4 w-20" />
+							</TableCell>
+							<TableCell>
+								<Skeleton className="h-4 w-24" />
+							</TableCell>
+							<TableCell>
+								<Skeleton className="h-4 w-12" />
+							</TableCell>
+							<TableCell className="pe-6">
+								<Skeleton className="h-4 w-28" />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</CardFrame>
+	);
+}
+
+function ActiveTripsSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-28" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-36" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card className="gap-0 overflow-hidden">
+				<CardContent className="p-0">
+					<div className="divide-y divide-border/60">
+						<div>
+							<div className="bg-muted/50 px-5 py-1.5">
+								<Skeleton className="h-2.5 w-16" />
+							</div>
+							<div className="divide-y divide-border/60">
+								{[1, 2].map((i) => (
+									<div
+										key={i}
+										className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-end sm:justify-between"
+									>
+										<div className="min-w-0 flex-1 space-y-1.5">
+											<Skeleton className="h-4 w-32" />
+											<Skeleton className="h-3 w-20" />
+											<div className="space-y-1.5">
+												<Skeleton className="h-3 w-24" />
+												<Skeleton className="h-3 w-32" />
+											</div>
+										</div>
+										<Skeleton className="h-5 w-14 shrink-0 rounded-full" />
+									</div>
+								))}
+							</div>
+						</div>
+						<div>
+							<div className="bg-muted/30 px-5 py-1.5">
+								<Skeleton className="h-2.5 w-24" />
+							</div>
+							<div className="divide-y divide-border/60">
+								{[1, 2].map((i) => (
+									<div
+										key={i}
+										className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-end sm:justify-between"
+									>
+										<div className="min-w-0 flex-1 space-y-1.5">
+											<Skeleton className="h-4 w-36" />
+											<Skeleton className="h-3 w-20" />
+											<div className="space-y-1.5">
+												<Skeleton className="h-3 w-28" />
+												<Skeleton className="h-3 w-36" />
+											</div>
+										</div>
+										{i === 1 && (
+											<Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+										)}
+									</div>
+								))}
+							</div>
+						</div>
+					</div>
+				</CardContent>
+			</Card>
+		</CardFrame>
+	);
+}
+
+function RecentBookingsSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-28" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-40" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card className="gap-0">
+				<CardPanel className="p-0">
+					<ul className="divide-y">
+						{[1, 2, 3].map((i) => (
+							<li
+								key={i}
+								className="flex items-center justify-between gap-3 px-6 py-3"
+							>
+								<div className="min-w-0 space-y-1">
+									<Skeleton className="h-4 w-28" />
+									<Skeleton className="h-3 w-36" />
+									<Skeleton className="h-3 w-20" />
+								</div>
+								<div className="flex shrink-0 flex-col items-end gap-1">
+									<Skeleton className="h-5 w-16 rounded-full" />
+									<Skeleton className="h-3 w-10" />
+								</div>
+							</li>
+						))}
+					</ul>
+				</CardPanel>
+			</Card>
+		</CardFrame>
+	);
+}
+
+function QuickActionsSkeleton() {
+	return (
+		<div className="grid grid-cols-2 gap-1">
+			<Skeleton className="h-10 w-full rounded-lg" />
+			<Skeleton className="h-10 w-full rounded-lg" />
+		</div>
+	);
+}
+
 function routeSkeleton() {
 	return (
-		<div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-			<div className="grid auto-rows-min grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-4">
-				{["s1", "s2", "s3", "s4"].map((id) => (
-					<div
-						key={id}
-						className="animate-pulse rounded-2xl border border-border p-4"
-					>
-						<div className="mb-2 h-3 w-20 rounded-full bg-muted" />
-						<div className="h-6 w-24 rounded-full bg-muted" />
-						<div className="mt-2 h-3 w-16 rounded-full bg-muted" />
-					</div>
-				))}
+		<>
+			<KpiSkeleton />
+			<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
+				<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
+					<RevenueChartSkeleton />
+					<TripPerformanceSkeleton />
+				</div>
+				<div className="grid auto-rows-min grid-cols-1 gap-4">
+					<ActiveTripsSkeleton />
+					<RecentBookingsSkeleton />
+					<QuickActionsSkeleton />
+				</div>
 			</div>
-			<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
-				<div className="animate-pulse rounded-2xl border border-border" />
-				<div className="animate-pulse rounded-2xl border border-border" />
-			</div>
-			<div className="grid auto-rows-min grid-cols-1 gap-4">
-				<div className="animate-pulse rounded-2xl border border-border" />
-				<div className="animate-pulse rounded-2xl border border-border" />
-			</div>
-		</div>
+		</>
 	);
 }
 
