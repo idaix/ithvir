@@ -11,7 +11,9 @@ import {
 	CardFrameTitle,
 	CardPanel,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RouterOutputs } from "@/utils/trpc";
+import { useRecentBookingsData } from "../hooks/use-recent-bookings-data";
 
 export type RecentBooking =
 	RouterOutputs["booking"]["listByOrganization"][number];
@@ -33,7 +35,47 @@ const STATUS_LABEL: Record<RecentBooking["status"], string> = {
 	REJECTED: "Rejected",
 };
 
-export function RecentBookings({ bookings }: { bookings: RecentBooking[] }) {
+function RecentBookingsSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-28" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-40" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card className="gap-0">
+				<CardPanel className="p-0">
+					<ul className="divide-y">
+						{[1, 2, 3].map((i) => (
+							<li
+								key={i}
+								className="flex items-center justify-between gap-3 px-6 py-3"
+							>
+								<div className="min-w-0 space-y-1">
+									<Skeleton className="h-4 w-28" />
+									<Skeleton className="h-3 w-36" />
+									<Skeleton className="h-3 w-20" />
+								</div>
+								<div className="flex shrink-0 flex-col items-end gap-1">
+									<Skeleton className="h-5 w-16 rounded-full" />
+									<Skeleton className="h-3 w-10" />
+								</div>
+							</li>
+						))}
+					</ul>
+				</CardPanel>
+			</Card>
+		</CardFrame>
+	);
+}
+
+export function RecentBookings() {
+	const { bookings, isLoading } = useRecentBookingsData();
+	if (isLoading) return <RecentBookingsSkeleton />;
 	return (
 		<CardFrame className="gap-0">
 			<CardFrameHeader>

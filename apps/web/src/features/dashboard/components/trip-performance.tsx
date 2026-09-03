@@ -7,6 +7,7 @@ import {
 	CardFrameHeader,
 	CardFrameTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
 	Table,
 	TableBody,
@@ -16,7 +17,8 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
-import type { TripPerformanceRow, UpcomingDeparture } from "../business-pulse";
+import type { UpcomingDeparture } from "../business-pulse";
+import { useTripPerformanceData } from "../hooks/use-trip-performance-data";
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -67,7 +69,67 @@ function DepartureCell({ departure }: { departure: UpcomingDeparture | null }) {
 	);
 }
 
-export function TripPerformance({ rows }: { rows: TripPerformanceRow[] }) {
+function TripPerformanceSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-32" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-64" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Table variant="card">
+				<TableHeader>
+					<TableRow>
+						<TableHead className="ps-6">
+							<Skeleton className="h-3 w-10" />
+						</TableHead>
+						<TableHead>
+							<Skeleton className="h-3 w-14" />
+						</TableHead>
+						<TableHead>
+							<Skeleton className="h-3 w-16" />
+						</TableHead>
+						<TableHead>
+							<Skeleton className="h-3 w-10" />
+						</TableHead>
+						<TableHead className="pe-6">
+							<Skeleton className="h-3 w-24" />
+						</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{[1, 2, 3].map((i) => (
+						<TableRow key={i}>
+							<TableCell className="ps-6">
+								<Skeleton className="h-4 w-36" />
+							</TableCell>
+							<TableCell>
+								<Skeleton className="h-4 w-20" />
+							</TableCell>
+							<TableCell>
+								<Skeleton className="h-4 w-24" />
+							</TableCell>
+							<TableCell>
+								<Skeleton className="h-4 w-12" />
+							</TableCell>
+							<TableCell className="pe-6">
+								<Skeleton className="h-4 w-28" />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</CardFrame>
+	);
+}
+
+export function TripPerformance() {
+	const { rows, isLoading } = useTripPerformanceData();
+	if (isLoading) return <TripPerformanceSkeleton />;
 	return (
 		<CardFrame className="gap-0">
 			<CardFrameHeader>
