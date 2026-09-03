@@ -14,12 +14,9 @@ import {
 	ChartTooltip,
 	ChartTooltipContent,
 } from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
-import {
-	EMPTY_REVENUE_BREAKDOWN,
-	type MonthlyRevenue,
-	type RevenueBreakdown,
-} from "../business-pulse";
+import { useRevenueChartData } from "../hooks/use-revenue-chart-data";
 
 const currencyFormatter = (amount: number) =>
 	formatCurrency({ amount, currency: "DZD" });
@@ -42,13 +39,44 @@ function BreakdownRow({ label, value }: { label: string; value: number }) {
 	);
 }
 
-export function RevenueChart({
-	data,
-	breakdown = EMPTY_REVENUE_BREAKDOWN,
-}: {
-	data: MonthlyRevenue[];
-	breakdown?: RevenueBreakdown;
-}) {
+function RevenueChartSkeleton() {
+	return (
+		<CardFrame>
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-32" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-48" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card>
+				<CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
+					<div className="grid grid-cols-3 gap-2">
+						<div className="flex flex-col gap-0.5">
+							<Skeleton className="h-3 w-12" />
+							<Skeleton className="h-4 w-20" />
+						</div>
+						<div className="flex flex-col gap-0.5">
+							<Skeleton className="h-3 w-12" />
+							<Skeleton className="h-4 w-16" />
+						</div>
+						<div className="flex flex-col gap-0.5">
+							<Skeleton className="h-3 w-16" />
+							<Skeleton className="h-4 w-20" />
+						</div>
+					</div>
+					<Skeleton className="mt-4 h-56 w-full rounded-lg" />
+				</CardContent>
+			</Card>
+		</CardFrame>
+	);
+}
+
+export function RevenueChart() {
+	const { monthlyRevenue: data, breakdown, isLoading } = useRevenueChartData();
+	if (isLoading) return <RevenueChartSkeleton />;
 	const total = data.reduce((sum, month) => sum + month.revenue, 0);
 	const cancelled = breakdown.cancelled + breakdown.rejected;
 

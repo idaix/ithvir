@@ -10,7 +10,9 @@ import {
 	CardFrameHeader,
 	CardFrameTitle,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RouterOutputs } from "@/utils/trpc";
+import { useActiveNextTripsData } from "../hooks/use-active-next-trips-data";
 
 export type CalendarOverview = RouterOutputs["trip"]["getCalendarOv"][number];
 
@@ -79,7 +81,79 @@ function TripRow({
 
 /* ─── Main Component ─── */
 
-export function ActiveNextTrips({ trips }: { trips: CalendarOverview[] }) {
+function ActiveTripsSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<CardFrameHeader>
+				<div className="flex items-center gap-2">
+					<Skeleton className="size-4 rounded-sm" />
+					<Skeleton className="h-4 w-28" />
+				</div>
+				<CardFrameDescription>
+					<Skeleton className="h-4 w-36" />
+				</CardFrameDescription>
+			</CardFrameHeader>
+			<Card className="gap-0 overflow-hidden">
+				<CardContent className="p-0">
+					<div className="divide-y divide-border/60">
+						<div>
+							<div className="bg-muted/50 px-5 py-1.5">
+								<Skeleton className="h-2.5 w-16" />
+							</div>
+							<div className="divide-y divide-border/60">
+								{[1, 2].map((i) => (
+									<div
+										key={i}
+										className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-end sm:justify-between"
+									>
+										<div className="min-w-0 flex-1 space-y-1.5">
+											<Skeleton className="h-4 w-32" />
+											<Skeleton className="h-3 w-20" />
+											<div className="space-y-1.5">
+												<Skeleton className="h-3 w-24" />
+												<Skeleton className="h-3 w-32" />
+											</div>
+										</div>
+										<Skeleton className="h-5 w-14 shrink-0 rounded-full" />
+									</div>
+								))}
+							</div>
+						</div>
+						<div>
+							<div className="bg-muted/30 px-5 py-1.5">
+								<Skeleton className="h-2.5 w-24" />
+							</div>
+							<div className="divide-y divide-border/60">
+								{[1, 2].map((i) => (
+									<div
+										key={i}
+										className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-end sm:justify-between"
+									>
+										<div className="min-w-0 flex-1 space-y-1.5">
+											<Skeleton className="h-4 w-36" />
+											<Skeleton className="h-3 w-20" />
+											<div className="space-y-1.5">
+												<Skeleton className="h-3 w-28" />
+												<Skeleton className="h-3 w-36" />
+											</div>
+										</div>
+										{i === 1 && (
+											<Skeleton className="h-5 w-20 shrink-0 rounded-full" />
+										)}
+									</div>
+								))}
+							</div>
+						</div>
+					</div>
+				</CardContent>
+			</Card>
+		</CardFrame>
+	);
+}
+
+export function ActiveNextTrips() {
+	const { trips, isLoading } = useActiveNextTripsData();
+	if (isLoading) return <ActiveTripsSkeleton />;
 	const activeTrips = trips.filter((t) => t.activeCalendar);
 	const upcomingTrips = trips.filter(
 		(t) => !t.activeCalendar && t.nextCalendar,

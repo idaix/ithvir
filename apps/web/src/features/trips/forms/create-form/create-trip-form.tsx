@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import z from "zod";
 import { Button } from "@/components/ui/button";
 import {
-	DialogClose,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
@@ -80,12 +79,13 @@ export function CreateTripForm() {
 				</form.AppField>
 			</DialogPanel>
 			<DialogFooter variant="bare">
-				<DialogClose
+				<Button
+					variant="ghost"
+					size="lg"
 					onClick={() => navigate({ to: "/dashboard/trips" })}
-					render={<Button variant="ghost" size="lg" />}
 				>
 					Cancel
-				</DialogClose>
+				</Button>
 				<Button variant="default" size="lg" className="sm:flex-1" type="submit">
 					Create ✨
 				</Button>
