@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { createContext, useContext, useState } from "react";
+import MobileBottomNav from "@/components/dashboard/mobile-navigation-menu";
 import DashboardSidebar from "@/components/dashboard/sidebar";
 import {
 	SidebarInset,
@@ -7,7 +8,6 @@ import {
 	SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
-
 export const Route = createFileRoute("/(protected)/dashboard")({
 	component: RouteComponent,
 });
@@ -56,6 +56,7 @@ function RouteComponent() {
 							<Outlet />
 						</div>
 					</main>
+					<MobileBottomNav />
 				</SidebarInset>
 			</SidebarProvider>
 		</DashboardHeaderContext.Provider>
