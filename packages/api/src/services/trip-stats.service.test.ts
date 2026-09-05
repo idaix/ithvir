@@ -1,3 +1,4 @@
+import { BookingStatus, Prisma } from "@ithvir/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../test/prisma-mock";
@@ -458,7 +459,11 @@ describe("TripStatsService.getCalendarOverview", () => {
 			endingDate: new Date(nowMs + 13 * MS_DAY),
 			places: 10,
 			trip: { id: TRIP_ID, title: "Trip 1" },
-			bookings: [] as { totalParticipants: number }[],
+			bookings: [] as {
+				status: BookingStatus;
+				totalParticipants: number;
+				totalAmount: Prisma.Decimal;
+			}[],
 			...overrides,
 		} as any;
 	}
@@ -468,12 +473,29 @@ describe("TripStatsService.getCalendarOverview", () => {
 			overviewCalendar("cal-active", {
 				startingDate: new Date(nowMs - MS_HOUR),
 				endingDate: new Date(nowMs + MS_DAY),
-				bookings: [{ totalParticipants: 3 }],
+				bookings: [
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 3,
+						totalAmount: new Prisma.Decimal("99.50"),
+					},
+				],
 			}),
 			overviewCalendar("cal-next", {
 				startingDate: new Date(nowMs + 2 * MS_DAY),
 				endingDate: new Date(nowMs + 4 * MS_DAY),
-				bookings: [{ totalParticipants: 1 }, { totalParticipants: 2 }],
+				bookings: [
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 1,
+						totalAmount: new Prisma.Decimal("45.00"),
+					},
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 2,
+						totalAmount: new Prisma.Decimal("60.00"),
+					},
+				],
 			}),
 		]);
 
@@ -490,6 +512,10 @@ describe("TripStatsService.getCalendarOverview", () => {
 			bookedSeats: 3,
 			remainingSeats: 7,
 			confirmedBookings: 1,
+			totalBookings: 1,
+			pendingBookings: 0,
+			canceledBookings: 0,
+			confirmedRevenue: 99.5,
 			isFull: false,
 		});
 
@@ -499,6 +525,10 @@ describe("TripStatsService.getCalendarOverview", () => {
 			bookedSeats: 3,
 			remainingSeats: 7,
 			confirmedBookings: 2,
+			totalBookings: 2,
+			pendingBookings: 0,
+			canceledBookings: 0,
+			confirmedRevenue: 105,
 			isFull: false,
 		});
 	});
@@ -509,7 +539,18 @@ describe("TripStatsService.getCalendarOverview", () => {
 				status: "FULL",
 				startingDate: new Date(nowMs + MS_DAY),
 				places: 2,
-				bookings: [{ totalParticipants: 1 }, { totalParticipants: 1 }],
+				bookings: [
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 1,
+						totalAmount: new Prisma.Decimal("50.00"),
+					},
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 1,
+						totalAmount: new Prisma.Decimal("50.00"),
+					},
+				],
 			}),
 			overviewCalendar("cal-cancel", {
 				status: "CANCELLED",
@@ -523,6 +564,49 @@ describe("TripStatsService.getCalendarOverview", () => {
 		expect(result[0]?.nextCalendar?.calendarId).toBe("cal-full");
 		expect(result[0]?.nextCalendar?.isFull).toBe(true);
 		expect(result[0]?.nextCalendar?.remainingSeats).toBe(0);
+	});
+
+	it("breaks booking metrics down by status and only accrues confirmed revenue", async () => {
+		prismaMock.tripCalendar.findMany.mockResolvedValue([
+			overviewCalendar("cal-metrics", {
+				startingDate: new Date(nowMs + 2 * MS_DAY),
+				endingDate: new Date(nowMs + 4 * MS_DAY),
+				bookings: [
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 2,
+						totalAmount: new Prisma.Decimal("100.00"),
+					},
+					{
+						status: BookingStatus.CONFIRMED,
+						totalParticipants: 1,
+						totalAmount: new Prisma.Decimal("45.50"),
+					},
+					{
+						status: BookingStatus.PENDING,
+						totalParticipants: 4,
+						totalAmount: new Prisma.Decimal("120.00"),
+					},
+					{
+						status: BookingStatus.CANCELLED,
+						totalParticipants: 1,
+						totalAmount: new Prisma.Decimal("80.00"),
+					},
+				],
+			}),
+		]);
+
+		const result = await TripStatsService.getCalendarOverview(ORG_ID);
+
+		expect(result[0]?.nextCalendar).toMatchObject({
+			confirmedBookings: 2,
+			pendingBookings: 1,
+			canceledBookings: 1,
+			totalBookings: 4,
+			confirmedRevenue: 145.5,
+			bookedSeats: 3,
+			remainingSeats: 7,
+		});
 	});
 
 	it("omits trips with neither an active nor upcoming calendar", async () => {

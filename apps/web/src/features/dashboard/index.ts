@@ -17,6 +17,7 @@ export {
 	getTripPerformanceRows,
 } from "./business-pulse";
 export { ActiveNextTrips } from "./components/active-next-trips";
+export { ActivityStories } from "./components/activity-stories";
 export { KpiStrip } from "./components/kpi-strip";
 export { QuickActions } from "./components/quick-actions";
 export { RecentBookings } from "./components/recent-bookings";

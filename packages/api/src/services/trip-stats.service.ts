@@ -354,8 +354,7 @@ export const TripStatsService = {
 			include: {
 				trip: { select: { id: true, title: true } },
 				bookings: {
-					where: { status: BookingStatus.CONFIRMED },
-					select: { totalParticipants: true },
+					select: { status: true, totalParticipants: true, totalAmount: true },
 				},
 			},
 		});
@@ -366,10 +365,31 @@ export const TripStatsService = {
 		for (const calendar of calendars) {
 			const calendarId = calendar.id;
 			const tripId = calendar.trip.id;
-			const bookedSeats = calendar.bookings.reduce(
-				(sum, booking) => sum + booking.totalParticipants,
-				0,
-			);
+
+			let bookedSeats = 0;
+			let confirmedBookings = 0;
+			let pendingBookings = 0;
+			let canceledBookings = 0;
+			let confirmedRevenue = 0;
+
+			for (const booking of calendar.bookings) {
+				switch (booking.status) {
+					case BookingStatus.CONFIRMED:
+						bookedSeats += booking.totalParticipants;
+						confirmedBookings += 1;
+						confirmedRevenue += booking.totalAmount.toNumber();
+						break;
+					case BookingStatus.PENDING:
+						pendingBookings += 1;
+						break;
+					case BookingStatus.CANCELLED:
+						canceledBookings += 1;
+						break;
+					default:
+						break;
+				}
+			}
+
 			const view: CalendarView = {
 				calendarId,
 				startsAt: calendar.startingDate.toISOString(),
@@ -377,7 +397,11 @@ export const TripStatsService = {
 				capacity: calendar.places,
 				bookedSeats,
 				remainingSeats: Math.max(0, calendar.places - bookedSeats),
-				confirmedBookings: calendar.bookings.length,
+				confirmedBookings,
+				totalBookings: calendar.bookings.length,
+				pendingBookings,
+				canceledBookings,
+				confirmedRevenue,
 				isFull: bookedSeats >= calendar.places,
 			};
 
