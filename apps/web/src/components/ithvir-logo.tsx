@@ -51,7 +51,7 @@ const colorMap: Record<
 > = {
 	default: "#404040",
 	foreground: "#404040",
-	primary: "#3B82F6",
+	primary: "#ff2901",
 	secondary: "#64748B",
 	white: "#FFFFFF",
 };

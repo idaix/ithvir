@@ -19,6 +19,7 @@ import { Route as providerProviderIdIndexRouteImport } from './routes/(provider)
 import { Route as protectedDashboardIndexRouteImport } from './routes/(protected)/dashboard/index'
 import { Route as publicAuthPathRouteImport } from './routes/(public)/auth/$path'
 import { Route as protectedSettingsPathRouteImport } from './routes/(protected)/settings/$path'
+import { Route as protectedDashboardDetailedRouteImport } from './routes/(protected)/dashboard/detailed'
 import { Route as protectedDashboardSettingsRouteRouteImport } from './routes/(protected)/dashboard/settings/route'
 import { Route as protectedDashboardReservationsRouteRouteImport } from './routes/(protected)/dashboard/reservations/route'
 import { Route as protectedDashboardTripsIndexRouteImport } from './routes/(protected)/dashboard/trips/index'
@@ -77,6 +78,12 @@ const protectedSettingsPathRoute = protectedSettingsPathRouteImport.update({
   path: '/settings/$path',
   getParentRoute: () => protectedRouteRoute,
 } as any)
+const protectedDashboardDetailedRoute =
+  protectedDashboardDetailedRouteImport.update({
+    id: '/detailed',
+    path: '/detailed',
+    getParentRoute: () => protectedDashboardRouteRoute,
+  } as any)
 const protectedDashboardSettingsRouteRoute =
   protectedDashboardSettingsRouteRouteImport.update({
     id: '/settings',
@@ -139,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/': typeof publicIndexRoute
   '/dashboard/reservations': typeof protectedDashboardReservationsRouteRouteWithChildren
   '/dashboard/settings': typeof protectedDashboardSettingsRouteRouteWithChildren
+  '/dashboard/detailed': typeof protectedDashboardDetailedRoute
   '/settings/$path': typeof protectedSettingsPathRoute
   '/auth/$path': typeof publicAuthPathRoute
   '/dashboard/': typeof protectedDashboardIndexRoute
@@ -155,6 +163,7 @@ export interface FileRoutesByTo {
   '/welcome': typeof WelcomeRoute
   '/auth': typeof publicAuthRouteRouteWithChildren
   '/': typeof publicIndexRoute
+  '/dashboard/detailed': typeof protectedDashboardDetailedRoute
   '/settings/$path': typeof protectedSettingsPathRoute
   '/auth/$path': typeof publicAuthPathRoute
   '/dashboard': typeof protectedDashboardIndexRoute
@@ -177,6 +186,7 @@ export interface FileRoutesById {
   '/(public)/': typeof publicIndexRoute
   '/(protected)/dashboard/reservations': typeof protectedDashboardReservationsRouteRouteWithChildren
   '/(protected)/dashboard/settings': typeof protectedDashboardSettingsRouteRouteWithChildren
+  '/(protected)/dashboard/detailed': typeof protectedDashboardDetailedRoute
   '/(protected)/settings/$path': typeof protectedSettingsPathRoute
   '/(public)/auth/$path': typeof publicAuthPathRoute
   '/(protected)/dashboard/': typeof protectedDashboardIndexRoute
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard/reservations'
     | '/dashboard/settings'
+    | '/dashboard/detailed'
     | '/settings/$path'
     | '/auth/$path'
     | '/dashboard/'
@@ -214,6 +225,7 @@ export interface FileRouteTypes {
     | '/welcome'
     | '/auth'
     | '/'
+    | '/dashboard/detailed'
     | '/settings/$path'
     | '/auth/$path'
     | '/dashboard'
@@ -235,6 +247,7 @@ export interface FileRouteTypes {
     | '/(public)/'
     | '/(protected)/dashboard/reservations'
     | '/(protected)/dashboard/settings'
+    | '/(protected)/dashboard/detailed'
     | '/(protected)/settings/$path'
     | '/(public)/auth/$path'
     | '/(protected)/dashboard/'
@@ -327,6 +340,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/$path'
       preLoaderRoute: typeof protectedSettingsPathRouteImport
       parentRoute: typeof protectedRouteRoute
+    }
+    '/(protected)/dashboard/detailed': {
+      id: '/(protected)/dashboard/detailed'
+      path: '/detailed'
+      fullPath: '/dashboard/detailed'
+      preLoaderRoute: typeof protectedDashboardDetailedRouteImport
+      parentRoute: typeof protectedDashboardRouteRoute
     }
     '/(protected)/dashboard/settings': {
       id: '/(protected)/dashboard/settings'
@@ -432,6 +452,7 @@ const protectedDashboardSettingsRouteRouteWithChildren =
 interface protectedDashboardRouteRouteChildren {
   protectedDashboardReservationsRouteRoute: typeof protectedDashboardReservationsRouteRouteWithChildren
   protectedDashboardSettingsRouteRoute: typeof protectedDashboardSettingsRouteRouteWithChildren
+  protectedDashboardDetailedRoute: typeof protectedDashboardDetailedRoute
   protectedDashboardIndexRoute: typeof protectedDashboardIndexRoute
   protectedDashboardTripsIndexRoute: typeof protectedDashboardTripsIndexRoute
   protectedDashboardTripsCreateTripIdRoute: typeof protectedDashboardTripsCreateTripIdRoute
@@ -443,6 +464,7 @@ const protectedDashboardRouteRouteChildren: protectedDashboardRouteRouteChildren
       protectedDashboardReservationsRouteRouteWithChildren,
     protectedDashboardSettingsRouteRoute:
       protectedDashboardSettingsRouteRouteWithChildren,
+    protectedDashboardDetailedRoute: protectedDashboardDetailedRoute,
     protectedDashboardIndexRoute: protectedDashboardIndexRoute,
     protectedDashboardTripsIndexRoute: protectedDashboardTripsIndexRoute,
     protectedDashboardTripsCreateTripIdRoute:

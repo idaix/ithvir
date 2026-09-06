@@ -111,6 +111,10 @@ export type CalendarView = {
 	bookedSeats: number;
 	remainingSeats: number;
 	confirmedBookings: number;
+	totalBookings: number;
+	pendingBookings: number;
+	canceledBookings: number;
+	confirmedRevenue: number;
 	isFull: boolean;
 };
 

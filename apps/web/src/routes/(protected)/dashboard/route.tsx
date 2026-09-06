@@ -1,13 +1,14 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { createContext, useContext, useState } from "react";
+import MobileBottomNav from "@/components/dashboard/mobile-navigation-menu";
 import DashboardSidebar from "@/components/dashboard/sidebar";
+import IthvirSVGLogo from "@/components/ithvir-logo";
 import {
 	SidebarInset,
 	SidebarProvider,
 	SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
-
 export const Route = createFileRoute("/(protected)/dashboard")({
 	component: RouteComponent,
 });
@@ -44,18 +45,28 @@ function RouteComponent() {
 			<SidebarProvider>
 				<DashboardSidebar organization={organizations[0]} />
 				<SidebarInset className="h-[calc(100svh-1rem)] overflow-hidden">
-					<header className="flex h-10 shrink-0 items-center gap-2 border-b">
-						<div className="flex items-center gap-2 px-4">
-							<SidebarTrigger className="-ml-1" />{" "}
+					<header className="grid h-10 shrink-0 grid-cols-3 items-center gap-2 border-b px-4">
+						{/* Left section */}
+						<div className="flex items-center gap-2">
+							<SidebarTrigger className="-ml-1 hidden md:flex" />
 							<span className="font-medium text-muted-foreground">{title}</span>
 						</div>
+
+						{/* Center section */}
+						<Link to="/" className="flex justify-center md:hidden">
+							<IthvirSVGLogo variant="primary" className="h-5" />
+						</Link>
+
+						{/* Right section (empty spacer to balance the grid) */}
+						<div />
 					</header>
 
-					<main className="overflow-y-auto">
+					<main className="overflow-y-auto pb-20 md:pb-0">
 						<div className="container mx-auto">
 							<Outlet />
 						</div>
 					</main>
+					<MobileBottomNav />
 				</SidebarInset>
 			</SidebarProvider>
 		</DashboardHeaderContext.Provider>

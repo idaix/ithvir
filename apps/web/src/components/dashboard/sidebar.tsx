@@ -1,12 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { Organization } from "better-auth/plugins";
-import {
-	HomeIcon,
-	LayoutDashboardIcon,
-	PlusCircleIcon,
-	Settings2Icon,
-	TicketsIcon,
-} from "lucide-react";
+import { AddCircle, Home, Settings, Ticket3, Wallpaper } from "reicon-react";
 import {
 	Sidebar,
 	SidebarContent,
@@ -21,35 +15,38 @@ import {
 import SidebarUserMenu from "./sidebar-user-menu";
 
 const DashboardSidebar = ({ organization }: { organization: Organization }) => {
-	const data = {
-		navMain: [
-			{
-				title: "Home",
-				url: "/dashboard",
-				icon: <HomeIcon />,
-			},
-			{
-				title: "Create Trip",
-				url: "/dashboard/trips/create/new",
-				icon: <PlusCircleIcon />,
-			},
-			{
-				title: "My Trips",
-				url: "/dashboard/trips",
-				icon: <LayoutDashboardIcon />,
-			},
-			{
-				title: "Reservations",
-				url: "/dashboard/reservations",
-				icon: <TicketsIcon />,
-			},
-			{
-				title: "Settings",
-				url: "/dashboard/settings",
-				icon: <Settings2Icon />,
-			},
-		],
-	};
+	const navMain = [
+		{
+			title: "Home",
+			url: "/dashboard",
+			exact: true,
+			icon: Home,
+		},
+		{
+			title: "Create Trip",
+			url: "/dashboard/trips/create/new",
+			exact: false,
+			icon: AddCircle,
+		},
+		{
+			title: "My Trips",
+			url: "/dashboard/trips",
+			exact: false,
+			icon: Wallpaper,
+		},
+		{
+			title: "Reservations",
+			url: "/dashboard/reservations",
+			exact: false,
+			icon: Ticket3,
+		},
+		{
+			title: "Settings",
+			url: "/dashboard/settings",
+			exact: false,
+			icon: Settings,
+		},
+	];
 
 	return (
 		<Sidebar collapsible="icon" variant="inset">
@@ -78,16 +75,33 @@ const DashboardSidebar = ({ organization }: { organization: Organization }) => {
 			<SidebarContent>
 				<SidebarGroup>
 					<SidebarMenu>
-						{data.navMain.map((item) => (
-							<SidebarMenuItem key={item.url}>
-								<SidebarMenuButton asChild tooltip={item.title}>
-									<Link to={item.url}>
-										{item.icon}
-										<span>{item.title}</span>
-									</Link>
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-						))}
+						{navMain.map((item) => {
+							const IconComponent = item.icon;
+							return (
+								<SidebarMenuItem key={item.url}>
+									<SidebarMenuButton asChild tooltip={item.title}>
+										<Link
+											to={item.url}
+											activeOptions={{ exact: item.exact }}
+											activeProps={{
+												className:
+													"font-semibold text-sidebar-foreground bg-sidebar-accent",
+											}}
+										>
+											{({ isActive }) => (
+												<>
+													<IconComponent
+														className="h-5 w-5 stroke-[1.75]"
+														weight={isActive ? "Filled" : "Outline"}
+													/>
+													<span>{item.title}</span>
+												</>
+											)}
+										</Link>
+									</SidebarMenuButton>
+								</SidebarMenuItem>
+							);
+						})}
 					</SidebarMenu>
 				</SidebarGroup>
 			</SidebarContent>
