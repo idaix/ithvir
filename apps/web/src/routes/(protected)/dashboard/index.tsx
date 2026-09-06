@@ -50,18 +50,27 @@ function RouteComponent() {
 			)}
 
 			{!isEmpty && (
-				<>
+				<div className="space-y-6">
 					<ActivityStories hasInitialData={!isEmpty} />
+
 					<ActivityPulse />
 
-					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
-						<div className="grid auto-rows-min grid-cols-1 gap-4">
+					<div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+						<div className="order-4 lg:order-1">
 							<RevenueChart />
+						</div>
+
+						<div className="order-3 lg:order-2">
 							<RecentBookings />
+						</div>
+
+						<div className="hidden lg:order-3 lg:block" />
+
+						<div className="order-5 lg:order-4">
 							<QuickActions />
 						</div>
 					</div>
-				</>
+				</div>
 			)}
 		</DashboardContentLayout>
 	);
