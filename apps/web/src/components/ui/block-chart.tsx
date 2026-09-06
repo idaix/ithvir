@@ -26,6 +26,7 @@ export function BlockChart({
 	title,
 }: BlockChartProps) {
 	const clampedFilled = Math.min(filled, total);
+	const remaining = total - clampedFilled;
 	const pct = (clampedFilled / total) * 100;
 
 	if (total > threshold) {
@@ -36,7 +37,7 @@ export function BlockChart({
 					height,
 					className,
 				)}
-				title={title ?? `${clampedFilled}/${total} filled`}
+				title={title ?? `${clampedFilled}/${total} filled (${remaining} left)`}
 			>
 				<div className="absolute inset-0 bg-muted" />
 				<div
@@ -59,7 +60,7 @@ export function BlockChart({
 		<div
 			className={cn("grid w-full gap-0.75", height, className)}
 			style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }}
-			title={title ?? `${clampedFilled}/${total} filled`}
+			title={title ?? `${clampedFilled}/${total} filled (${remaining} left)`}
 		>
 			{Array.from({ length: total }).map((_, i) => (
 				<span
@@ -71,6 +72,27 @@ export function BlockChart({
 					)}
 				/>
 			))}
+		</div>
+	);
+}
+
+export function SeatMeta({
+	bookedSeats,
+	capacity,
+}: {
+	bookedSeats: number;
+	capacity: number;
+}) {
+	const remaining = Math.max(0, capacity - bookedSeats);
+
+	return (
+		<div className="flex flex-col gap-1.5">
+			<BlockChart filled={bookedSeats} total={capacity} />
+			<span className="text-[11px] text-muted-foreground leading-none tracking-wide">
+				<span className="font-medium text-foreground">{bookedSeats}</span>/
+				{capacity} spots ·{" "}
+				<span className="font-medium text-foreground">{remaining}</span> left
+			</span>
 		</div>
 	);
 }

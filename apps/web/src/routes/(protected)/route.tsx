@@ -30,7 +30,5 @@ export const Route = createFileRoute("/(protected)")({
 });
 
 function RouteComponent() {
-	const { session } = Route.useRouteContext();
-
 	return <Outlet />;
 }

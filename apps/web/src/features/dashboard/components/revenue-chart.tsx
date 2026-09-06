@@ -1,5 +1,5 @@
-import { TrendingUp } from "lucide-react";
 import { Area, AreaChart, CartesianGrid } from "recharts";
+import { CourseUp } from "reicon-react";
 import {
 	Card,
 	CardContent,
@@ -84,7 +84,7 @@ export function RevenueChart() {
 		<CardFrame>
 			<CardFrameHeader>
 				<div className="flex items-center gap-2">
-					<TrendingUp className="size-4 text-muted-foreground" />
+					<CourseUp className="size-4 text-muted-foreground" />
 					<CardFrameTitle>Confirmed revenue</CardFrameTitle>
 				</div>
 				<CardFrameDescription>

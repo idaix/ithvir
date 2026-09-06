@@ -45,14 +45,15 @@ function RouteComponent() {
 
 	return (
 		<div className="flex min-h-screen items-center justify-center">
-			<div className="w-full max-w-md px-6">
+			<div className="relative w-full max-w-md px-6">
 				{/* Logo */}
+
 				<motion.div
 					custom={0}
 					variants={fadeUp}
 					initial="hidden"
 					animate="visible"
-					className="mb-16"
+					className="fixed bottom-0 left-0 h-20 w-full"
 				>
 					<IthvirSVGLogo className="mx-auto opacity-50" />
 				</motion.div>
