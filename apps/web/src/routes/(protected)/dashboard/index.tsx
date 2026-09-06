@@ -4,8 +4,7 @@ import { useEffect } from "react";
 import DashboardContentLayout from "@/components/dashboard/layout";
 import { DotPattern } from "@/components/patterns/dot-pattern";
 import { Card } from "@/components/ui/card";
-import { ActivityStories } from "@/features/dashboard";
-import { KpiStrip } from "@/features/dashboard/components/kpi-strip";
+import { ActivityPulse, ActivityStories } from "@/features/dashboard";
 import { QuickActions } from "@/features/dashboard/components/quick-actions";
 import { RecentBookings } from "@/features/dashboard/components/recent-bookings";
 import { RevenueChart } from "@/features/dashboard/components/revenue-chart";
@@ -53,13 +52,11 @@ function RouteComponent() {
 			{!isEmpty && (
 				<>
 					<ActivityStories hasInitialData={!isEmpty} />
-					<KpiStrip />
+					<ActivityPulse />
 
 					<div className="grid auto-rows-min grid-cols-1 gap-4 lg:grid-cols-3">
-						<div className="grid auto-rows-min grid-cols-1 gap-4 lg:col-span-2">
-							<RevenueChart />
-						</div>
 						<div className="grid auto-rows-min grid-cols-1 gap-4">
+							<RevenueChart />
 							<RecentBookings />
 							<QuickActions />
 						</div>
