@@ -14,3 +14,32 @@ Before editing files for a substantial task:
 ## Package Manager
 
 This repository uses pnpm as the ONLY package manager.
+
+# React Architecture Rules
+
+## Component placement
+
+Before creating a new component, **ask where it should be created** unless its ownership and location are obvious.
+
+Use the narrowest appropriate scope:
+
+- `components/ui/` — generic UI primitives
+- `components/<area>/` — shared application components
+- `routes/**/-components/` — route/page-specific components
+- `features/<feature>/components/` — feature-specific components
+- `entities/<entity>/components/` — shared domain/entity components
+- Colocate small/private components with their parent when appropriate.
+
+Do not promote components to a broader scope merely because they could be reused.
+
+## TanStack Router
+
+Only directories/files inside the `routes/` tree that are not routes must use the `-` prefix.
+
+Examples:
+
+- `routes/dashboard/-components/`
+- `routes/dashboard/-hooks/`
+- `routes/dashboard/-utils/`
+
+The `-` prefix is **not required** outside `routes/`.
