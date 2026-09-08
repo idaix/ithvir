@@ -7,12 +7,13 @@ import DashboardContentLayout from "@/components/dashboard/layout";
 import { EmptyTrip } from "@/features/trips/components/empty";
 import TripCard from "@/features/trips/components/trip-card";
 import { TripDetailSheet } from "@/features/trips/components/trip-sheet-detailed";
-import {
-	getTripStatsById,
-	type TripSummaryWithStats,
+import type {
+	TripCalendarOverview,
+	TripSummaryWithCalendar,
 } from "@/features/trips/type";
 import { trpc } from "@/utils/trpc";
 import { useDashboardHeader } from "../route";
+import Header from "./-components/header";
 
 export const Route = createFileRoute("/(protected)/dashboard/trips/")({
 	component: RouteComponent,
@@ -21,24 +22,39 @@ export const Route = createFileRoute("/(protected)/dashboard/trips/")({
 function RouteComponent() {
 	const queryClient = useQueryClient();
 	const trips = useQuery(trpc.trip.getByOrganization.queryOptions());
-	const stats = useQuery(trpc.trip.getDashboardStats.queryOptions());
+	const calendarOv = useQuery(trpc.trip.getCalendarOv.queryOptions());
+
 	const { setTitle } = useDashboardHeader();
 
-	const statsById = useMemo(() => getTripStatsById(stats.data), [stats.data]);
+	// getCalendarOv now returns one row PER CALENDAR, not one row per trip —
+	// a trip with several active/upcoming calendars appears multiple times.
+	// Group by tripId into arrays so no calendar gets silently dropped.
+	const overviewsByTripId = useMemo(() => {
+		const map = new Map<string, TripCalendarOverview[]>();
+		for (const row of calendarOv.data ?? []) {
+			const existing = map.get(row.tripId);
+			if (existing) {
+				existing.push(row);
+			} else {
+				map.set(row.tripId, [row]);
+			}
+		}
+		return map;
+	}, [calendarOv.data]);
 
 	const tripSummaries = useMemo(
 		() =>
 			(trips.data ?? []).map((trip) => ({
 				...trip,
-				stats: statsById.get(trip.id),
-			})),
-		[trips.data, statsById],
+				// Array of every live/upcoming calendar for this trip (possibly empty).
+				overviews: overviewsByTripId.get(trip.id) ?? [],
+			})) satisfies TripSummaryWithCalendar[],
+		[trips.data, overviewsByTripId],
 	);
 	const isEmpty = !tripSummaries.length;
 
-	const [selectedTrip, setSelectedTrip] = useState<TripSummaryWithStats | null>(
-		null,
-	);
+	const [selectedTrip, setSelectedTrip] =
+		useState<TripSummaryWithCalendar | null>(null);
 	const [sheetOpen, setSheetOpen] = useState(false);
 
 	const deleteMutation = useMutation(
@@ -48,9 +64,7 @@ function RouteComponent() {
 				queryClient.invalidateQueries(
 					trpc.trip.getByOrganization.queryOptions(),
 				);
-				queryClient.invalidateQueries(
-					trpc.trip.getDashboardStats.queryOptions(),
-				);
+				queryClient.invalidateQueries(trpc.trip.getCalendarOv.queryOptions());
 				setSelectedTrip(null);
 				setSheetOpen(false);
 			},
@@ -65,7 +79,7 @@ function RouteComponent() {
 		setTitle("My Trips");
 	}, [setTitle]);
 
-	const handleCardClick = (trip: TripSummaryWithStats) => {
+	const handleCardClick = (trip: TripSummaryWithCalendar) => {
 		setSelectedTrip(trip);
 		setSheetOpen(true);
 	};
@@ -78,43 +92,13 @@ function RouteComponent() {
 	return (
 		<DashboardContentLayout>
 			{/* Page header */}
-			<div className="mb-6 flex items-center justify-between">
-				<p className="text-muted-foreground text-sm">
-					{tripSummaries.length} trip{tripSummaries.length !== 1 ? "s" : ""}{" "}
-					created
-				</p>
-
-				<Link
-					to="/dashboard/trips/create/$tripId"
-					params={{ tripId: "new" }}
-					className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground text-sm shadow-sm transition-colors duration-200 hover:bg-primary/90"
-				>
-					<PlusIcon className="size-4" />
-					<span className="hidden sm:inline">New trip</span>
-					<span className="sm:hidden">New</span>
-				</Link>
-			</div>
-
+			<Header length={tripSummaries.length} />
 			{/* Empty state */}
 			{isEmpty && !trips.isLoading && <EmptyTrip />}
 
-			{/* Grid */}
+			{/* results */}
 			{!isEmpty && (
 				<div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{/* Add new — dashed card */}
-					<Link
-						to="/dashboard/trips/create/$tripId"
-						params={{ tripId: "new" }}
-						className="group col-span-1 hidden min-h-55 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border border-dashed bg-muted/20 transition-all duration-200 hover:border-primary/60 hover:bg-muted/40 sm:flex"
-					>
-						<div className="flex size-10 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20">
-							<PlusIcon className="size-5 text-primary" />
-						</div>
-						<span className="font-semibold text-muted-foreground text-sm transition-colors group-hover:text-foreground">
-							Add new trip
-						</span>
-					</Link>
-
 					{/* Trip cards — no Link wrapper, click opens sheet */}
 					{tripSummaries.map((trip) => (
 						<button
@@ -126,6 +110,20 @@ function RouteComponent() {
 							<TripCard data={trip} />
 						</button>
 					))}
+
+					{/* Add new — dashed card */}
+					<Link
+						to="/dashboard/trips/create/$tripId"
+						params={{ tripId: "new" }}
+						className="group col-span-1 flex min-h-55 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-border border-dashed bg-muted/20 transition-all duration-200 hover:border-muted-foreground hover:bg-muted/40"
+					>
+						<div className="flex size-10 items-center justify-center rounded-full bg-muted/75">
+							<PlusIcon className="size-5 text-muted-foreground" />
+						</div>
+						<span className="font-semibold text-muted-foreground text-sm transition-colors group-hover:text-foreground">
+							Add New Activity
+						</span>
+					</Link>
 				</div>
 			)}
 

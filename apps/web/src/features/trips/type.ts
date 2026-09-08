@@ -90,8 +90,25 @@ export type TripStatsLookup = ReadonlyMap<string, TripStats>;
 
 export type TripSummaryWithStats = TripSummary & { stats?: TripStats };
 
+export type TripCalendarOverview =
+	RouterOutputs["trip"]["getCalendarOv"][number];
+
+export type TripCalendarView = NonNullable<
+	TripCalendarOverview["activeCalendar"] | TripCalendarOverview["nextCalendar"]
+>;
+
 export function getTripStatsById(
 	stats: TripStats[] | undefined,
 ): TripStatsLookup {
 	return new Map((stats ?? []).map((s) => [s.tripId, s]));
 }
+
+export type TripSummaryWithCalendar = TripSummary & {
+	/**
+	 * Every live (currently running) or upcoming calendar for this trip.
+	 * getCalendarOv now returns one row PER CALENDAR, so a trip with several
+	 * active/upcoming departures will have multiple entries here — never
+	 * collapse this back into a single object.
+	 */
+	overviews: TripCalendarOverview[];
+};

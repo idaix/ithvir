@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const BLOCK_THRESHOLD = 40;
@@ -93,6 +94,28 @@ export function SeatMeta({
 				{capacity} spots ·{" "}
 				<span className="font-medium text-foreground">{remaining}</span> left
 			</span>
+		</div>
+	);
+}
+
+export function BookingStat({
+	icon,
+	label,
+	children,
+}: {
+	icon: ReactNode;
+	label: string;
+	children: number;
+}) {
+	return (
+		<div className="flex flex-col items-center justify-center">
+			<div className="flex items-center gap-1">
+				{icon}
+				<span className="font-semibold text-[10px] text-muted-foreground">
+					{children}
+				</span>
+			</div>
+			<span className="text-[10px] text-muted-foreground">{label}</span>
 		</div>
 	);
 }

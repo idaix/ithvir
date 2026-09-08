@@ -468,7 +468,7 @@ describe("TripStatsService.getCalendarOverview", () => {
 		} as any;
 	}
 
-	it("returns the active calendar and the next upcoming one for each trip", async () => {
+	it("returns one row per calendar, marking active vs next", async () => {
 		prismaMock.tripCalendar.findMany.mockResolvedValue([
 			overviewCalendar("cal-active", {
 				startingDate: new Date(nowMs - MS_HOUR),
@@ -501,12 +501,13 @@ describe("TripStatsService.getCalendarOverview", () => {
 
 		const result = await TripStatsService.getCalendarOverview(ORG_ID);
 
-		expect(result).toHaveLength(1);
-		const row = result[0];
-		expect(row?.tripId).toBe(TRIP_ID);
-		expect(row?.tripTitle).toBe("Trip 1");
+		expect(result).toHaveLength(2);
+		for (const row of result) {
+			expect(row?.tripId).toBe(TRIP_ID);
+			expect(row?.tripTitle).toBe("Trip 1");
+		}
 
-		expect(row?.activeCalendar).toMatchObject({
+		expect(result[0]?.activeCalendar).toMatchObject({
 			calendarId: "cal-active",
 			capacity: 10,
 			bookedSeats: 3,
@@ -519,7 +520,7 @@ describe("TripStatsService.getCalendarOverview", () => {
 			isFull: false,
 		});
 
-		expect(row?.nextCalendar).toMatchObject({
+		expect(result[1]?.nextCalendar).toMatchObject({
 			calendarId: "cal-next",
 			capacity: 10,
 			bookedSeats: 3,
