@@ -6,15 +6,13 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/utils/trpc";
-import { useReservationColumns } from "./columns";
 import { CreateReservationSheet } from "./create-reservation-sheet";
-import { ReservationsDataTable } from "./data-table";
 import {
 	ReservationActionConfirmDialog,
 	ReservationDetailsDialog,
 } from "./dialogs";
 import { useReservationActionDialog } from "./hooks/use-reservation-action-dialog";
-import { MobileReservationsList } from "./mobile-reservations-list";
+import { ReservationsList } from "./reservations-list";
 import type { Reservation } from "./types";
 import { useCreateReservationSheet } from "./use-create-reservation-sheet";
 
@@ -34,11 +32,9 @@ export default function ReservationsDataTablePage({
 	const createSheet = useCreateReservationSheet();
 
 	// Data fetching
-	const {
-		data: reservations,
-		isLoading,
-		refetch,
-	} = useQuery(trpc.booking.listByOrganization.queryOptions({ tripId }));
+	const { data: reservations, isLoading } = useQuery(
+		trpc.booking.listByOrganization.queryOptions({ tripId }),
+	);
 
 	const activeTripTitle = useMemo(() => {
 		if (!tripId) return undefined;
@@ -86,9 +82,6 @@ export default function ReservationsDataTablePage({
 		[detailsDialog, actionDialog],
 	);
 
-	// Generate columns with callbacks
-	const columns = useReservationColumns(columnCallbacks);
-
 	// Handle action confirmation (confirm or cancel reservation)
 	const handleActionConfirm = useCallback(() => {
 		if (!actionDialog.reservation) return;
@@ -130,24 +123,12 @@ export default function ReservationsDataTablePage({
 				</Button>
 			</div>
 
-			{/* Main Data Table (desktop) */}
-			<div className="hidden md:block">
-				<ReservationsDataTable
-					columns={columns}
-					data={reservations ?? []}
-					isLoading={isLoading}
-					onRefresh={() => refetch()}
-				/>
-			</div>
-
-			{/* Collapsible card list (mobile) */}
-			<div className="md:hidden">
-				<MobileReservationsList
-					reservations={reservations ?? []}
-					isLoading={isLoading}
-					callbacks={columnCallbacks}
-				/>
-			</div>
+			{/* Reservations list */}
+			<ReservationsList
+				reservations={reservations ?? []}
+				isLoading={isLoading}
+				callbacks={columnCallbacks}
+			/>
 
 			{/* Reservation Details Dialog */}
 			<ReservationDetailsDialog

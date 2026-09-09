@@ -23,19 +23,73 @@ export interface ReservationCallbacks {
 	onCancel: (reservation: Reservation) => void;
 }
 
-interface MobileReservationsListProps {
+interface ReservationsListProps {
 	reservations: Reservation[];
 	isLoading?: boolean;
 	callbacks: ReservationCallbacks;
 }
 
-export function MobileReservationsList({
+export function ReservationsList({
 	reservations,
 	isLoading,
 	callbacks,
-}: MobileReservationsListProps) {
-	if (isLoading) return <MobileReservationsListSkeleton />;
+}: ReservationsListProps) {
+	if (isLoading) return <ReservationsListSkeleton />;
 
+	return (
+		<>
+			<div className="hidden md:block">
+				<ReservationsListDesktop
+					reservations={reservations}
+					callbacks={callbacks}
+				/>
+			</div>
+			<div className="md:hidden">
+				<ReservationsListMobile
+					reservations={reservations}
+					callbacks={callbacks}
+				/>
+			</div>
+		</>
+	);
+}
+
+export function ReservationsListDesktop({
+	reservations,
+	callbacks,
+}: Omit<ReservationsListProps, "isLoading">) {
+	return (
+		<ReservationsListFrame reservations={reservations}>
+			{(reservation) => (
+				<ReservationRowDesktop
+					reservation={reservation}
+					callbacks={callbacks}
+				/>
+			)}
+		</ReservationsListFrame>
+	);
+}
+
+export function ReservationsListMobile({
+	reservations,
+	callbacks,
+}: Omit<ReservationsListProps, "isLoading">) {
+	return (
+		<ReservationsListFrame reservations={reservations}>
+			{(reservation) => (
+				<ReservationRowMobile reservation={reservation} callbacks={callbacks} />
+			)}
+		</ReservationsListFrame>
+	);
+}
+
+function ReservationsListFrame({
+	reservations,
+	children,
+}: {
+	reservations: Reservation[];
+	children: (reservation: Reservation) => ReactNode;
+}) {
 	return (
 		<CardFrame className="gap-0">
 			<Card className="gap-0">
@@ -47,12 +101,7 @@ export function MobileReservationsList({
 					) : (
 						<ul className="divide-y">
 							{reservations.map((reservation) => (
-								<li key={reservation.id}>
-									<MobileReservationRow
-										reservation={reservation}
-										callbacks={callbacks}
-									/>
-								</li>
+								<li key={reservation.id}>{children(reservation)}</li>
 							))}
 						</ul>
 					)}
@@ -62,7 +111,7 @@ export function MobileReservationsList({
 	);
 }
 
-function MobileReservationRow({
+function ReservationRowDesktop({
 	reservation,
 	callbacks,
 }: {
@@ -70,15 +119,74 @@ function MobileReservationRow({
 	callbacks: ReservationCallbacks;
 }) {
 	const { trip } = reservation.calendar;
-	const thumbnail = trip.medias[0]?.url;
-	const initials = reservation.fullName
-		.split(" ")
-		.map((part) => part[0])
-		.slice(0, 2)
-		.join("")
-		.toUpperCase();
 	const restrictionReason = getActivityRestrictionReason(reservation);
-	const isActivityRestricted = restrictionReason !== null;
+	const isRestricted = restrictionReason !== null;
+
+	return (
+		<div className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/50">
+			<ReservationAvatar reservation={reservation} />
+
+			<div className="min-w-0 flex-1">
+				<p className="truncate font-medium text-sm">{reservation.fullName}</p>
+				<p className="truncate text-muted-foreground text-xs">{trip.title}</p>
+				<p className="text-[11px] text-muted-foreground">
+					{reservation.totalParticipants} seat
+					{reservation.totalParticipants !== 1 ? "s" : ""} ·{" "}
+					{formatBookingDate(reservation.createdAt)}
+				</p>
+			</div>
+
+			<ReservationStatusBadge status={reservation.status} />
+
+			<span className="shrink-0 font-medium text-sm tabular-nums">
+				{formatCurrency({
+					amount: Number(reservation.totalAmount),
+					locale: "ar-DZ",
+					currency: "DZD",
+				})}
+			</span>
+
+			<div className="flex shrink-0 items-center gap-1.5">
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => callbacks.onView(reservation)}
+				>
+					View Details
+				</Button>
+				<Button
+					variant="success"
+					size="sm"
+					onClick={() => callbacks.onConfirm(reservation)}
+					disabled={reservation.status === "CONFIRMED" || isRestricted}
+					title={isRestricted ? restrictionReason : undefined}
+				>
+					Confirm
+				</Button>
+				<Button
+					variant="destructive-outline"
+					size="sm"
+					onClick={() => callbacks.onCancel(reservation)}
+					disabled={reservation.status === "CANCELLED" || isRestricted}
+					title={isRestricted ? restrictionReason : undefined}
+				>
+					Cancel
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+function ReservationRowMobile({
+	reservation,
+	callbacks,
+}: {
+	reservation: Reservation;
+	callbacks: ReservationCallbacks;
+}) {
+	const { trip } = reservation.calendar;
+	const restrictionReason = getActivityRestrictionReason(reservation);
+	const isRestricted = restrictionReason !== null;
 
 	return (
 		<Collapsible>
@@ -88,12 +196,7 @@ function MobileReservationRow({
 						type="button"
 						className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-panel-open:*:data-[slot=collapsible-indicator]:rotate-180"
 					>
-						<Avatar className="size-10 shrink-0 rounded-lg">
-							<AvatarImage src={thumbnail} alt="" />
-							<AvatarFallback className="rounded-lg text-xs">
-								{initials}
-							</AvatarFallback>
-						</Avatar>
+						<ReservationAvatar reservation={reservation} />
 
 						<div className="min-w-0 flex-1">
 							<p className="truncate font-medium text-sm">
@@ -110,15 +213,7 @@ function MobileReservationRow({
 						</div>
 
 						<div className="flex shrink-0 flex-col items-end gap-1">
-							<Badge variant="outline" className="gap-1.5">
-								<span
-									aria-hidden="true"
-									className={`size-1.5 rounded-full ${STATUS_COLORS[reservation.status]}`}
-								/>
-								<span className="font-medium text-xs">
-									{STATUS_LABELS[reservation.status]}
-								</span>
-							</Badge>
+							<ReservationStatusBadge status={reservation.status} />
 							<div className="flex items-center gap-0.5">
 								<span className="text-muted-foreground text-xs tabular-nums">
 									{formatCurrency({
@@ -139,7 +234,7 @@ function MobileReservationRow({
 
 			<CollapsibleContent>
 				<div className="space-y-3 border-t px-4 py-3">
-					{isActivityRestricted && (
+					{isRestricted && (
 						<div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
 							<AlertTriangle className="mt-0.5 size-4 shrink-0" />
 							<p className="font-medium text-xs">
@@ -217,9 +312,7 @@ function MobileReservationRow({
 								size="sm"
 								className="flex-1"
 								onClick={() => callbacks.onCancel(reservation)}
-								disabled={
-									reservation.status === "CANCELLED" || isActivityRestricted
-								}
+								disabled={reservation.status === "CANCELLED" || isRestricted}
 							>
 								Cancel Reservation
 							</Button>
@@ -228,9 +321,7 @@ function MobileReservationRow({
 								size="sm"
 								className="flex-1"
 								onClick={() => callbacks.onConfirm(reservation)}
-								disabled={
-									reservation.status === "CONFIRMED" || isActivityRestricted
-								}
+								disabled={reservation.status === "CONFIRMED" || isRestricted}
 							>
 								Confirm Reservation
 							</Button>
@@ -247,6 +338,35 @@ function MobileReservationRow({
 				</div>
 			</CollapsibleContent>
 		</Collapsible>
+	);
+}
+
+function ReservationAvatar({ reservation }: { reservation: Reservation }) {
+	const thumbnail = reservation.calendar.trip.medias[0]?.url;
+	const initials = reservation.fullName
+		.split(" ")
+		.map((part) => part[0])
+		.slice(0, 2)
+		.join("")
+		.toUpperCase();
+
+	return (
+		<Avatar className="size-10 shrink-0 rounded-lg">
+			<AvatarImage src={thumbnail} alt="" />
+			<AvatarFallback className="rounded-lg text-xs">{initials}</AvatarFallback>
+		</Avatar>
+	);
+}
+
+function ReservationStatusBadge({ status }: { status: Reservation["status"] }) {
+	return (
+		<Badge variant="outline" className="gap-1.5">
+			<span
+				aria-hidden="true"
+				className={`size-1.5 rounded-full ${STATUS_COLORS[status]}`}
+			/>
+			<span className="font-medium text-xs">{STATUS_LABELS[status]}</span>
+		</Badge>
 	);
 }
 
@@ -268,7 +388,7 @@ function formatBookingDate(date: string | Date) {
 	return format(d, "MMM d");
 }
 
-function MobileReservationsListSkeleton() {
+export function ReservationsListSkeleton() {
 	return (
 		<CardFrame className="gap-0">
 			<Card className="gap-0">
