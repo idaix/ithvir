@@ -1,0 +1,296 @@
+import { Link } from "@tanstack/react-router";
+import { format, isToday, isYesterday } from "date-fns";
+import { AlertTriangle, ChevronDown, Mail, Phone } from "lucide-react";
+import type { ReactNode } from "react";
+import { formatPhoneNumberIntl } from "react-phone-number-input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardFrame, CardPanel } from "@/components/ui/card";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatCurrency } from "@/lib/utils";
+import { getActivityRestrictionReason } from "./columns";
+import { type Reservation, STATUS_COLORS, STATUS_LABELS } from "./types";
+
+export interface ReservationCallbacks {
+	onView: (reservation: Reservation) => void;
+	onConfirm: (reservation: Reservation) => void;
+	onCancel: (reservation: Reservation) => void;
+}
+
+interface MobileReservationsListProps {
+	reservations: Reservation[];
+	isLoading?: boolean;
+	callbacks: ReservationCallbacks;
+}
+
+export function MobileReservationsList({
+	reservations,
+	isLoading,
+	callbacks,
+}: MobileReservationsListProps) {
+	if (isLoading) return <MobileReservationsListSkeleton />;
+
+	return (
+		<CardFrame className="gap-0">
+			<Card className="gap-0">
+				<CardPanel className="p-0">
+					{reservations.length === 0 ? (
+						<p className="p-6 text-center text-muted-foreground text-sm">
+							No reservations yet. Share your trips to start receiving requests.
+						</p>
+					) : (
+						<ul className="divide-y">
+							{reservations.map((reservation) => (
+								<li key={reservation.id}>
+									<MobileReservationRow
+										reservation={reservation}
+										callbacks={callbacks}
+									/>
+								</li>
+							))}
+						</ul>
+					)}
+				</CardPanel>
+			</Card>
+		</CardFrame>
+	);
+}
+
+function MobileReservationRow({
+	reservation,
+	callbacks,
+}: {
+	reservation: Reservation;
+	callbacks: ReservationCallbacks;
+}) {
+	const { trip } = reservation.calendar;
+	const thumbnail = trip.medias[0]?.url;
+	const initials = reservation.fullName
+		.split(" ")
+		.map((part) => part[0])
+		.slice(0, 2)
+		.join("")
+		.toUpperCase();
+	const restrictionReason = getActivityRestrictionReason(reservation);
+	const isActivityRestricted = restrictionReason !== null;
+
+	return (
+		<Collapsible>
+			<CollapsibleTrigger
+				render={
+					<button
+						type="button"
+						className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-panel-open:*:data-[slot=collapsible-indicator]:rotate-180"
+					>
+						<Avatar className="size-10 shrink-0 rounded-lg">
+							<AvatarImage src={thumbnail} alt="" />
+							<AvatarFallback className="rounded-lg text-xs">
+								{initials}
+							</AvatarFallback>
+						</Avatar>
+
+						<div className="min-w-0 flex-1">
+							<p className="truncate font-medium text-sm">
+								{reservation.fullName}
+							</p>
+							<p className="truncate text-muted-foreground text-xs">
+								{trip.title}
+							</p>
+							<p className="text-[11px] text-muted-foreground">
+								{reservation.totalParticipants} seat
+								{reservation.totalParticipants !== 1 ? "s" : ""} ·{" "}
+								{formatBookingDate(reservation.createdAt)}
+							</p>
+						</div>
+
+						<div className="flex shrink-0 flex-col items-end gap-1">
+							<Badge variant="outline" className="gap-1.5">
+								<span
+									aria-hidden="true"
+									className={`size-1.5 rounded-full ${STATUS_COLORS[reservation.status]}`}
+								/>
+								<span className="font-medium text-xs">
+									{STATUS_LABELS[reservation.status]}
+								</span>
+							</Badge>
+							<div className="flex items-center gap-0.5">
+								<span className="text-muted-foreground text-xs tabular-nums">
+									{formatCurrency({
+										amount: Number(reservation.totalAmount),
+										locale: "ar-DZ",
+										currency: "DZD",
+									})}
+								</span>
+								<ChevronDown
+									data-slot="collapsible-indicator"
+									className="pointer-events-none size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-in-out"
+								/>
+							</div>
+						</div>
+					</button>
+				}
+			/>
+
+			<CollapsibleContent>
+				<div className="space-y-3 border-t px-4 py-3">
+					{isActivityRestricted && (
+						<div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
+							<AlertTriangle className="mt-0.5 size-4 shrink-0" />
+							<p className="font-medium text-xs">
+								Actions unavailable: {restrictionReason}
+							</p>
+						</div>
+					)}
+
+					<dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+						<Detail label="Trip">
+							<Link
+								to="/$providerId/$productId"
+								params={{
+									providerId: reservation.calendar.trip.organization.slug,
+									productId: reservation.calendar.trip.slug,
+								}}
+								className="line-clamp-1 font-medium underline-offset-4 hover:underline"
+							>
+								{trip.title}
+							</Link>
+						</Detail>
+						<Detail label="Status">
+							<span className="inline-flex items-center gap-1.5 font-medium">
+								<span
+									aria-hidden="true"
+									className={`size-1.5 shrink-0 rounded-full ${STATUS_COLORS[reservation.status]}`}
+								/>
+								{STATUS_LABELS[reservation.status]}
+							</span>
+						</Detail>
+						<Detail label="Email">
+							<span className="block truncate text-xs">
+								{reservation.email || "—"}
+							</span>
+							{reservation.email && (
+								<a href={`mailto:${reservation.email}`} aria-label="Send email">
+									<Button variant="outline" size="icon-xs">
+										<Mail className="size-3" />
+									</Button>
+								</a>
+							)}
+						</Detail>
+						<Detail label="Phone">
+							<span className="block truncate text-xs">
+								{formatPhoneNumberIntl(reservation.phone) || "—"}
+							</span>
+							{reservation.phone && (
+								<a href={`tel:${reservation.phone}`} aria-label="Call">
+									<Button variant="outline" size="icon-xs">
+										<Phone className="size-3" />
+									</Button>
+								</a>
+							)}
+						</Detail>
+						<Detail label="Participants">
+							<span className="font-medium">
+								{reservation.totalParticipants}
+							</span>
+						</Detail>
+						<Detail label="Total Amount">
+							<span className="font-medium">
+								{formatCurrency({
+									amount: Number(reservation.totalAmount),
+									locale: "ar-DZ",
+									currency: "DZD",
+								})}
+							</span>
+						</Detail>
+					</dl>
+
+					<div className="space-y-2 pt-1">
+						<div className="flex gap-2">
+							<Button
+								variant="destructive-outline"
+								size="sm"
+								className="flex-1"
+								onClick={() => callbacks.onCancel(reservation)}
+								disabled={
+									reservation.status === "CANCELLED" || isActivityRestricted
+								}
+							>
+								Cancel Reservation
+							</Button>
+							<Button
+								variant="success"
+								size="sm"
+								className="flex-1"
+								onClick={() => callbacks.onConfirm(reservation)}
+								disabled={
+									reservation.status === "CONFIRMED" || isActivityRestricted
+								}
+							>
+								Confirm Reservation
+							</Button>
+						</div>
+						<Button
+							variant="outline"
+							size="sm"
+							className="w-full"
+							onClick={() => callbacks.onView(reservation)}
+						>
+							View Details
+						</Button>
+					</div>
+				</div>
+			</CollapsibleContent>
+		</Collapsible>
+	);
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+	return (
+		<div className="min-w-0">
+			<dt className="mb-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.32px]">
+				{label}
+			</dt>
+			<dd className="min-w-0 space-y-1">{children}</dd>
+		</div>
+	);
+}
+
+function formatBookingDate(date: string | Date) {
+	const d = new Date(date);
+	if (isToday(d)) return "Today";
+	if (isYesterday(d)) return "Yesterday";
+	return format(d, "MMM d");
+}
+
+function MobileReservationsListSkeleton() {
+	return (
+		<CardFrame className="gap-0">
+			<Card className="gap-0">
+				<CardPanel className="p-0">
+					<ul className="divide-y">
+						{[1, 2, 3].map((i) => (
+							<li key={i} className="flex items-center gap-3 px-4 py-3">
+								<Skeleton className="size-10 shrink-0 rounded-full" />
+								<div className="min-w-0 flex-1 space-y-1.5">
+									<Skeleton className="h-4 w-28" />
+									<Skeleton className="h-3 w-36" />
+									<Skeleton className="h-3 w-20" />
+								</div>
+								<div className="flex shrink-0 flex-col items-end gap-1.5">
+									<Skeleton className="h-5 w-16 rounded-full" />
+									<Skeleton className="h-3 w-14" />
+								</div>
+							</li>
+						))}
+					</ul>
+				</CardPanel>
+			</Card>
+		</CardFrame>
+	);
+}

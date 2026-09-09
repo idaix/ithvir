@@ -14,6 +14,7 @@ import {
 	ReservationDetailsDialog,
 } from "./dialogs";
 import { useReservationActionDialog } from "./hooks/use-reservation-action-dialog";
+import { MobileReservationsList } from "./mobile-reservations-list";
 import type { Reservation } from "./types";
 import { useCreateReservationSheet } from "./use-create-reservation-sheet";
 
@@ -129,13 +130,24 @@ export default function ReservationsDataTablePage({
 				</Button>
 			</div>
 
-			{/* Main Data Table */}
-			<ReservationsDataTable
-				columns={columns}
-				data={reservations ?? []}
-				isLoading={isLoading}
-				onRefresh={() => refetch()}
-			/>
+			{/* Main Data Table (desktop) */}
+			<div className="hidden md:block">
+				<ReservationsDataTable
+					columns={columns}
+					data={reservations ?? []}
+					isLoading={isLoading}
+					onRefresh={() => refetch()}
+				/>
+			</div>
+
+			{/* Collapsible card list (mobile) */}
+			<div className="md:hidden">
+				<MobileReservationsList
+					reservations={reservations ?? []}
+					isLoading={isLoading}
+					callbacks={columnCallbacks}
+				/>
+			</div>
 
 			{/* Reservation Details Dialog */}
 			<ReservationDetailsDialog
