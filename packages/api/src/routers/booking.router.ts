@@ -72,7 +72,7 @@ export const bookingRouter = router({
 					tripId: z.string().optional(),
 					cursor: z.string().nullish(),
 				})
-				.nullish(),
+				.optional(),
 		)
 		.query(async ({ input, ctx }) => {
 			return await BookingService.listByOrganizationPage(ctx.organization.id, {

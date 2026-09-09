@@ -38,26 +38,20 @@ export default function ReservationsDataTablePage({
 	// Data fetching (infinite scroll)
 	const { data, isPending, isFetchingNextPage, hasNextPage, fetchNextPage } =
 		useInfiniteQuery(
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			(trpc.booking.listByOrganizationPage as any).infiniteQueryOptions(
+			trpc.booking.listByOrganizationPage.infiniteQueryOptions(
 				{ tripId },
 				{
-					getNextPageParam: (lastPage: { nextCursor: string | null }) =>
-						lastPage.nextCursor ?? undefined,
+					getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
 				},
 			),
 		);
 
 	const reservations = useMemo(
-		() =>
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			(data as any)?.pages.flatMap((page: any) => page.items) ?? [],
+		() => data?.pages.flatMap((page) => page.items) ?? [],
 		[data],
 	);
 
-	const totalReservations =
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		(data as any)?.pages[0]?.total ?? 0;
+	const totalReservations = data?.pages[0]?.total ?? 0;
 
 	const activeTripTitle = useMemo(() => {
 		if (!tripId) return undefined;
