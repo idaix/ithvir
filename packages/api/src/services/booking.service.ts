@@ -32,6 +32,23 @@ export type UpdateBookingStatusInput = {
 	reason?: string;
 };
 
+const PAGE_SIZE = 10;
+
+function buildWhere(
+	organizationId: string,
+	filters?: { status?: BookingStatus; tripId?: string },
+) {
+	return {
+		calendar: {
+			trip: {
+				organizationId,
+				id: filters?.tripId,
+			},
+		},
+		status: filters?.status,
+	};
+}
+
 export const BookingService = {
 	async getById(bookingId: string, organizationId: string) {
 		const booking = await prisma.booking.findUnique({
@@ -75,15 +92,7 @@ export const BookingService = {
 		filters?: { status?: BookingStatus; tripId?: string },
 	) {
 		return await prisma.booking.findMany({
-			where: {
-				calendar: {
-					trip: {
-						organizationId,
-						id: filters?.tripId,
-					},
-				},
-				status: filters?.status,
-			},
+			where: buildWhere(organizationId, filters),
 			include: {
 				calendar: {
 					include: {
@@ -110,6 +119,63 @@ export const BookingService = {
 			},
 			orderBy: { createdAt: "desc" },
 		});
+	},
+
+	async listByOrganizationPage(
+		organizationId: string,
+		filters?: {
+			status?: BookingStatus;
+			tripId?: string;
+			cursor?: string | null;
+		},
+	) {
+		const where = buildWhere(organizationId, filters);
+		const limit = PAGE_SIZE + 1;
+
+		const [rows, total] = await prisma.$transaction([
+			prisma.booking.findMany({
+				where,
+				take: limit,
+				skip: filters?.cursor ? 1 : undefined,
+				cursor: filters?.cursor ? { id: filters.cursor } : undefined,
+				include: {
+					calendar: {
+						include: {
+							trip: {
+								select: {
+									organization: {
+										select: {
+											slug: true,
+										},
+									},
+									title: true,
+									id: true,
+									slug: true,
+									status: true,
+									medias: {
+										select: {
+											url: true,
+										},
+									},
+								},
+							},
+						},
+					},
+				},
+				orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+			}),
+			prisma.booking.count({ where }),
+		]);
+
+		const hasMore = rows.length > PAGE_SIZE;
+		const items = hasMore ? rows.slice(0, PAGE_SIZE) : rows;
+		const lastItem = items[items.length - 1];
+
+		return {
+			items,
+			nextCursor: hasMore && lastItem ? lastItem.id : null,
+			total,
+		};
 	},
 
 	async create(input: CreateBookingInput) {

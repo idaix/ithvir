@@ -1,4 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CalendarX2, Plus, X } from "lucide-react";
 import React, { useCallback, useMemo } from "react";
@@ -31,15 +35,35 @@ export default function ReservationsDataTablePage({
 	const actionDialog = useReservationActionDialog();
 	const createSheet = useCreateReservationSheet();
 
-	// Data fetching
-	const { data: reservations, isLoading } = useQuery(
-		trpc.booking.listByOrganization.queryOptions({ tripId }),
+	// Data fetching (infinite scroll)
+	const { data, isPending, isFetchingNextPage, hasNextPage, fetchNextPage } =
+		useInfiniteQuery(
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			(trpc.booking.listByOrganizationPage as any).infiniteQueryOptions(
+				{ tripId },
+				{
+					getNextPageParam: (lastPage: { nextCursor: string | null }) =>
+						lastPage.nextCursor ?? undefined,
+				},
+			),
+		);
+
+	const reservations = useMemo(
+		() =>
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			(data as any)?.pages.flatMap((page: any) => page.items) ?? [],
+		[data],
 	);
+
+	const totalReservations =
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		(data as any)?.pages[0]?.total ?? 0;
 
 	const activeTripTitle = useMemo(() => {
 		if (!tripId) return undefined;
-		const trip = (reservations ?? []).find((r) => r.calendar.trip.id === tripId)
-			?.calendar.trip;
+		const trip = reservations.find(
+			(r: Reservation) => r.calendar.trip.id === tripId,
+		)?.calendar.trip;
 		return trip?.title;
 	}, [tripId, reservations]);
 
@@ -54,9 +78,9 @@ export default function ReservationsDataTablePage({
 	const { mutate: updateStatus, isPending: isUpdating } = useMutation({
 		...trpc.booking.updateStatus.mutationOptions(),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
-				queryKey: trpc.booking.listByOrganization.queryKey({ tripId }),
-			});
+			queryClient.invalidateQueries(
+				trpc.booking.listByOrganizationPage.pathFilter(),
+			);
 			actionDialog.closeDialog();
 			detailsDialog.closeDialog();
 		},
@@ -113,8 +137,7 @@ export default function ReservationsDataTablePage({
 			{/* Header */}
 			<div className="mb-4 flex items-center justify-between">
 				<p className="text-muted-foreground text-sm">
-					{(reservations ?? []).length} reservation
-					{(reservations ?? []).length !== 1 ? "s" : ""}
+					{totalReservations} reservation{totalReservations !== 1 ? "s" : ""}
 				</p>
 				<Button onClick={createSheet.onOpen}>
 					<Plus className="size-4" />
@@ -125,8 +148,11 @@ export default function ReservationsDataTablePage({
 
 			{/* Reservations list */}
 			<ReservationsList
-				reservations={reservations ?? []}
-				isLoading={isLoading}
+				reservations={reservations}
+				isLoading={isPending}
+				hasNextPage={hasNextPage}
+				isFetchingNextPage={isFetchingNextPage}
+				onLoadMore={() => fetchNextPage()}
 				callbacks={columnCallbacks}
 			/>
 

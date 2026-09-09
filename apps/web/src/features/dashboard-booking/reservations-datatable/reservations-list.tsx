@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { format, isToday, isYesterday } from "date-fns";
 import { AlertTriangle, ChevronDown, Mail, Phone } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { formatPhoneNumberIntl } from "react-phone-number-input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -26,12 +26,18 @@ export interface ReservationCallbacks {
 interface ReservationsListProps {
 	reservations: Reservation[];
 	isLoading?: boolean;
+	hasNextPage?: boolean;
+	isFetchingNextPage?: boolean;
+	onLoadMore?: () => void;
 	callbacks: ReservationCallbacks;
 }
 
 export function ReservationsList({
 	reservations,
 	isLoading,
+	hasNextPage,
+	isFetchingNextPage,
+	onLoadMore,
 	callbacks,
 }: ReservationsListProps) {
 	if (isLoading) return <ReservationsListSkeleton />;
@@ -41,12 +47,18 @@ export function ReservationsList({
 			<div className="hidden md:block">
 				<ReservationsListDesktop
 					reservations={reservations}
+					hasNextPage={hasNextPage}
+					isFetchingNextPage={isFetchingNextPage}
+					onLoadMore={onLoadMore}
 					callbacks={callbacks}
 				/>
 			</div>
 			<div className="md:hidden">
 				<ReservationsListMobile
 					reservations={reservations}
+					hasNextPage={hasNextPage}
+					isFetchingNextPage={isFetchingNextPage}
+					onLoadMore={onLoadMore}
 					callbacks={callbacks}
 				/>
 			</div>
@@ -56,10 +68,18 @@ export function ReservationsList({
 
 export function ReservationsListDesktop({
 	reservations,
+	hasNextPage,
+	isFetchingNextPage,
+	onLoadMore,
 	callbacks,
 }: Omit<ReservationsListProps, "isLoading">) {
 	return (
-		<ReservationsListFrame reservations={reservations}>
+		<ReservationsListFrame
+			reservations={reservations}
+			hasNextPage={hasNextPage}
+			isFetchingNextPage={isFetchingNextPage}
+			onLoadMore={onLoadMore}
+		>
 			{(reservation) => (
 				<ReservationRowDesktop
 					reservation={reservation}
@@ -72,10 +92,18 @@ export function ReservationsListDesktop({
 
 export function ReservationsListMobile({
 	reservations,
+	hasNextPage,
+	isFetchingNextPage,
+	onLoadMore,
 	callbacks,
 }: Omit<ReservationsListProps, "isLoading">) {
 	return (
-		<ReservationsListFrame reservations={reservations}>
+		<ReservationsListFrame
+			reservations={reservations}
+			hasNextPage={hasNextPage}
+			isFetchingNextPage={isFetchingNextPage}
+			onLoadMore={onLoadMore}
+		>
 			{(reservation) => (
 				<ReservationRowMobile reservation={reservation} callbacks={callbacks} />
 			)}
@@ -85,9 +113,15 @@ export function ReservationsListMobile({
 
 function ReservationsListFrame({
 	reservations,
+	hasNextPage,
+	isFetchingNextPage,
+	onLoadMore,
 	children,
 }: {
 	reservations: Reservation[];
+	hasNextPage?: boolean;
+	isFetchingNextPage?: boolean;
+	onLoadMore?: () => void;
 	children: (reservation: Reservation) => ReactNode;
 }) {
 	return (
@@ -105,9 +139,73 @@ function ReservationsListFrame({
 							))}
 						</ul>
 					)}
+
+					{isFetchingNextPage && <ReservationsListNextPageLoader />}
+					{hasNextPage && onLoadMore && (
+						<ReservationsListSentinel
+							onLoadMore={onLoadMore}
+							disabled={!!isFetchingNextPage}
+						/>
+					)}
 				</CardPanel>
 			</Card>
 		</CardFrame>
+	);
+}
+
+function ReservationsListSentinel({
+	onLoadMore,
+	disabled,
+}: {
+	onLoadMore: () => void;
+	disabled: boolean;
+}) {
+	const ref = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		const sentinel = ref.current;
+		if (!sentinel || disabled) return;
+
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries[0]?.isIntersecting) onLoadMore();
+			},
+			{ rootMargin: "200px 0px", threshold: 0 },
+		);
+
+		observer.observe(sentinel);
+		return () => observer.disconnect();
+	}, [disabled, onLoadMore]);
+
+	return <div ref={ref} aria-hidden="true" className="h-px" />;
+}
+
+function ReservationsListSkeletonRows() {
+	return (
+		<>
+			{[1, 2, 3].map((i) => (
+				<li key={i} className="flex items-center gap-3 px-4 py-3">
+					<Skeleton className="size-10 shrink-0 rounded-full" />
+					<div className="min-w-0 flex-1 space-y-1.5">
+						<Skeleton className="h-4 w-28" />
+						<Skeleton className="h-3 w-36" />
+						<Skeleton className="h-3 w-20" />
+					</div>
+					<div className="flex shrink-0 flex-col items-end gap-1.5">
+						<Skeleton className="h-5 w-16 rounded-full" />
+						<Skeleton className="h-3 w-14" />
+					</div>
+				</li>
+			))}
+		</>
+	);
+}
+
+function ReservationsListNextPageLoader() {
+	return (
+		<ul className="divide-y">
+			<ReservationsListSkeletonRows />
+		</ul>
 	);
 }
 
@@ -394,20 +492,7 @@ export function ReservationsListSkeleton() {
 			<Card className="gap-0">
 				<CardPanel className="p-0">
 					<ul className="divide-y">
-						{[1, 2, 3].map((i) => (
-							<li key={i} className="flex items-center gap-3 px-4 py-3">
-								<Skeleton className="size-10 shrink-0 rounded-full" />
-								<div className="min-w-0 flex-1 space-y-1.5">
-									<Skeleton className="h-4 w-28" />
-									<Skeleton className="h-3 w-36" />
-									<Skeleton className="h-3 w-20" />
-								</div>
-								<div className="flex shrink-0 flex-col items-end gap-1.5">
-									<Skeleton className="h-5 w-16 rounded-full" />
-									<Skeleton className="h-3 w-14" />
-								</div>
-							</li>
-						))}
+						<ReservationsListSkeletonRows />
 					</ul>
 				</CardPanel>
 			</Card>

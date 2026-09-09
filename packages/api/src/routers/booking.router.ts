@@ -64,6 +64,24 @@ export const bookingRouter = router({
 			});
 		}),
 
+	listByOrganizationPage: organizationProcedure
+		.input(
+			z
+				.object({
+					status: z.enum(BookingStatus).optional(),
+					tripId: z.string().optional(),
+					cursor: z.string().nullish(),
+				})
+				.nullish(),
+		)
+		.query(async ({ input, ctx }) => {
+			return await BookingService.listByOrganizationPage(ctx.organization.id, {
+				status: input?.status,
+				tripId: input?.tripId,
+				cursor: input?.cursor,
+			});
+		}),
+
 	listClients: organizationProcedure
 		.input(
 			z
