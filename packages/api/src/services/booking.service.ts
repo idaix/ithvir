@@ -34,19 +34,33 @@ export type UpdateBookingStatusInput = {
 
 const PAGE_SIZE = 10;
 
-function buildWhere(
-	organizationId: string,
-	filters?: { status?: BookingStatus; tripId?: string },
-) {
-	return {
+export type BookingListFilters = {
+	status?: BookingStatus;
+	tripId?: string;
+	source?: BookingSource;
+	createdAtFrom?: Date;
+	createdAtTo?: Date;
+};
+
+function buildWhere(organizationId: string, filters?: BookingListFilters) {
+	const where: Prisma.BookingWhereInput = {
 		calendar: {
 			trip: {
 				organizationId,
-				id: filters?.tripId,
+				...(filters?.tripId ? { id: filters.tripId } : {}),
 			},
 		},
-		status: filters?.status,
+		...(filters?.status ? { status: filters.status } : {}),
+		...(filters?.source ? { source: filters.source } : {}),
 	};
+
+	if (filters?.createdAtFrom || filters?.createdAtTo) {
+		where.createdAt = {};
+		if (filters.createdAtFrom) where.createdAt.gte = filters.createdAtFrom;
+		if (filters.createdAtTo) where.createdAt.lte = filters.createdAtTo;
+	}
+
+	return where;
 }
 
 export const BookingService = {
@@ -89,7 +103,7 @@ export const BookingService = {
 
 	async listByOrganization(
 		organizationId: string,
-		filters?: { status?: BookingStatus; tripId?: string },
+		filters?: BookingListFilters,
 	) {
 		return await prisma.booking.findMany({
 			where: buildWhere(organizationId, filters),
@@ -123,9 +137,7 @@ export const BookingService = {
 
 	async listByOrganizationPage(
 		organizationId: string,
-		filters?: {
-			status?: BookingStatus;
-			tripId?: string;
+		filters?: BookingListFilters & {
 			cursor?: string | null;
 		},
 	) {

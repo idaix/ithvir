@@ -44,7 +44,7 @@ export function ReservationsList({
 
 	return (
 		<>
-			<div className="hidden md:block">
+			<div className="hidden lg:block">
 				<ReservationsListDesktop
 					reservations={reservations}
 					hasNextPage={hasNextPage}
@@ -53,7 +53,7 @@ export function ReservationsList({
 					callbacks={callbacks}
 				/>
 			</div>
-			<div className="md:hidden">
+			<div className="lg:hidden">
 				<ReservationsListMobile
 					reservations={reservations}
 					hasNextPage={hasNextPage}
@@ -125,31 +125,29 @@ function ReservationsListFrame({
 	children: (reservation: Reservation) => ReactNode;
 }) {
 	return (
-		<CardFrame className="gap-0">
-			<Card className="gap-0">
-				<CardPanel className="p-0">
-					{reservations.length === 0 ? (
-						<p className="p-6 text-center text-muted-foreground text-sm">
-							No reservations yet. Share your trips to start receiving requests.
-						</p>
-					) : (
-						<ul className="divide-y">
-							{reservations.map((reservation) => (
-								<li key={reservation.id}>{children(reservation)}</li>
-							))}
-						</ul>
-					)}
+		<Card className="gap-0">
+			<CardPanel className="p-0">
+				{reservations.length === 0 ? (
+					<p className="p-6 text-center text-muted-foreground text-sm">
+						No reservations yet. Share your trips to start receiving requests.
+					</p>
+				) : (
+					<ul className="divide-y">
+						{reservations.map((reservation) => (
+							<li key={reservation.id}>{children(reservation)}</li>
+						))}
+					</ul>
+				)}
 
-					{isFetchingNextPage && <ReservationsListNextPageLoader />}
-					{hasNextPage && onLoadMore && (
-						<ReservationsListSentinel
-							onLoadMore={onLoadMore}
-							disabled={!!isFetchingNextPage}
-						/>
-					)}
-				</CardPanel>
-			</Card>
-		</CardFrame>
+				{isFetchingNextPage && <ReservationsListNextPageLoader />}
+				{hasNextPage && onLoadMore && (
+					<ReservationsListSentinel
+						onLoadMore={onLoadMore}
+						disabled={!!isFetchingNextPage}
+					/>
+				)}
+			</CardPanel>
+		</Card>
 	);
 }
 
