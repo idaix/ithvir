@@ -1,13 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { VariantProps } from "class-variance-authority";
-import { format } from "date-fns";
 import {
 	Activity,
 	Archive,
 	CalendarCheck,
 	CalendarDays,
-	CalendarOff,
-	CalendarPlus,
 	Check,
 	Clock,
 	DollarSign,
@@ -25,14 +22,11 @@ import {
 	Pencil,
 	Pin,
 	Plus,
-	Share2,
 	Tag,
-	Users,
 } from "lucide-react";
 import { useState } from "react";
 import { CollapsibleDescription } from "@/components/collapsible-description";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
-import { BlockChart } from "@/components/ui/block-chart";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -43,12 +37,20 @@ import {
 	SheetPopup,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import type { TripStats, TripSummary, TripSummaryWithStats } from "../type";
+import {
+	activeLabel,
+	CALENDAR_STATUS_STYLES,
+	calendarStatus,
+	TripCalendarBody,
+	type TripCalendarView,
+	upcomingLabel,
+} from "@/components/ui/trip-calendar";
+import type { TripSummary, TripSummaryWithCalendar } from "../type";
 import { DeleteTripDialog } from "./delete-trip-dialog";
 import { LocationCard } from "./location-card";
 
 interface TripDetailSheetProps {
-	trip: TripSummaryWithStats | null;
+	trip: TripSummaryWithCalendar | null;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onDelete?: (id: string) => void;
@@ -115,45 +117,6 @@ const formatAgeRange = (
 		return `(Up to ${maxAge} years)`;
 	}
 	return "";
-};
-
-export const calculateTripTotal = (
-	basePrice: string | number,
-	selectedAddons: { price: string | number }[] = [],
-) => {
-	const base =
-		typeof basePrice === "string" ? Number.parseFloat(basePrice) : basePrice;
-	const addonsTotal = selectedAddons.reduce((acc, addon) => {
-		const p =
-			typeof addon.price === "string"
-				? Number.parseFloat(addon.price)
-				: addon.price;
-		return acc + (Number.isNaN(p) ? 0 : p);
-	}, 0);
-	return (Number.isNaN(base) ? 0 : base) + addonsTotal;
-};
-
-const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
-
-export const formatStartsIn = (
-	startsInMs: number | null | undefined,
-): string | null => {
-	if (startsInMs === null || startsInMs === undefined) return null;
-	const ms = Math.max(0, startsInMs);
-	if (ms < DAY_MS) {
-		const hours = Math.max(1, Math.round(ms / HOUR_MS));
-		return `${hours}h`;
-	}
-	const days = Math.ceil(ms / DAY_MS);
-	return `${days}d`;
-};
-
-export const formatBookingDate = (
-	dateStr: string | null | undefined,
-): string | null => {
-	if (!dateStr) return null;
-	return format(new Date(dateStr), "MMM d, yyyy");
 };
 
 export const TripDetailSheet = ({
@@ -226,9 +189,6 @@ export const TripDetailSheet = ({
 		(trip.locations.MEETING_POINT && trip.locations.MEETING_POINT.length > 0) ||
 		(trip.locations.DESTINATION && trip.locations.DESTINATION.length > 0);
 
-	const stats: TripStats | undefined = trip.stats;
-	const hasRecords = !!stats && stats.bookings.total > 0;
-
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
 			<SheetPopup
@@ -272,18 +232,9 @@ export const TripDetailSheet = ({
 
 				{/* Scrollable body */}
 				<SheetPanel className="space-y-5">
-					{/* ── Lifecycle overview ─────────────────────────────────────── */}
+					{/* ── Departure overview ────────────────────────────────────── */}
 					{!isPublished && <ReadinessChecklist trip={trip} />}
-					{isPublished && !hasRecords && (
-						<EmptyStatsState
-							trip={trip}
-							stats={stats}
-							onPreview={handlePreview}
-						/>
-					)}
-					{isPublished && hasRecords && stats && (
-						<StatsOverview stats={stats} trip={trip} />
-					)}
+					{isPublished && <PublishedOverview trip={trip} />}
 
 					<Separator />
 
@@ -619,295 +570,74 @@ const Section = ({
 	</div>
 );
 
-// ── Lifecycle helper components ───────────────────────────────────────────────
+// ── Departure overview ─────────────────────────────────────────────────────────
 
-const StatCell = ({
-	icon,
-	label,
-	value,
-	hint,
-	emphasis,
-}: {
-	icon: React.ReactNode;
-	label: string;
-	value: string;
-	hint?: string;
-	emphasis?: boolean;
-}) => (
-	<div className="flex flex-col gap-0.5 rounded-xl border border-border bg-card p-3">
-		<div className="flex items-center justify-between gap-2">
-			<span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-				{label}
-			</span>
-			<span className="text-muted-foreground/60">{icon}</span>
-		</div>
-		<span
-			className={`font-bold tabular-nums ${emphasis ? "text-primary text-xl" : "text-lg"}`}
-		>
-			{value}
-		</span>
-		{hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
-	</div>
-);
+const PublishedOverview = ({ trip }: { trip: TripSummaryWithCalendar }) => {
+	// Flatten every calendar row into a single list: each overview row has
+	// exactly one of activeCalendar/nextCalendar set (it's calendar-scoped,
+	// not trip-scoped), so pick whichever is present per row.
+	const calendars: { calendar: TripCalendarView; active: boolean }[] =
+		trip.overviews
+			.map((overview) => {
+				if (overview.activeCalendar) {
+					return { calendar: overview.activeCalendar, active: true };
+				}
+				if (overview.nextCalendar) {
+					return { calendar: overview.nextCalendar, active: false };
+				}
+				return null;
+			})
+			.filter(
+				(entry): entry is { calendar: TripCalendarView; active: boolean } =>
+					Boolean(entry),
+			)
+			.sort((a, b) => {
+				// Running departures first, then soonest upcoming.
+				if (a.active && !b.active) return -1;
+				if (b.active && !a.active) return 1;
+				return (
+					new Date(a.calendar.startsAt).getTime() -
+					new Date(b.calendar.startsAt).getTime()
+				);
+			});
 
-export const StatsOverview = ({
-	stats,
-}: {
-	stats: TripStats;
-	trip: TripSummary;
-}) => {
-	const { bookings, revenue, calendars, participants, nextDeparture, views } =
-		stats;
-
-	const capacityLabel =
-		calendars.capacity > 0
-			? `${calendars.bookedSeats} / ${calendars.capacity}`
-			: "—";
-	const remainingSeats =
-		calendars.capacity > 0 ? calendars.remainingSeats : null;
-
-	const nextDate = formatBookingDate(nextDeparture?.startsAt);
-	const startsIn = formatStartsIn(nextDeparture?.startsInMs);
-	const endsIn = formatStartsIn(nextDeparture?.endsInMs);
-
-	return (
-		<div className="space-y-3">
-			<div className="grid grid-cols-2 gap-2">
-				<StatCell
-					icon={<DollarSign className="h-3.5 w-3.5" />}
-					label="Confirmed revenue"
-					value={formatPrice(revenue.confirmed)}
-					hint={`${bookings.confirmed} confirmed booking${bookings.confirmed !== 1 ? "s" : ""}`}
-					emphasis
-				/>
-				<StatCell
-					icon={<Users className="h-3.5 w-3.5" />}
-					label="Seats"
-					value={capacityLabel}
-					hint={
-						remainingSeats === null ? undefined : `${remainingSeats} remaining`
-					}
-				/>
-			</div>
-
-			<div className="grid grid-cols-2 gap-2">
-				<StatCell
-					icon={<CalendarDays className="h-3.5 w-3.5" />}
-					label="Bookings"
-					value={String(bookings.total)}
-				/>
-				<StatCell
-					icon={<Users className="h-3.5 w-3.5" />}
-					label="Participants"
-					value={String(participants.total)}
-				/>
-			</div>
-
-			<div className="grid grid-cols-2 gap-2">
-				<StatCell
-					icon={<Eye className="h-3.5 w-3.5" />}
-					label="Views"
-					value={String(views.total)}
-				/>
-				<StatCell
-					icon={<Users className="h-3.5 w-3.5" />}
-					label="Unique visitors"
-					value={String(views.uniqueVisitors)}
-				/>
-			</div>
-
-			{/* Capacity bar */}
-			{calendars.capacity > 0 && (
-				<div className="space-y-1.5">
-					<div className="flex items-center justify-between text-[10px] text-muted-foreground">
-						<span>Capacity</span>
-						<span className="font-medium tabular-nums">
-							{calendars.bookedSeats} of {calendars.capacity} seats booked
-						</span>
-					</div>
-					<BlockChart
-						filled={calendars.bookedSeats}
-						total={calendars.capacity}
-					/>
-				</div>
-			)}
-
-			{/* Next departure / timing */}
-			{nextDeparture && (
-				<div className="rounded-xl border border-border/60 bg-muted/30 p-3">
-					<div className="mb-1.5 flex items-center gap-1.5 text-[10px] text-muted-foreground uppercase tracking-wider">
-						<Clock className="h-3 w-3" />
-						Timing
-					</div>
-					{nextDeparture.isRunning ? (
-						<div className="flex items-center gap-2 font-semibold text-primary">
-							<Activity className="h-4 w-4" />
-							Running now
-							{endsIn && (
-								<span className="font-normal text-muted-foreground text-xs">
-									· ends in {endsIn}
-								</span>
-							)}
-						</div>
-					) : nextDate ? (
-						<div className="flex items-center gap-2 font-semibold">
-							<CalendarCheck className="h-4 w-4 text-primary" />
-							Next up {nextDate}
-							{startsIn && (
-								<span className="font-normal text-muted-foreground text-xs">
-									· in {startsIn}
-								</span>
-							)}
-						</div>
-					) : (
-						<div className="flex items-center gap-2 font-medium text-muted-foreground">
-							<CalendarOff className="h-4 w-4" />
-							No upcoming dates
-						</div>
-					)}
-					{nextDeparture.isFull && (
-						<span className="mt-1.5 inline-flex">
-							<Badge variant="warning" size="sm">
-								<Users className="h-3 w-3" />
-								Full
-							</Badge>
-						</span>
-					)}
-				</div>
-			)}
-
-			{/* Departures status breakdown */}
-			{calendars.total > 0 && (
-				<div className="space-y-1.5">
-					<p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-						Departures
-					</p>
-					<div className="flex flex-wrap gap-1.5">
-						<Badge variant="success" size="sm">
-							{calendars.active} active
-						</Badge>
-						<Badge variant="warning" size="sm">
-							{calendars.full} full
-						</Badge>
-						<Badge variant="secondary" size="sm">
-							{calendars.cancelled} cancelled
-						</Badge>
-					</div>
-				</div>
-			)}
-
-			{/* Booking status breakdown */}
-			{bookings.total > 0 && (
-				<div className="space-y-1.5">
-					<p className="text-[10px] text-muted-foreground uppercase tracking-wider">
-						Booking status
-					</p>
-					<div className="flex flex-wrap gap-1.5">
-						{bookings.confirmed > 0 && (
-							<Badge variant="success" size="sm">
-								{bookings.confirmed} confirmed
-							</Badge>
-						)}
-						{bookings.pending > 0 && (
-							<Badge variant="info" size="sm">
-								{bookings.pending} pending
-							</Badge>
-						)}
-						{bookings.cancelled > 0 && (
-							<Badge variant="secondary" size="sm">
-								{bookings.cancelled} cancelled
-							</Badge>
-						)}
-						{bookings.rejected > 0 && (
-							<Badge variant="destructive" size="sm">
-								{bookings.rejected} rejected
-							</Badge>
-						)}
-					</div>
-				</div>
-			)}
-
-			{bookings.pending > 0 && (
-				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
-					<Clock className="h-3.5 w-3.5 text-warning" />
-					{bookings.pending} pending booking
-					{bookings.pending !== 1 ? "s" : ""} need
-					{bookings.pending === 1 ? "s" : ""} attention
-				</p>
-			)}
-		</div>
-	);
-};
-
-export const EmptyStatsState = ({
-	trip,
-	stats,
-	onPreview,
-}: {
-	trip: TripSummary;
-	stats: TripStats | undefined;
-	onPreview: () => void;
-}) => {
-	const showZeros = !!stats;
-	const z = { total: 0, pending: 0, confirmed: 0, cancelled: 0, rejected: 0 };
-	const bookings = showZeros ? (stats?.bookings ?? z) : z;
-	const viewCount = showZeros ? (stats?.views.total ?? 0) : null;
-
-	return (
-		<div className="space-y-3">
-			<div className="rounded-xl border border-border/70 border-dashed bg-muted/20 p-4 text-center">
-				<div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-					<CalendarPlus className="h-5 w-5 text-primary" />
-				</div>
-				<p className="font-semibold text-sm">No bookings yet</p>
-				<p className="mt-1 text-muted-foreground text-xs">
-					Share your public trip page to start collecting bookings.
+	if (calendars.length === 0) {
+		return (
+			<div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-border/70 border-dashed bg-muted/20 px-4 py-6 text-center">
+				<p className="font-semibold text-sm">No upcoming dates</p>
+				<p className="text-muted-foreground text-xs">
+					Add departure dates to start collecting bookings.
 				</p>
 			</div>
+		);
+	}
 
-			<div className="grid grid-cols-2 gap-2">
-				<StatCell
-					icon={<DollarSign className="h-3.5 w-3.5" />}
-					label="Revenue"
-					value={showZeros ? formatPrice("0") : "—"}
-				/>
-				<StatCell
-					icon={<Users className="h-3.5 w-3.5" />}
-					label="Bookings"
-					value={showZeros ? String(bookings.total) : "—"}
-				/>
+	return (
+		<Section icon={<CalendarDays className="h-4 w-4" />} title="Departures">
+			<div className="space-y-2">
+				{calendars.map(({ calendar, active }) => {
+					const status = calendarStatus(active, calendar);
+					return (
+						<div
+							key={calendar.calendarId}
+							className="rounded-xl border bg-card p-3"
+						>
+							<div className="mb-2.5 flex items-center justify-between">
+								<span className="text-muted-foreground text-xs">
+									{active
+										? activeLabel(calendar.endsAt)
+										: upcomingLabel(calendar.startsAt)}
+								</span>
+								<Badge variant={CALENDAR_STATUS_STYLES[status].badge} size="sm">
+									{CALENDAR_STATUS_STYLES[status].label}
+								</Badge>
+							</div>
+							<TripCalendarBody calendar={calendar} />
+						</div>
+					);
+				})}
 			</div>
-			<div className="grid grid-cols-2 gap-2">
-				<StatCell
-					icon={<CalendarDays className="h-3.5 w-3.5" />}
-					label="Seats"
-					value={showZeros ? "0" : "—"}
-				/>
-				<StatCell
-					icon={<Eye className="h-3.5 w-3.5" />}
-					label="Views"
-					value={viewCount === null ? "—" : String(viewCount)}
-				/>
-			</div>
-
-			<div className="grid grid-cols-2 gap-2">
-				<Button variant="outline" onClick={onPreview}>
-					<ExternalLink className="h-3.5 w-3.5" />
-					View public page
-				</Button>
-				<Button
-					variant="outline"
-					onClick={() =>
-						navigator.clipboard?.writeText(
-							`${window.location.origin}/${trip.organization.slug}/${trip.slug}`,
-						)
-					}
-				>
-					<Share2 className="h-3.5 w-3.5" />
-					Share
-				</Button>
-			</div>
-		</div>
+		</Section>
 	);
 };
 

@@ -1,28 +1,59 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useInfiniteQuery,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { CalendarX2, Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import React, { useCallback, useMemo } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+	CardFrame,
+	CardFrameAction,
+	CardFrameDescription,
+	CardFrameHeader,
+	CardFrameTitle,
+} from "@/components/ui/card";
 import { trpc } from "@/utils/trpc";
-import { useReservationColumns } from "./columns";
 import { CreateReservationSheet } from "./create-reservation-sheet";
-import { ReservationsDataTable } from "./data-table";
 import {
 	ReservationActionConfirmDialog,
 	ReservationDetailsDialog,
 } from "./dialogs";
 import { useReservationActionDialog } from "./hooks/use-reservation-action-dialog";
+import { ReservationsFilters } from "./reservations-filters";
+import { ReservationsList } from "./reservations-list";
 import type { Reservation } from "./types";
 import { useCreateReservationSheet } from "./use-create-reservation-sheet";
 
 interface ReservationsDataTablePageProps {
 	tripId?: string;
+	status?: string;
+	source?: string;
+	createdAtFrom?: string;
+	createdAtTo?: string;
+}
+
+function toDateInput(value?: string, endOfDay = false): Date | undefined {
+	if (!value) return undefined;
+	const parts = value.split("-").map(Number);
+	if (parts.length !== 3 || parts.some(Number.isNaN)) return undefined;
+	const [y, m, d] = parts as [number, number, number];
+	const date = new Date(y, m - 1, d);
+	if (Number.isNaN(date.getTime())) return undefined;
+	if (endOfDay) date.setHours(23, 59, 59, 999);
+	else date.setHours(0, 0, 0, 0);
+	return date;
 }
 
 export default function ReservationsDataTablePage({
 	tripId,
+	status,
+	source,
+	createdAtFrom,
+	createdAtTo,
 }: ReservationsDataTablePageProps) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
@@ -32,24 +63,59 @@ export default function ReservationsDataTablePage({
 	const actionDialog = useReservationActionDialog();
 	const createSheet = useCreateReservationSheet();
 
-	// Data fetching
-	const {
-		data: reservations,
-		isLoading,
-		refetch,
-	} = useQuery(trpc.booking.listByOrganization.queryOptions({ tripId }));
+	// Trips for selectable filter (by reservation/trip)
+	const tripsQuery = useQuery(trpc.trip.getByOrganization.queryOptions());
+	const trips = useMemo(
+		() => (tripsQuery.data ?? []).map((t) => ({ id: t.id, title: t.title })),
+		[tripsQuery.data],
+	);
 
-	const activeTripTitle = useMemo(() => {
-		if (!tripId) return undefined;
-		const trip = (reservations ?? []).find((r) => r.calendar.trip.id === tripId)
-			?.calendar.trip;
-		return trip?.title;
-	}, [tripId, reservations]);
+	// Data fetching (infinite scroll) - server side filtering
+	const queryFilters = useMemo(
+		() => ({
+			tripId,
+			status: status as Reservation["status"] | undefined,
+			source: source as "SYSTEM" | "AGENT" | undefined,
+			createdAtFrom: toDateInput(createdAtFrom),
+			createdAtTo: toDateInput(createdAtTo, true),
+		}),
+		[tripId, status, source, createdAtFrom, createdAtTo],
+	);
 
-	const handleClearTripFilter = useCallback(() => {
+	const { data, isPending, isFetchingNextPage, hasNextPage, fetchNextPage } =
+		useInfiniteQuery(
+			trpc.booking.listByOrganizationPage.infiniteQueryOptions(queryFilters, {
+				getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+			}),
+		);
+
+	const reservations = useMemo(
+		() => data?.pages.flatMap((page) => page.items) ?? [],
+		[data],
+	);
+
+	const totalReservations = data?.pages[0]?.total ?? 0;
+
+	const updateSearch = useCallback(
+		(partial: Record<string, string | undefined>) => {
+			navigate({
+				to: "/dashboard/reservations",
+				search: ((prev: Record<string, string | undefined>) => {
+					const next = { ...prev, ...partial };
+					for (const k of Object.keys(next)) {
+						if (next[k] === undefined) delete next[k];
+					}
+					return next;
+				}) as unknown as Record<string, unknown>,
+			});
+		},
+		[navigate],
+	);
+
+	const handleClearAll = useCallback(() => {
 		navigate({
 			to: "/dashboard/reservations",
-			search: { tripId: undefined },
+			search: {} as unknown as Record<string, unknown>,
 		});
 	}, [navigate]);
 
@@ -57,9 +123,9 @@ export default function ReservationsDataTablePage({
 	const { mutate: updateStatus, isPending: isUpdating } = useMutation({
 		...trpc.booking.updateStatus.mutationOptions(),
 		onSuccess: () => {
-			queryClient.invalidateQueries({
-				queryKey: trpc.booking.listByOrganization.queryKey({ tripId }),
-			});
+			queryClient.invalidateQueries(
+				trpc.booking.listByOrganizationPage.pathFilter(),
+			);
 			actionDialog.closeDialog();
 			detailsDialog.closeDialog();
 		},
@@ -85,9 +151,6 @@ export default function ReservationsDataTablePage({
 		[detailsDialog, actionDialog],
 	);
 
-	// Generate columns with callbacks
-	const columns = useReservationColumns(columnCallbacks);
-
 	// Handle action confirmation (confirm or cancel reservation)
 	const handleActionConfirm = useCallback(() => {
 		if (!actionDialog.reservation) return;
@@ -100,42 +163,48 @@ export default function ReservationsDataTablePage({
 
 	return (
 		<>
-			{/* Active trip filter indicator */}
-			{tripId && (
-				<div className="mb-4 flex flex-wrap items-center gap-2">
-					<Badge variant="secondary" className="gap-1.5 px-2.5 py-1">
-						<CalendarX2 className="h-3.5 w-3.5" />
-						{activeTripTitle
-							? `Showing reservations for ${activeTripTitle}`
-							: "Filtered by trip"}
-					</Badge>
-					<Button variant="outline" size="sm" onClick={handleClearTripFilter}>
-						<X className="h-3.5 w-3.5" />
-						Clear filter
-					</Button>
-				</div>
-			)}
+			<CardFrame>
+				<CardFrameHeader>
+					<CardFrameTitle>Reservations</CardFrameTitle>
+					<CardFrameDescription>
+						{totalReservations} reservation{totalReservations !== 1 ? "s" : ""}
+					</CardFrameDescription>
+					<CardFrameAction>
+						<Button onClick={createSheet.onOpen}>
+							<Plus className="size-4" />
+							<span className="hidden sm:inline">Create reservation</span>
+							<span className="sm:hidden">Create</span>
+						</Button>
+					</CardFrameAction>
+				</CardFrameHeader>
+				{/* Reservations list */}
 
-			{/* Header */}
-			<div className="mb-4 flex items-center justify-between">
-				<p className="text-muted-foreground text-sm">
-					{(reservations ?? []).length} reservation
-					{(reservations ?? []).length !== 1 ? "s" : ""}
-				</p>
-				<Button onClick={createSheet.onOpen}>
-					<Plus className="size-4" />
-					<span className="hidden sm:inline">Create reservation</span>
-					<span className="sm:hidden">Create</span>
-				</Button>
-			</div>
-
-			{/* Main Data Table */}
-			<ReservationsDataTable
-				columns={columns}
-				data={reservations ?? []}
-				isLoading={isLoading}
-				onRefresh={() => refetch()}
-			/>
+				<CardFrameHeader>
+					<ReservationsFilters
+						tripId={tripId}
+						status={status}
+						source={source}
+						from={createdAtFrom}
+						to={createdAtTo}
+						trips={trips}
+						tripsLoading={tripsQuery.isPending}
+						onTripChange={(v) => updateSearch({ tripId: v })}
+						onStatusChange={(v) => updateSearch({ status: v })}
+						onSourceChange={(v) => updateSearch({ source: v })}
+						onFromChange={(v) => updateSearch({ from: v })}
+						onToChange={(v) => updateSearch({ to: v })}
+						onClear={handleClearAll}
+					/>
+				</CardFrameHeader>
+				<ReservationsList
+					reservations={reservations}
+					isLoading={isPending}
+					hasNextPage={hasNextPage}
+					isFetchingNextPage={isFetchingNextPage}
+					onLoadMore={() => fetchNextPage()}
+					callbacks={columnCallbacks}
+				/>
+			</CardFrame>
 
 			{/* Reservation Details Dialog */}
 			<ReservationDetailsDialog

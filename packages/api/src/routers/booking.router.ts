@@ -54,6 +54,9 @@ export const bookingRouter = router({
 				.object({
 					status: z.enum(BookingStatus).optional(),
 					tripId: z.string().optional(),
+					source: z.enum(BookingSource).optional(),
+					createdAtFrom: z.coerce.date().optional(),
+					createdAtTo: z.coerce.date().optional(),
 				})
 				.optional(),
 		)
@@ -61,6 +64,33 @@ export const bookingRouter = router({
 			return await BookingService.listByOrganization(ctx.organization.id, {
 				status: input?.status,
 				tripId: input?.tripId,
+				source: input?.source,
+				createdAtFrom: input?.createdAtFrom,
+				createdAtTo: input?.createdAtTo,
+			});
+		}),
+
+	listByOrganizationPage: organizationProcedure
+		.input(
+			z
+				.object({
+					status: z.enum(BookingStatus).optional(),
+					tripId: z.string().optional(),
+					source: z.enum(BookingSource).optional(),
+					createdAtFrom: z.coerce.date().optional(),
+					createdAtTo: z.coerce.date().optional(),
+					cursor: z.string().nullish(),
+				})
+				.optional(),
+		)
+		.query(async ({ input, ctx }) => {
+			return await BookingService.listByOrganizationPage(ctx.organization.id, {
+				status: input?.status,
+				tripId: input?.tripId,
+				source: input?.source,
+				createdAtFrom: input?.createdAtFrom,
+				createdAtTo: input?.createdAtTo,
+				cursor: input?.cursor,
 			});
 		}),
 

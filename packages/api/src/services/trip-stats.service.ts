@@ -339,9 +339,10 @@ export const TripStatsService = {
 	},
 
 	/**
-	 * Returns, for every non-archived trip, the currently running calendar and/or
-	 * the next upcoming one. Used by the dashboard overview's "Active & next trips".
-	 * Trips with neither are omitted.
+	 * Returns one row per qualifying calendar (currently running or upcoming) across
+	 * all non-archived trips. A trip with multiple live/future calendars will appear
+	 * multiple times, once per calendar — this is calendar-level, not trip-level.
+	 * Calendars that have already ended are omitted.
 	 */
 	async getCalendarOverview(
 		organizationId: string,
@@ -357,14 +358,21 @@ export const TripStatsService = {
 					select: { status: true, totalParticipants: true, totalAmount: true },
 				},
 			},
+			orderBy: { startingDate: "asc" },
 		});
 
-		const rows = new Map<string, TripCalendarOverview>();
 		const now = Date.now();
+		const rows: TripCalendarOverview[] = [];
 
 		for (const calendar of calendars) {
-			const calendarId = calendar.id;
-			const tripId = calendar.trip.id;
+			const startingMs = calendar.startingDate.getTime();
+			const endingMs = calendar.endingDate.getTime();
+			const isActive = startingMs <= now && endingMs >= now;
+			const isUpcoming = startingMs > now;
+
+			// Already-ended or cancelled calendars contribute nothing.
+			if (!isActive && !isUpcoming) continue;
+			if (calendar.status === CalendarStatus.CANCELLED) continue;
 
 			let bookedSeats = 0;
 			let confirmedBookings = 0;
@@ -391,7 +399,7 @@ export const TripStatsService = {
 			}
 
 			const view: CalendarView = {
-				calendarId,
+				calendarId: calendar.id,
 				startsAt: calendar.startingDate.toISOString(),
 				endsAt: calendar.endingDate.toISOString(),
 				capacity: calendar.places,
@@ -405,38 +413,21 @@ export const TripStatsService = {
 				isFull: bookedSeats >= calendar.places,
 			};
 
-			const tripIdStr = String(tripId);
-			const row = rows.get(tripIdStr);
-			const startingMs = calendar.startingDate.getTime();
-			const isActive =
-				startingMs <= now && calendar.endingDate.getTime() >= now;
-
-			if (!row) {
-				const overview: TripCalendarOverview = {
-					tripId: tripIdStr,
-					tripTitle: calendar.trip.title,
-				};
-				if (isActive) {
-					overview.activeCalendar = view;
-				} else if (startingMs > now) {
-					overview.nextCalendar = view;
-				}
-				if (overview.activeCalendar || overview.nextCalendar) {
-					rows.set(tripIdStr, overview);
-				}
-				continue;
-			}
-
+			const overview: TripCalendarOverview = {
+				tripId: String(calendar.trip.id),
+				tripTitle: calendar.trip.title,
+			};
 			if (isActive) {
-				row.activeCalendar = view;
-			} else if (startingMs > now && !row.nextCalendar) {
-				row.nextCalendar = view;
+				overview.activeCalendar = view;
+			} else {
+				overview.nextCalendar = view;
 			}
+
+			rows.push(overview);
 		}
 
-		return [...rows.values()];
+		return rows;
 	},
-
 	/**
 	 * Monthly page-view totals for every trip owned by the org.
 	 * Zero-filled for the last `months` months (oldest first).

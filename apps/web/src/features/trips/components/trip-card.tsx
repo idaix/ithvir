@@ -1,17 +1,12 @@
 import type { VariantProps } from "class-variance-authority";
-import { format } from "date-fns";
 import {
 	Activity,
-	Calendar,
 	CalendarOff,
 	Check,
-	Clock,
-	Eye,
 	FileText,
 	Flag,
 	Globe,
 	ImageOff,
-	Users,
 } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
 import { Badge, type badgeVariants } from "@/components/ui/badge";
@@ -22,40 +17,18 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import type { TripSummary, TripSummaryWithStats } from "../type";
+import {
+	activeLabel,
+	CALENDAR_STATUS_STYLES,
+	calendarItem,
+	TripCalendarBody,
+	upcomingLabel,
+} from "@/components/ui/trip-calendar";
+import type { TripSummary, TripSummaryWithCalendar } from "../type";
 
 interface IParams {
-	data: TripSummaryWithStats;
+	data: TripSummaryWithCalendar;
 }
-
-const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
-
-interface Alert {
-	label: string;
-	variant: VariantProps<typeof badgeVariants>["variant"];
-	icon: ReactNode;
-}
-
-const formatStartsIn = (startsInMs: number): string => {
-	const ms = Math.max(0, startsInMs);
-	if (ms < DAY_MS) {
-		const hours = Math.max(1, Math.round(ms / HOUR_MS));
-		return `Starts in ${hours}h`;
-	}
-	const days = Math.ceil(ms / DAY_MS);
-	return `Starts in ${days} days`;
-};
-
-const formatBookingSummary = (
-	stats: NonNullable<TripSummaryWithStats["stats"]>,
-): string | null => {
-	const parts: string[] = [];
-	const { confirmed, pending } = stats.bookings;
-	if (confirmed > 0) parts.push(`${confirmed} confirmed`);
-	if (pending > 0) parts.push(`${pending} pending`);
-	return parts.length > 0 ? parts.join(" · ") : null;
-};
 
 const statusConfig: Record<
 	TripSummary["status"],
@@ -126,151 +99,28 @@ const TripCard = ({ data }: IParams) => {
 		return nums.length ? Math.min(...nums) : null;
 	}, [data]);
 
+	// A trip can have several live/upcoming calendars now. Convert each raw
+	// overview row into a display-ready item, drop empty ones, then surface
+	// the running departure first and otherwise the soonest upcoming one —
+	// the card only has room to tease one, the rest are visible in the sheet.
+	const scheduleItems = useMemo(() => {
+		return (data?.overviews ?? [])
+			.map((overview) => calendarItem(overview))
+			.filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+			.sort((a, b) => {
+				if (a.status === "inProgress" && b.status !== "inProgress") return -1;
+				if (b.status === "inProgress" && a.status !== "inProgress") return 1;
+				return (
+					new Date(a.calendar.startsAt).getTime() -
+					new Date(b.calendar.startsAt).getTime()
+				);
+			});
+	}, [data]);
+
 	if (!data) return null;
 
-	const now = new Date();
-	const stats = data.stats;
-	const nextDeparture = stats?.nextDeparture;
-
-	const activeCalendars = (data.calendars ?? []).filter(
-		(c) => c.status === "ACTIVE" || c.status === "FULL",
-	);
-
-	const startedCalendar = activeCalendars.find(
-		(c) => new Date(c.startingDate) <= now && new Date(c.endingDate) >= now,
-	);
-
-	const hasStarted = !!startedCalendar;
-
-	const allCompleted =
-		activeCalendars.length > 0 &&
-		activeCalendars.every((c) => new Date(c.endingDate) < now);
-
-	const lastEndDate = allCompleted
-		? activeCalendars
-				.slice()
-				.sort(
-					(a, b) =>
-						new Date(b.endingDate).getTime() - new Date(a.endingDate).getTime(),
-				)[0]?.endingDate
-		: null;
-
-	const nextCalendar = activeCalendars.find(
-		(c) => new Date(c.startingDate) > now,
-	);
-
-	const calendarTotal = stats?.calendars.total ?? 0;
-	const cancelledTotal = stats?.calendars.cancelled ?? 0;
-	const noLiveDates = stats
-		? calendarTotal === 0 || cancelledTotal === calendarTotal
-		: false;
-	const hasEnded = stats
-		? calendarTotal > 0 &&
-			cancelledTotal < calendarTotal &&
-			nextDeparture?.calendarId === null
-		: false;
-
-	const capacityLabel =
-		stats && stats.calendars.capacity > 0
-			? `${stats.calendars.bookedSeats} / ${stats.calendars.capacity} seats`
-			: null;
-
-	const bookingsLabel = stats ? formatBookingSummary(stats) : null;
-
-	const viewsLabel =
-		stats && stats.views.total > 0
-			? `${stats.views.total} view${stats.views.total !== 1 ? "s" : ""}`
-			: null;
-
-	const alerts: Alert[] = [];
-	if (stats) {
-		if (data.status === "PUBLISHED") {
-			if (noLiveDates) {
-				alerts.push({
-					label: "No dates",
-					variant: "warning",
-					icon: <CalendarOff />,
-				});
-			} else if (hasEnded) {
-				alerts.push({
-					label: "Ended",
-					variant: "secondary",
-					icon: <Check />,
-				});
-			}
-		}
-		if (nextDeparture?.isFull) {
-			alerts.push({
-				label: "Full",
-				variant: "warning",
-				icon: <Users />,
-			});
-		}
-		if (stats.bookings.pending > 0) {
-			alerts.push({
-				label: `${stats.bookings.pending} pending`,
-				variant: "info",
-				icon: <Clock />,
-			});
-		}
-	}
-
-	let statusLine: ReactNode | null = null;
-	if (stats) {
-		if (nextDeparture?.isRunning) {
-			statusLine = (
-				<span className="flex items-center gap-1 font-semibold text-primary">
-					<Activity className="size-3.5" />
-					Running now
-				</span>
-			);
-		} else if (
-			nextDeparture?.startsInMs !== null &&
-			nextDeparture?.startsInMs !== undefined
-		) {
-			statusLine = (
-				<span className="flex items-center gap-1">
-					<Calendar className="size-3.5" />
-					{formatStartsIn(nextDeparture.startsInMs)}
-				</span>
-			);
-		} else if (noLiveDates) {
-			statusLine = (
-				<span className="flex items-center gap-1">
-					<CalendarOff className="size-3.5" />
-					No dates
-				</span>
-			);
-		} else if (lastEndDate) {
-			statusLine = (
-				<span className="flex items-center gap-1">
-					<Check className="size-3.5" />
-					Completed {format(new Date(lastEndDate), "MMM d, yyyy")}
-				</span>
-			);
-		}
-	} else if (allCompleted && lastEndDate) {
-		statusLine = (
-			<span className="flex items-center gap-1">
-				<Check className="size-3.5" />
-				Completed {format(new Date(lastEndDate), "MMM d, yyyy")}
-			</span>
-		);
-	} else if (hasStarted && !allCompleted) {
-		statusLine = (
-			<span className="flex items-center gap-1">
-				<Activity className="size-3.5" />
-				Started {format(new Date(startedCalendar.startingDate), "MMM d, yyyy")}
-			</span>
-		);
-	} else if (nextCalendar) {
-		statusLine = (
-			<span className="flex items-center gap-1">
-				<Calendar className="size-3.5" />
-				Next {format(new Date(nextCalendar.startingDate), "MMM d, yyyy")}
-			</span>
-		);
-	}
+	const primaryItem = scheduleItems[0] ?? null;
+	const extraCount = scheduleItems.length - 1;
 
 	return (
 		<Card className="group relative h-full cursor-pointer overflow-hidden transition-all duration-300">
@@ -302,7 +152,6 @@ const TripCard = ({ data }: IParams) => {
 					<div className="absolute bottom-3 left-3 text-white">
 						<span className="font-medium text-xs opacity-70">from</span>
 						<span className="ml-1 font-bold text-base">
-							{/* SHOW PRICE IN DZD CURRENCY */}
 							{lowestPrice.toLocaleString("en-US", {
 								style: "currency",
 								currency: "DZD",
@@ -320,48 +169,42 @@ const TripCard = ({ data }: IParams) => {
 				<p className="truncate font-medium text-muted-foreground text-xs">
 					📍 {destinationSummary}
 				</p>
-
-				{statusLine && (
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
-						{statusLine}
-					</div>
-				)}
 			</CardContent>
-			{/* Compact health strip */}
-			{stats &&
-				(capacityLabel || bookingsLabel || viewsLabel || alerts.length > 0) && (
-					<CardFooter className="border-t">
-						<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-							<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-								{capacityLabel && (
-									<span className="flex items-center gap-1 font-medium text-foreground tabular-nums">
-										<Users className="size-3.5 text-muted-foreground" />
-										{capacityLabel}
-									</span>
+
+			{/* Per-calendar health strip — shows the running/soonest departure,
+			    plus a count badge when the trip has more than one. */}
+			<CardFooter className="border-t">
+				{primaryItem ? (
+					<div className="w-full space-y-2.5">
+						<div className="flex items-center justify-between gap-2">
+							<span className="truncate text-muted-foreground text-xs">
+								{primaryItem.status === "inProgress"
+									? activeLabel(primaryItem.calendar.endsAt)
+									: upcomingLabel(primaryItem.calendar.startsAt)}
+							</span>
+							<div className="flex shrink-0 items-center gap-1.5">
+								{extraCount > 0 && (
+									<Badge variant="secondary" size="sm">
+										+{extraCount} more
+									</Badge>
 								)}
-								{bookingsLabel && (
-									<span className="text-muted-foreground">{bookingsLabel}</span>
-								)}
-								{viewsLabel && (
-									<span className="flex items-center gap-1 text-muted-foreground">
-										<Eye className="size-3.5" />
-										{viewsLabel}
-									</span>
-								)}
+								<Badge
+									variant={CALENDAR_STATUS_STYLES[primaryItem.status].badge}
+									size="sm"
+								>
+									{CALENDAR_STATUS_STYLES[primaryItem.status].label}
+								</Badge>
 							</div>
-							{alerts.length > 0 && (
-								<div className="flex flex-wrap items-center gap-1">
-									{alerts.map((alert) => (
-										<Badge key={alert.label} variant={alert.variant} size="sm">
-											{alert.icon}
-											{alert.label}
-										</Badge>
-									))}
-								</div>
-							)}
 						</div>
-					</CardFooter>
+						<TripCalendarBody calendar={primaryItem.calendar} />
+					</div>
+				) : (
+					<span className="flex w-full items-center gap-1.5 py-1 text-muted-foreground text-xs">
+						<CalendarOff className="size-3.5" />
+						No upcoming dates
+					</span>
 				)}
+			</CardFooter>
 		</Card>
 	);
 };

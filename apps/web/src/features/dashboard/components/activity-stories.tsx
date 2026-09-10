@@ -1,9 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { format, isToday } from "date-fns";
 import { Sparkles } from "lucide-react";
-import { Bill, BillCheck, BillX, CalendarPlus, CalendarX } from "reicon-react";
+import { CalendarPlus, CalendarX } from "reicon-react";
 import { Badge } from "@/components/ui/badge";
-import { SeatMeta } from "@/components/ui/block-chart";
 import { Button } from "@/components/ui/button";
 import {
 	Card,
@@ -14,79 +12,41 @@ import {
 	CardFrameHeader,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn, formatCurrency } from "@/lib/utils";
-import type { RouterOutputs } from "@/utils/trpc";
+import {
+	activeLabel,
+	CALENDAR_STATUS_STYLES,
+	type CalendarActivityStatus,
+	calendarItem,
+	TripCalendarBody,
+	type TripCalendarOverview,
+	type TripCalendarView,
+	upcomingLabel,
+} from "@/components/ui/trip-calendar";
+import { cn } from "@/lib/utils";
 import { useActiveNextTripsData } from "../hooks/use-active-next-trips-data";
 
-type CalendarOverview = RouterOutputs["trip"]["getCalendarOv"][number];
-
-type ActivityStatus = "inProgress" | "live" | "soldOut";
+type CalendarOverview = TripCalendarOverview;
 
 type ActivityItem = {
 	tripId: string;
 	tripTitle: string;
 	active: boolean;
-	status: ActivityStatus;
-	calendar: NonNullable<
-		CalendarOverview["activeCalendar"] | CalendarOverview["nextCalendar"]
-	>;
+	status: CalendarActivityStatus;
+	calendar: TripCalendarView;
 };
 
 const CARD_WIDTH = "w-[225px]";
 
-const STATUS_STYLES: Record<
-	ActivityStatus,
-	{
-		label: string;
-		badge: "default" | "success" | "warning" | "info";
-		accent: string;
-	}
-> = {
-	inProgress: {
-		label: "In Progress",
-		badge: "success",
-		accent: "bg-muted/75",
-	},
-	live: {
-		label: "Live for Booking",
-		badge: "info",
-		accent: "bg-muted/75",
-	},
-	soldOut: {
-		label: "Sold Out",
-		badge: "warning",
-		accent: "bg-muted-foreground/30",
-	},
-};
-
-function activeLabel(endsAt: string): string {
-	const end = new Date(endsAt);
-	return isToday(end) ? "Ends today" : `Ends ${format(end, "MMM d")}`;
-}
-
-function upcomingLabel(startsAt: string): string {
-	const start = new Date(startsAt);
-	return isToday(start) ? "Starts today" : `Starts ${format(start, "MMM d")}`;
-}
-
 function buildItems(trips: CalendarOverview[]): ActivityItem[] {
 	return trips
 		.flatMap((trip): ActivityItem[] => {
-			const calendar = trip.activeCalendar ?? trip.nextCalendar;
-			if (!calendar) return [];
-			const active = Boolean(trip.activeCalendar);
-			const status: ActivityStatus = active
-				? "inProgress"
-				: calendar.isFull
-					? "soldOut"
-					: "live";
+			const item = calendarItem(trip);
+			if (!item) return [];
 			return [
 				{
 					tripId: trip.tripId,
 					tripTitle: trip.tripTitle,
-					active,
-					status,
-					calendar,
+					...item,
 				},
 			];
 		})
@@ -99,31 +59,9 @@ function buildItems(trips: CalendarOverview[]): ActivityItem[] {
 		});
 }
 
-function BookingStat({
-	icon,
-	label,
-	children,
-}: {
-	icon: React.ReactNode;
-	label: string;
-	children: number;
-}) {
-	return (
-		<div className="flex flex-col items-center justify-center">
-			<div className="flex items-center gap-1">
-				{icon}
-				<span className="font-semibold text-[10px] text-muted-foreground">
-					{children}
-				</span>
-			</div>
-			<span className="text-[10px] text-muted-foreground">{label}</span>
-		</div>
-	);
-}
-
 function ActivityStoryCard({ item }: { item: ActivityItem }) {
 	const { calendar, status } = item;
-	const style = STATUS_STYLES[status];
+	const style = CALENDAR_STATUS_STYLES[status];
 
 	return (
 		<Link to="/dashboard/reservations" search={{ tripId: item.tripId }}>
@@ -149,53 +87,8 @@ function ActivityStoryCard({ item }: { item: ActivityItem }) {
 							{item.tripTitle}
 						</p>
 
-						<SeatMeta
-							bookedSeats={calendar.bookedSeats}
-							capacity={calendar.capacity}
-						/>
-
-						<div className="grid grid-cols-3 gap-1">
-							<BookingStat
-								label="Pending"
-								icon={
-									<Bill weight="Filled" className="size-3.5 text-warning" />
-								}
-							>
-								{calendar.pendingBookings}
-							</BookingStat>
-							<BookingStat
-								label="Confirmed"
-								icon={
-									<BillCheck
-										weight="Filled"
-										className="size-3.5 text-success"
-									/>
-								}
-							>
-								{calendar.confirmedBookings}
-							</BookingStat>
-							<BookingStat
-								label="Canceled"
-								icon={
-									<BillX
-										weight="Filled"
-										className="size-3.5 text-destructive"
-									/>
-								}
-							>
-								{calendar.canceledBookings}
-							</BookingStat>
-						</div>
+						<TripCalendarBody calendar={calendar} />
 					</CardContent>
-					<CardFooter className="p-2">
-						<p className="w-full text-center font-semibold text-lg">
-							{formatCurrency({
-								amount: calendar.confirmedRevenue,
-								currency: "DZD",
-								locale: "ar",
-							})}
-						</p>
-					</CardFooter>
 				</Card>
 			</CardFrame>
 		</Link>

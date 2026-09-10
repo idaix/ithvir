@@ -51,9 +51,9 @@ export function CreateReservationForm() {
 				setParticipants({});
 				setAddonQtys({});
 				sheet.onClose();
-				queryClient.invalidateQueries({
-					queryKey: trpc.booking.listByOrganization.queryKey({}),
-				});
+				queryClient.invalidateQueries(
+					trpc.booking.listByOrganizationPage.pathFilter(),
+				);
 			},
 			onError: (error) => {
 				toast.error(error.message);
